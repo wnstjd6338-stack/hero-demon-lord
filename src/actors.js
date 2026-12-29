@@ -82,11 +82,12 @@ export function createMonster(id) {
 // ---- 신의 도구 ----
 const K = 0.74;                                          // 용사와 어울리는 크기
 export function createPick(tier) {
-  const f = make([150, 150], { haft: { ramp: WOOD }, wrap: { ramp: GOLD }, head: { ramp: METAL[tier], finish: 'metal', base: 3 }, gem: { ramp: HOLY, flat: true, base: 3 }, cuff: { ramp: GOLD }, hand: { ramp: HOLY } }, [75, 75]), P = f.part;
-  return { fig: f, build(rot, sq) { f.begin({ rot, sy: K * (1 + sq), sx: K * (1 - sq * 0.5), turn: 1 }); f.capsule(0, -10, 0, 44, 2.6, 2.6, P.haft); f.capsule(0, 34, 0, 37, 3.6, 3.6, P.wrap); f.poly([[-26, 34], [-22, 41], [-10, 48], [0, 50], [10, 48], [22, 41], [26, 34], [16, 39], [6, 42], [-6, 42], [-16, 39]], P.head); f.ellipse(0, 46, 2.4, 2.4, P.gem); f.capsule(10, -9, 19, -17, 7, 8, P.cuff); f.ellipse(3, -2, 8, 8, P.hand); for (let i = 0; i < 4; i++) f.capsule(-3, 4 - i * 4, 4, 5 - i * 4, 2.3, 2.3, P.hand); f.capsule(5, 5, -1, 8, 2.3, 2, P.hand); f.finish(); } };
+  const f = make([150, 150], { haft: { ramp: WOOD }, wrap: { ramp: GOLD }, head: { ramp: METAL[tier], finish: 'metal', base: 3 }, gem: { ramp: HOLY, flat: true, base: 3 } }, [75, 75]), P = f.part;
+  return { fig: f, build(rot, sq) { f.begin({ rot, sy: K * (1 + sq), sx: K * (1 - sq * 0.5), turn: 1 }); f.capsule(0, -10, 0, 44, 2.6, 2.6, P.haft); f.capsule(0, 34, 0, 37, 3.6, 3.6, P.wrap); f.poly([[-26, 34], [-22, 41], [-10, 48], [0, 50], [10, 48], [22, 41], [26, 34], [16, 39], [6, 42], [-6, 42], [-16, 39]], P.head); f.ellipse(0, 46, 2.4, 2.4, P.gem); f.capsule(0, -12, 0, -8, 3.6, 3.6, P.wrap); f.finish(); } };
 }
 export function createRock(tier, seed) {
-  const f = make([116, 92], { back: { ramp: METAL[tier], finish: 'gloss', dim: 1 }, rock: { ramp: ROCK, base: 3 }, face: { ramp: ROCK, base: 4, seam: false }, gem: { ramp: METAL[tier], finish: 'metal', base: 3 }, crack: { ramp: [INK], flat: true, outline: false } }, [58, 86]), P = f.part, h = (i) => { const x = sin((i + 1) * 91.7 + seed * 13.1) * 43758.5; return x - Math.floor(x); };
+  const M = tier === 'gold' ? GOLD : METAL[tier];
+  const f = make([116, 92], { back: { ramp: M, finish: 'gloss', dim: 1 }, rock: { ramp: ROCK, base: 3 }, face: { ramp: ROCK, base: 4, seam: false }, gem: { ramp: M, finish: 'metal', base: 3 }, crack: { ramp: [INK], flat: true, outline: false } }, [58, 86]), P = f.part, h = (i) => { const x = sin((i + 1) * 91.7 + seed * 13.1) * 43758.5; return x - Math.floor(x); };
   const top = [[-36, 0], [-39, 14 + h(1) * 5], [-30, 29 + h(2) * 6], [-13, 40 + h(3) * 7], [8, 43 + h(4) * 6], [26, 33 + h(5) * 6], [37, 17 + h(6) * 5], [36, 0]];
   const gems = Array.from({ length: 7 }, (_, i) => [-26 + i * 8.6 + h(i + 10) * 4, 9 + h(i + 20) * 19 + (i > 1 && i < 5 ? 6 : 0), (h(i + 30) - 0.5) * 1.6, 5 + h(i + 40) * 4]);
   return { fig: f, build(sq, hp, shake) {

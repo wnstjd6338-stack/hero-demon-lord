@@ -77,8 +77,6 @@ export function createHeroFig(gear) {
     else if (a === 'land') { sy *= mix(0.6, 1, out(k)); nu = 3; fu = -3; arm = -0.5; bl = -0.7; lean = 0.1; su = -2; }
     else if (a === 'spin') { turn = h.face * (cos(k * TAU * 1.5) || 0.05); arm = 0.05; bl = 0; nu = 2; fu = -2; sy *= 0.94; su = 2; }
     else if (a === 'pose') { const q = out(Math.min(1, h.t * 5)); arm = mix(-0.8, 1.4, q); bl = mix(-0.6, 1.57, q); sy *= 1 + 0.1 * sin(Math.min(1, h.t * 4) * Math.PI); }
-    else if (a === 'fall') { rot = -Math.min(1, h.t * 3) * 1.4; arm = 1; bl = 1.4; nu = 2; nv = 1; }
-    else if (a === 'pray') { sy *= 0.9 + 0.02 * sin(time * 2); arm = -0.9; bl = -1.57; hv = -1.5; }
     else { const s = sin(time * 5); sy *= 1 + s * 0.02; hv = s > 0 ? 0.6 : 0; }
     pose.sy = sy; pose.sx = 1 / Math.sqrt(sy); pose.shear = lean; pose.rot = rot; pose.turn = Math.abs(turn) < 0.16 ? 0.16 * (turn < 0 ? -1 : 1) : turn; f.begin(pose);
     const T = trail, w = time * 9, near = (r) => Math.max(0, r) * 0.16;

@@ -1,46 +1,39 @@
-// 밸런스 점검: 전투 생존율과, 평범한 손놀림의 플레이어가 마왕을 잡기까지의 시간
+// 밸런스 점검: 능력 나무의 이음새, 단계별 토벌 속도, 평범한 손놀림의 플레이어가 마왕을 잡기까지의 시간
 import * as D from '../src/data.js';
 import { createBattle } from '../src/battle.js';
-let s = 7; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-console.log('전투력/요구치별 5분 전투: 처치수, 사망수');
-for (const id of ['slime', 'rabbit', 'goblin', 'golem', 'wyvern', 'demon']) for (const r of [1, 1.25, 1.6]) {
-  const S = D.fresh(); S.target = id; let dead = 0, kills = 0; const m = D.MON[id];
-  const need = Math.max(10, m.need) * r; S.lv = 1 + (need / 10 - 1) / 0.02;
-  const lv0 = S.lv;
-  const B = createBattle(S, (t) => { if (t === 'down') dead++; if (t === 'kill') kills++; }, rnd);
-  for (let i = 0; i < 300 * 60; i++) { B.tick(1 / 60); S.lv = lv0; S.xp = 0; if (S.dead > 0) S.dead -= 1 / 60; }
-  console.log(id.padEnd(8), r, 'kills', kills, 'deaths', dead);
-}
-// 플레이 봇
-const S = D.fresh(), B = createBattle(S, () => {}, rnd); let T = 0, rock = D.rockHp(0), nextHit = 1, craft = 0, spir = 0; const log = [];
-const M = D.MONSTERS;
-function want() {                       // 다음에 만들 장비: 가장 낮은 등급부터
-  if (Object.values(S.gear).every((g) => g && g.tier === 5)) return ['sword', 6];
-  let best = null; for (const sl of D.SLOTS) { const t = S.gear[sl.id] ? S.gear[sl.id].tier + 1 : 0; if (t <= 5 && (!best || t < best[1])) best = [sl.id, t]; } return best;
-}
-while (!S.won && T < 6 * 3600) {
-  const dt = 1 / 30; T += dt; B.tick(dt); if (S.dead > 0) S.dead -= dt;
-  const [slot, tier] = S.gear.sword?.tier === 6 ? [null, 6] : want(), rc = slot && D.recipe(slot, tier);
-  // 목표 몬스터
-  const p = D.power(S); let tgt = null;
-  if (!slot) tgt = p >= M[12].need ? 'demon' : 'wyvern';
-  else for (const k of ['a', 'b']) { const m = D.monOf(tier, k); if (m && (S.parts[m.id] ?? 0) < (rc.parts[k] ?? 0) && p >= m.need) { tgt = m.id; break; } }
-  if (!tgt) tgt = M.filter((m) => m.side !== 'boss' && p >= m.need * 1.15).pop()?.id ?? 'slime';
-  if (tgt !== S.target && (B.state === 'march' || B.state === 'fight')) { S.target = tgt; B.retarget(); }
-  // 광산 선택: 필요한 금속
-  const need = rc ? rc.metal : 5; const mt = Math.min(need, S.mineOpen - 1); if (mt !== S.mine) { S.mine = mt; rock = D.rockHp(mt); }
-  const next = S.mineOpen; if (next < 6) { const n = D.mineNeed(next); if (S.pick >= n.pick && S.ore[next - 1] >= n.ore) { S.ore[next - 1] -= n.ore; S.mineOpen++; log.push([T, `광산 ${D.MINES[next].ore}`]); } }
-  while (S.stone >= D.pickCost(S.pick) && S.pick < 60) { S.stone -= D.pickCost(S.pick); S.pick++; }
-  if (craft > 0) craft -= dt;
-  else if ((nextHit -= dt) <= 0) { nextHit = 1.3; if (rnd() < 0.75) rock -= D.pickPower(S.pick) * 1.45 * (rnd() < 0.3 ? 2 : 1); }
-  if (S.up.spirit && (spir -= dt) <= 0) { spir = D.spiritEvery(S.up.spirit); rock -= D.pickPower(S.pick) * 0.5; }
-  if (rock <= 0) { rock = D.rockHp(S.mine); S.ore[S.mine] += D.rockOre(S.mine, rnd()); S.stone += D.rockStone(S.mine); }
-  const F = S.furnace; if (F.n) { F.heat += dt * (1 + 1.5 * S.up.bellows) * 1.5; if (F.heat >= F.n * D.smeltWork(F.metal)) { S.ingot[F.metal] += F.n; F.n = 0; F.heat = 0; } }
-  else { const res = next < 6 && need === S.mine && S.mine === next - 1 ? 0 : 0; const n = Math.min(D.furnaceCap(S.up.furnace), Math.floor((S.ore[S.mine] - res) / 2)); if (n >= 2 && rc && S.ingot[rc.metal] < rc.ingot && rc.metal === S.mine) { S.ore[S.mine] -= n * 2; F.metal = S.mine; F.n = n; F.heat = 0; } }
-  if (rc && S.ingot[rc.metal] >= rc.ingot && Object.entries(rc.parts).every(([k, n]) => (S.parts[D.monOf(tier, k).id] ?? 0) >= n)) {
-    S.ingot[rc.metal] -= rc.ingot; for (const [k, n] of Object.entries(rc.parts)) S.parts[D.monOf(tier, k).id] -= n;
-    const r = rnd(), q = r < 0.15 ? 0 : r < 0.5 ? 1 : r < 0.85 ? 2 : r < 0.98 ? 3 : 4; S.gear[slot] = { tier, q }; craft = 8; if (slot === 'charm' || tier === 6) log.push([T, `${tier + 1}단계 완성 P=${D.power(S).toFixed(0)} lv${S.lv} pick${S.pick} 신앙${S.faith}`]);
+const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+// 나무 검사
+const at = new Map(); for (const n of D.NODES) { const k = `${n.x},${n.y}`; if (at.has(k) || k === '0,0') console.log('겹친 자리', n.id, at.get(k)); at.set(k, n.id); for (const f of n.from) if (!D.NODE[f]) console.log('없는 앞 능력', n.id, f); }
+{ const S = D.fresh(); let n = 0; for (let go = true; go;) { go = false; for (const x of D.NODES) if (D.reachable(S, x)) { S.tree[x.id] = 1; n++; go = true; } } console.log(`능력 ${n}/${D.NODES.length}개 도달`, D.BRANCHES.map((b) => `${b.name} ${D.NODES.filter((x) => x.branch === b.id).length}`).join(' '), '| 풀무질', D.pumps(S), '망치질', D.strikes(S)); }
+function play(seed, verbose, acc = 0.75) {
+  const rnd = seeded(seed), S = D.fresh(), B = createBattle(S, () => {}, rnd), M = D.MONSTERS, log = [], got = [];
+  let T = 0, rock = D.rockHp(0), combo = 0, hand = 0, craft = 0, spir = 0, auto = 0, pumped = 0, hits = 0, rocks = 0, gold = false, mark = {};
+  const want = () => { if (Object.values(S.gear).every((g) => g && g.tier === 5)) return ['sword', 6]; let best = null; for (const sl of D.SLOTS) { const t = S.gear[sl.id] ? S.gear[sl.id].tier + 1 : 0; if (t <= 5 && (!best || t < best[1])) best = [sl.id, t]; } return best; };
+  while (!S.won && T < 4 * 3600) {
+    const dt = 1 / 30, st = D.stats(S); T += dt; B.tick(dt);
+    const [slot, tier] = S.gear.sword?.tier === 6 ? [null, 6] : want(), rc = slot && D.recipe(S, slot, tier), p = D.power(S); let tgt = null;
+    if (!slot) tgt = p >= M[12].need ? 'demon' : 'wyvern'; else for (const k of ['a', 'b']) { const m = D.monOf(tier, k); if (m && (S.parts[m.id] ?? 0) < (rc.parts[k] ?? 0) && p >= m.need) { tgt = m.id; break; } }
+    if (!tgt) tgt = M.filter((m) => m.side !== 'boss' && p >= m.need * 1.15).pop()?.id ?? 'slime';
+    if (tgt !== S.target && B.state !== 'clear') { S.target = tgt; B.retarget(); }
+    const next = S.mineOpen, mt = Math.min(rc ? rc.metal : 5, next - 1); if (mt !== S.mine) { S.mine = mt; S.load = mt; rock = D.rockHp(mt); }
+    if (next < 6) { const n = D.mineNeed(next); if (D.pickTier(S) >= n.pick && S.ore[next - 1] >= n.ore) { S.ore[next - 1] -= n.ore; S.mineOpen++; log.push([T, `광산 ${D.MINES[next].ore} (직접 타격 ${(hits / Math.max(1, rocks)).toFixed(1)}번에 하나)`]); hits = rocks = 0; } }
+    // 손은 하나: 제작 > 풀무 > 채굴
+    const F = S.furnace; if (F.n && F.heat < 1) { F.heat = Math.min(1, F.heat + dt * D.warmth(S)); const e = D.autoPump(S); if (e && (auto += dt) >= e) { auto = 0; F.heat = Math.min(1, F.heat + 1 / D.pumps(S)); } }
+    if (craft > 0) craft -= dt; else if ((hand -= dt) <= 0) {
+      if (F.n && F.heat < 1 && !st.auto) { hand = 0.35; F.heat = Math.min(1, F.heat + 1 / D.pumps(S)); pumped++; }
+      else { hand = 1.25; if (rnd() < acc) { combo++; hits++; const r = D.strikeOf(S, combo, rnd() < 0.35, rnd); for (const d of r.hits) rock -= d; if (r.smash) rock = 0; } else combo = D.missCombo(S, combo); }
+    }
+    if (st.spirit && (spir += dt) >= D.spiritEvery(S)) { spir = 0; rock -= D.spiritHit(S); }
+    if (rock <= 0) { rocks++; const l = D.rockLoot(S, S.mine, gold, rnd); S.ore[S.mine] += l.ore; S.stone += l.stone; gold = rnd() < st.gold; rock = D.rockHp(S.mine) * (1 - st.quake); hand = Math.max(hand, 0.4); }
+    if (F.n && F.heat >= 1) { S.ingot[F.metal] += D.poured(S, F.n, rnd); F.n = 0; F.heat = 0; }
+    else if (!F.n) { S.load = S.mine; const a = D.autoLoad(S), n = a ? a.n : 0; if (n >= 2 && rc && S.ingot[rc.metal] < rc.ingot && a.m === rc.metal) { S.ore[a.m] -= n * 2; Object.assign(F, { metal: a.m, n, heat: 0 }); } }
+    if (rc && S.ingot[rc.metal] >= rc.ingot && Object.entries(rc.parts).every(([k, n]) => (S.parts[D.monOf(tier, k).id] ?? 0) >= n)) {
+      S.ingot[rc.metal] -= rc.ingot; for (const [k, n] of Object.entries(rc.parts)) S.parts[D.monOf(tier, k).id] -= n;
+      const r = rnd(); let q = r < 0.15 ? 0 : r < 0.5 ? 1 : r < 0.85 ? 2 : r < 0.98 ? 3 : 4; if (q < 4 && rnd() < st.soul) q++; S.gear[slot] = { tier, q }; craft = 2 + D.strikes(S); if (slot === 'charm' || tier === 6) log.push([T, `${tier + 1}단계 장비 완성, 전투력 ${D.fmt(D.power(S))}`]);
+    }
+    for (const cur of ['stone', 'faith']) { const l = D.NODES.filter((n) => D.CUR[n.branch] === cur && D.reachable(S, n)).sort((a, b) => a.cost - b.cost)[0]; if (l && S[cur] >= l.cost) { S[cur] -= l.cost; S.tree[l.id] = 1; got.push([T, l]); mark[l.id] = T; } }
   }
-  for (const u of D.UPGRADES) if (S.up[u.id] < u.max && S.faith >= D.upCost(u, S.up[u.id]) * 1.5) { S.faith -= D.upCost(u, S.up[u.id]); S.up[u.id]++; }
+  const m = (t) => (t / 60).toFixed(1); if (verbose) { for (const [t, x] of log) console.log(`${m(t)}분`.padStart(8), x); for (const b of D.BRANCHES) console.log(b.name, got.filter((g) => g[1].branch === b.id).map(([t, n]) => `${n.id}@${m(t)}`).join(' ')); }
+  console.log(`정확도 ${acc}: ${S.won ? '클리어' : '실패'} ${m(T)}분, 능력 ${got.length}/${D.NODES.length}, 첫 능력 ${m(got[0][0])}분, 능력 사이 최장 ${m(Math.max(...got.map((g, i) => g[0] - (got[i - 1]?.[0] ?? 0))))}분, 풀무질 ${pumped}번, 남은 신성석 ${D.fmt(S.stone)} 신앙 ${D.fmt(S.faith)}`);
 }
-for (const [t, m] of log) console.log((t / 60).toFixed(1) + '분', m); console.log('클리어', S.won, (T / 60).toFixed(1) + '분', JSON.stringify(S.up), 'P', D.power(S).toFixed(0));
+play(7, true); play(8, false, 0.55); play(9, false, 0.92);

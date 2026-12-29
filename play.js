@@ -349,7 +349,7 @@
     const ramps = [];
     const merge = Math.max(0, spec && spec.merge || 0);
     const labs = [];
-    const add2 = (c, whole = false) => {
+    const add3 = (c, whole = false) => {
       c = c & 16777215;
       if (seen.has(c)) return 0;
       if (merge > 0) {
@@ -365,17 +365,17 @@
     const addRamp = (r, name, whole) => {
       const cols = Array.isArray(r) ? r : rampFrom(r.anchors, r.steps, { spread: r.spread });
       let a2 = 0;
-      for (const c of cols) a2 += add2(c, whole);
+      for (const c of cols) a2 += add3(c, whole);
       ramps.push({ name, size: cols.length, adds: a2 });
     };
     (spec && spec.exact || []).forEach((r, i) => addRamp(r, `exact ${i}`, true));
     (spec && spec.ramps || []).forEach((r, i) => addRamp(r, names[i] ?? `ramp ${i}`, false));
     let a = 0;
-    for (const c of spec && spec.colors || []) a += add2(c);
+    for (const c of spec && spec.colors || []) a += add3(c);
     if (a) ramps.push({ name: "colors", size: (spec && spec.colors || []).length, adds: a });
     if (spec && spec.grey) {
       a = 0;
-      for (const c of greyRamp(spec.grey)) a += add2(c);
+      for (const c of greyRamp(spec.grey)) a += add3(c);
       ramps.push({ name: "grey", size: spec.grey, adds: a });
     }
     const tw = o.twin ?? 0.012, lab3 = out4.map(hexToOklab);
@@ -7609,7 +7609,7 @@ void main() {
     if (!PLAY_BANDS.includes(play)) throw new Error(`layerStack: play must be one of ${PLAY_BANDS.join(", ")}`);
     const bands = {};
     for (const k of PLAY_BANDS) bands[k] = DEFAULT_BANDS[k];
-    const add2 = (name, z, parallax) => {
+    const add3 = (name, z, parallax) => {
       const k = name.toUpperCase();
       if (k in bands || k === "SKY") throw new Error(`layerStack: layer name "${name}" is taken`);
       bands[k] = { z, parallax };
@@ -7618,9 +7618,9 @@ void main() {
     const names = [];
     for (const f of near2) {
       if (!(f.z > 0 && f.z < DEFAULT_BANDS.FRONT.z - STACK_MIN_DZ + EPS && f.parallax > 1)) throw new Error(`layerStack: near plane "${f.name}" needs z < 0.25 and parallax > 1`);
-      names.push(add2(f.name, f.z, f.parallax));
+      names.push(add3(f.name, f.z, f.parallax));
     }
-    for (const p of planes) names.push(add2(p.name, p.z, p.parallax));
+    for (const p of planes) names.push(add3(p.name, p.z, p.parallax));
     names.push(play);
     bands.SKY = { z: 1, parallax: (typeof o.sky === "object" ? o.sky.parallax : void 0) ?? DEFAULT_BANDS.SKY.parallax };
     if (o.sky) names.push("SKY");
@@ -8764,7 +8764,7 @@ void main() {
       return Math.exp(-d * d);
     };
     const all = [];
-    const add2 = (p, n, weight, s, dim) => {
+    const add3 = (p, n, weight, s, dim) => {
       const c = [];
       for (let i = 0; i < p.length; i += 2) {
         const X = Math.floor(p[i]), Y = Math.floor(p[i + 1]);
@@ -8776,8 +8776,8 @@ void main() {
       all.push(...c.slice(0, n));
     };
     const down = (Y) => 1 - fade * (2 * (Y - y) / Math.max(1, h) - 1), field = { x, y, w, h, seed };
-    add2(scatter({ ...field, minDist: 5, clump: q.clump ?? S4.px(60), empty: q.empty ?? 0.5 }), Math.round(many * (1 - river)), (_, Y) => Math.max(0.02, down(Y)), seed + 3, 0);
-    if (river > 0) add2(scatter({ ...field, minDist: 3, clump: S4.px(26), empty: 0.35, seed: seed + 77 }), Math.round(many * river), (X, Y) => {
+    add3(scatter({ ...field, minDist: 5, clump: q.clump ?? S4.px(60), empty: q.empty ?? 0.5 }), Math.round(many * (1 - river)), (_, Y) => Math.max(0.02, down(Y)), seed + 3, 0);
+    if (river > 0) add3(scatter({ ...field, minDist: 3, clump: S4.px(26), empty: 0.35, seed: seed + 77 }), Math.round(many * river), (X, Y) => {
       const v = inRiver(X, Y);
       return v > 0.12 ? v : 0;
     }, seed + 78, 1);
@@ -13310,42 +13310,185 @@ void main() {
   // src/data.js
   var data_exports = {};
   __export(data_exports, {
+    BRANCHES: () => BRANCHES,
+    CUR: () => CUR,
     MINES: () => MINES,
     MON: () => MON,
     MONSTERS: () => MONSTERS,
+    NODE: () => NODE,
+    NODES: () => NODES,
     ORE_PER_INGOT: () => ORE_PER_INGOT,
     QUALITY: () => QUALITY,
     REGIONS: () => REGIONS,
-    REVIVE: () => REVIVE,
     SET_POWER: () => SET_POWER,
     SLOTS: () => SLOTS,
-    UP: () => UP,
-    UPGRADES: () => UPGRADES,
+    autoLoad: () => autoLoad,
+    autoPump: () => autoPump,
+    canUnlock: () => canUnlock,
+    comboMul: () => comboMul,
     faithOf: () => faithOf,
     fmt: () => fmt,
     fresh: () => fresh,
     furnaceCap: () => furnaceCap,
-    heroHp: () => heroHp,
     itemName: () => itemName,
     itemPower: () => itemPower,
     mineNeed: () => mineNeed,
-    monHit: () => monHit,
+    missCombo: () => missCombo,
     monHp: () => monHp,
     monOf: () => monOf,
-    pickCost: () => pickCost,
     pickPower: () => pickPower,
+    pickTier: () => pickTier,
+    poured: () => poured,
     power: () => power,
+    pumps: () => pumps,
+    reachable: () => reachable,
     recipe: () => recipe,
+    restore: () => restore,
     rockHp: () => rockHp,
-    rockOre: () => rockOre,
-    rockStone: () => rockStone,
-    smeltWork: () => smeltWork,
+    rockLoot: () => rockLoot,
     spiritEvery: () => spiritEvery,
+    spiritHit: () => spiritHit,
+    stats: () => stats,
+    strikeOf: () => strikeOf,
     strikes: () => strikes,
-    upCost: () => upCost,
+    warmth: () => warmth,
     xpNeed: () => xpNeed,
     xpOf: () => xpOf
   });
+
+  // src/skills.js
+  var BRANCHES = [
+    { id: "mine", name: "채광", cur: "stone", color: "#7fd0ff" },
+    { id: "smelt", name: "재련", cur: "faith", color: "#ff9a52" },
+    { id: "craft", name: "제작", cur: "faith", color: "#d9a7ff" },
+    { id: "hero", name: "용사", cur: "faith", color: "#ffd45c" }
+  ];
+  var mineCost = (k, m) => 11 * Math.pow(4.5, k) * m;
+  var faithCost = (d) => 7 * Math.pow(1.93, d);
+  var round = (n) => {
+    const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1));
+    return Math.round(n / p) * p;
+  };
+  var NODES = (
+    /** @type {any[]} */
+    []
+  );
+  var add = (branch, id, x, y, from, cost, icon2, name, desc, fx) => NODES.push({ branch, id, x, y, from: from ? from.split(" ") : [], cost: round(cost), icon: icon2, name, desc, fx });
+  var PICKS = ["철 곡괭이", "은 곡괭이", "미스릴 곡괭이", "아다만트 곡괭이", "오리하르콘 곡괭이", "여명의 곡괭이"];
+  var EDGE = [["단단한 촉", "무게 추"], ["벼린 촉", "묵직한 자루"], ["은빛 날", "두 손 내려치기"], ["마력 날", "신력 주입"], ["파쇄 날", "대지의 힘"], ["별빛 날", "신의 완력"]];
+  var SIDE2 = [
+    [
+      ["eye1", "eye", "넓은 급소", "붉은 구간이 25% 넓어집니다", { red: 0.25 }],
+      ["eye2", "eye", "꿰뚫는 눈", "노란 구간을 맞힌 완벽한 타격이 2배에서 2.5배로 세집니다", { perfect: 0.5 }],
+      ["combo1", "flame", "몰아치기", "연속으로 맞힐 때마다 오르는 데미지가 10%에서 15%로 커집니다", { step: 0.05 }],
+      ["calm1", "hourglass", "고요한 손", "세로줄이 15% 느려집니다", { slow: 0.15 }]
+    ],
+    [
+      ["twin1", "twin", "이중 타격", "20% 확률로 한 번 더 내려칩니다", { twin: 0.2 }],
+      ["twin2", "twin", "능숙한 이중 타격", "이중 타격 확률이 40%가 됩니다", { twin: 0.2 }],
+      ["ore1", "ore", "알뜰한 채굴", "광석을 30% 더 얻습니다", { ore: 0.3 }],
+      ["stone1", "stone", "신성석 감별", "신성석을 40% 더 얻습니다", { stone: 0.4 }]
+    ],
+    [
+      ["crush1", "burst", "파쇄 일격", "5번 연속으로 맞힐 때마다 데미지가 3배로 터집니다", { crush: 3 }],
+      ["crush2", "burst", "분쇄 일격", "파쇄 일격이 5배로 세집니다", { crush: 2 }],
+      ["spirit1", "spirit", "곡괭이 정령", "정령이 3초마다 곡괭이 데미지의 절반으로 대신 두드립니다", { spirit: 1 }],
+      ["spirit2", "spirit", "부지런한 정령", "정령이 1.8초마다 두드립니다", { haste: 0.4 }]
+    ],
+    [
+      ["triple", "twin", "삼중 타격", "이중 타격이 터지면 세 번 내려칩니다", { extra: 1 }],
+      ["combo2", "flame", "무아지경", "연속 데미지 한도가 +100%에서 +200%로 늘어납니다", { cap: 1 }],
+      ["gold1", "nugget", "황금 광맥", "10% 확률로 보상이 5배인 황금 광석이 나옵니다", { gold: 0.1 }],
+      ["keep", "hourglass", "흔들리지 않는 손", "빗나가도 연속 데미지가 절반은 남습니다", { keep: 1 }]
+    ],
+    [
+      ["quake1", "burst", "지진파", "광석을 부수면 다음 광석의 체력이 30% 깎인 채 나옵니다", { quake: 0.3 }],
+      ["quake2", "burst", "대지진", "다음 광석의 체력이 60% 깎인 채 나옵니다", { quake: 0.3 }],
+      ["spirit3", "spirit", "정령의 각성", "정령의 데미지가 3배가 됩니다", { spiritMul: 3 }],
+      ["ore2", "ore", "풍요의 광맥", "광석을 60% 더 얻습니다", { ore: 0.6 }]
+    ],
+    [
+      ["smash1", "bolt", "신의 일격", "완벽한 타격이 12% 확률로 광석을 단번에 부숩니다", { smash: 0.12 }],
+      ["smash2", "bolt", "심판의 일격", "단번에 부술 확률이 30%가 됩니다", { smash: 0.18 }],
+      ["gold2", "nugget", "황금의 손", "황금 광석이 25% 확률로 나옵니다", { gold: 0.15 }],
+      ["spirit4", "spirit", "정령 군단", "정령이 0.6초마다 두드립니다", { haste: 0.4 }]
+    ]
+  ];
+  for (let k = 0; k < 6; k++) {
+    const y = -(2 * k + 1), root = k ? `pick${k}` : "", [a, b, c, d] = SIDE2[k];
+    add("mine", `edge${k}`, -1, y, root, mineCost(k, 1), ["pick", k], EDGE[k][0], "곡괭이 데미지가 1.4배가 됩니다", { dmg: 1.4 });
+    add("mine", `heft${k}`, 1, y, root, mineCost(k, 1.4), ["pick", k], EDGE[k][1], "곡괭이 데미지가 1.4배가 됩니다", { dmg: 1.4 });
+    add("mine", `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ["pick", k + 1], PICKS[k], k < 5 ? "곡괭이 데미지가 1.7배가 되고, 다음 광산을 열 수 있습니다" : "곡괭이 데미지가 1.7배가 됩니다", { dmg: 1.7, pick: 1 });
+    for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add("mine", n[0], x, y, from, mineCost(k, m), [n[1], n[1] === "ore" ? k : 0], n[2], n[3], n[4]);
+  }
+  add("mine", "genesis", 0, -13, "pick6 smash2", mineCost(6, 1.6), ["pick", 6], "창세의 곡괭이", "곡괭이 데미지가 3배가 되고, 이중 타격이 반드시 터집니다", { dmg: 3, twin: 1 });
+  add("smelt", "bel1", -1, 0, "", faithCost(0), ["bellows", 0], "손에 익은 풀무", "풀무질이 10번에서 8번으로 줄어듭니다", { pump: 2 });
+  add("smelt", "bel2", -2, 0, "bel1", faithCost(1.2), ["bellows", 0], "큰 풀무", "풀무질이 6번으로 줄어듭니다", { pump: 2 });
+  add("smelt", "cap1", -2, 1, "bel2", faithCost(1.5), ["furnace", 0], "넓은 용광로", "한 번에 녹이는 주괴가 4개 늘어납니다", { room: 4 });
+  add("smelt", "cap2", -3, 1, "cap1", faithCost(3), ["furnace", 0], "깊은 용광로", "한 번에 녹이는 주괴가 8개 늘어납니다", { room: 8 });
+  add("smelt", "bel3", -3, 0, "bel2", faithCost(2.6), ["bellows", 0], "쌍둥이 풀무", "풀무질이 4번으로 줄어듭니다", { pump: 2 });
+  add("smelt", "pour", -4, 0, "bel3", faithCost(3.8), ["mold", 0], "자동 거푸집", "다 녹은 쇳물을 스스로 부어 주괴로 만듭니다", { pour: 1 });
+  add("smelt", "ember", -4, 1, "pour", faithCost(4), ["flame", 0], "꺼지지 않는 불씨", "풀무질하지 않아도 3배 빨리 녹습니다", { ember: 2 });
+  add("smelt", "bel4", -5, 0, "pour", faithCost(4.6), ["bellows", 0], "강철 풀무", "풀무질이 3번으로 줄어듭니다", { pump: 1 });
+  add("smelt", "loader", -6, 0, "bel4", faithCost(5.4), ["cart", 0], "광석 수레", "빈 용광로에 광석을 스스로 넣습니다. 다음 광산을 열 광석은 남겨 둡니다", { loader: 1 });
+  add("smelt", "cap3", -6, 1, "loader", faithCost(5.8), ["furnace", 0], "거인의 용광로", "한 번에 녹이는 주괴가 20개 늘어납니다", { room: 20 });
+  add("smelt", "bel5", -7, 0, "loader", faithCost(6.2), ["bellows", 0], "바람의 풀무", "풀무질이 2번으로 줄어듭니다", { pump: 1 });
+  add("smelt", "yield1", -7, -1, "bel5", faithCost(6.6), ["ingot", 3], "순도 높은 쇳물", "주괴를 30% 더 얻습니다", { yield: 0.3 });
+  add("smelt", "bel6", -8, 0, "bel5", faithCost(7), ["bellows", 0], "폭풍의 풀무", "풀무질 한 번이면 모두 녹습니다", { pump: 1 });
+  add("smelt", "auto1", -9, 0, "bel6", faithCost(7.8), ["spirit", 0], "풀무 정령", "정령이 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다", { auto: 1 });
+  add("smelt", "yield2", -9, 1, "auto1", faithCost(8.6), ["ingot", 5], "연금술", "주괴를 70% 더 얻습니다", { yield: 0.7 });
+  add("smelt", "auto2", -10, 0, "auto1", faithCost(9.2), ["furnace", 0], "영원의 용광로", "정령이 1초마다 풀무질하고, 고른 광석이 없으면 다른 광석을 찾아 녹입니다", { auto: 1 });
+  add("craft", "ham1", 1, 0, "", faithCost(0.6), ["hammer", 0], "무거운 망치", "망치질이 6번에서 5번으로 줄어듭니다", { hammer: 1 });
+  add("craft", "sense1", 2, 0, "ham1", faithCost(1.8), ["eye", 0], "장인의 감각", "망치질 판정이 25% 너그러워집니다", { tol: 0.25 });
+  add("craft", "offer", 2, 1, "sense1", faithCost(2.2), ["faith", 0], "타오르는 제단", "제물로 녹인 장비의 신앙이 2배가 됩니다", { offer: 1 });
+  add("craft", "ham2", 3, 0, "sense1", faithCost(3.2), ["hammer", 0], "거인의 망치", "망치질이 4번으로 줄어듭니다", { hammer: 1 });
+  add("craft", "save1", 4, 0, "ham2", faithCost(4.4), ["ingot", 1], "알뜰한 벼리기", "제작에 드는 주괴가 20% 줄어듭니다", { save: 0.2 });
+  add("craft", "save2", 4, 1, "save1", faithCost(5), ["skeleton", 0], "남김없이 쓰기", "제작에 드는 부산물이 20% 줄어듭니다", { savePart: 0.2 });
+  add("craft", "soul1", 5, 0, "save1", faithCost(5.6), ["sword", 2], "장인의 혼", "25% 확률로 품질이 한 단계 오릅니다", { soul: 0.25 });
+  add("craft", "ham3", 6, 0, "soul1", faithCost(6.8), ["hammer", 0], "번개 망치", "망치질이 3번으로 줄어듭니다", { hammer: 1 });
+  add("craft", "sense2", 6, 1, "ham3", faithCost(7.2), ["eye", 0], "신의 감각", "망치질 판정이 50% 더 너그러워집니다", { tol: 0.5 });
+  add("craft", "soul2", 7, 0, "ham3", faithCost(8), ["sword", 5], "명장의 혼", "품질이 오를 확률이 60%가 됩니다", { soul: 0.35 });
+  add("craft", "ham4", 8, 0, "soul2", faithCost(9), ["hammer", 0], "창세의 망치", "망치질 두 번이면 장비가 완성됩니다", { hammer: 1 });
+  add("hero", "pow1", 0, 1, "", faithCost(0.2), ["sword", 0], "신의 격려", "용사의 전투력이 8% 오릅니다", { power: 1.08 });
+  add("hero", "tempo1", 0, 2, "pow1", faithCost(1.4), ["boot", 0], "바람의 발", "용사가 15% 빨라집니다", { tempo: 0.15 });
+  add("hero", "luck1", -1, 2, "pow1", faithCost(1.3), ["bag", 0], "전리품 주머니", "부산물을 하나 더 얻을 확률이 40%가 됩니다", { luck: 0.25 });
+  add("hero", "faith1", 1, 2, "pow1", faithCost(1.6), ["faith", 0], "두터운 신앙", "토벌로 얻는 신앙이 30% 늘어납니다", { faith: 0.3 });
+  add("hero", "pow2", 0, 3, "tempo1", faithCost(2.8), ["sword", 1], "빛나는 칼날", "용사의 전투력이 10% 오릅니다", { power: 1.1 });
+  add("hero", "smite1", 0, 4, "pow2", faithCost(3.8), ["bolt", 0], "천벌", "8초마다 하늘에서 벼락이 떨어져 모든 적을 때립니다", { smite: 1 });
+  add("hero", "crit1", -1, 4, "pow2", faithCost(4), ["target", 0], "급소 찌르기", "치명타 확률이 20%에서 35%로 오릅니다", { crit: 0.15 });
+  add("hero", "crit2", -2, 4, "crit1", faithCost(5.2), ["target", 0], "일섬", "치명타 데미지가 2배에서 3배로 오릅니다", { critMul: 1 });
+  add("hero", "xp1", 1, 4, "pow2", faithCost(4), ["star", 0], "전투의 깨달음", "용사가 경험치를 50% 더 얻습니다", { xp: 0.5 });
+  add("hero", "faith2", 2, 4, "xp1", faithCost(5), ["faith", 0], "성자의 길", "토벌로 얻는 신앙이 50% 더 늘어납니다", { faith: 0.5 });
+  add("hero", "pow3", 0, 5, "smite1", faithCost(5), ["sword", 3], "신성한 칼날", "용사의 전투력이 12% 오릅니다", { power: 1.12 });
+  add("hero", "tempo2", 0, 6, "pow3", faithCost(6), ["boot", 0], "질풍", "용사가 25% 더 빨라집니다", { tempo: 0.25 });
+  add("hero", "luck2", -1, 6, "pow3", faithCost(6.2), ["bag", 0], "바닥 없는 주머니", "토벌할 때마다 부산물을 하나 더 얻습니다", { loot: 1 });
+  add("hero", "wave", 0, 7, "tempo2", faithCost(7), ["twin", 0], "여명의 검기", "베기가 검기가 되어 모든 적을 함께 벱니다", { wave: 1 });
+  add("hero", "pow4", 0, 8, "wave", faithCost(8), ["sword", 5], "여명의 가호", "용사의 전투력이 15% 오릅니다", { power: 1.15 });
+  add("hero", "smite2", 0, 9, "pow4", faithCost(9), ["bolt", 0], "신의 심판", "벼락이 3초마다 떨어지고 두 배로 세집니다", { smite: 1 });
+  var NODE = Object.fromEntries(NODES.map((n) => [n.id, n]));
+  var CUR = Object.fromEntries(BRANCHES.map((b) => [b.id, b.cur]));
+  var MUL = { dmg: 1, power: 1, spiritMul: 1 };
+  var ZERO = Object.fromEntries(NODES.flatMap((n) => Object.keys(n.fx).map((k) => [k, k in MUL ? 1 : 0])));
+  var memo = (
+    /** @type {any} */
+    { tree: null, n: -1, v: null }
+  );
+  function stats(S4) {
+    const ids = Object.keys(S4.tree);
+    if (memo.tree === S4.tree && memo.n === ids.length) return memo.v;
+    const v = (
+      /** @type {any} */
+      { ...ZERO }
+    );
+    for (const id of ids) for (const [k, x] of Object.entries(NODE[id]?.fx ?? {})) if (k in MUL) v[k] *= x;
+    else v[k] += x;
+    memo = { tree: S4.tree, n: ids.length, v };
+    return v;
+  }
+  var reachable = (S4, n) => !S4.tree[n.id] && n.from.every((id) => S4.tree[id]);
+  var canUnlock = (S4, n) => reachable(S4, n) && S4[CUR[n.branch]] >= n.cost;
+
+  // src/data.js
   var MINES = [
     { ore: "구리", place: "얕은 구리 광산" },
     { ore: "철", place: "붉은 철 광산" },
@@ -13356,10 +13499,10 @@ void main() {
   ];
   var SET_POWER = [40, 110, 300, 820, 2200, 6e3, 16e3];
   var SLOTS = [
-    { id: "sword", name: "검", share: 0.4, ingot: 6, parts: (n) => ({ b: 4 + 4 * n }) },
-    { id: "helm", name: "투구", share: 0.2, ingot: 5, parts: (n) => ({ a: 5 + 4 * n }) },
-    { id: "armor", name: "갑옷", share: 0.25, ingot: 8, parts: (n) => ({ a: 4 + 4 * n, b: 3 + 3 * n }) },
-    { id: "charm", name: "부적", share: 0.15, ingot: 4, parts: (n) => ({ a: 3 + 3 * n, b: 3 + 3 * n }) }
+    { id: "sword", name: "검", share: 0.4, ingot: 6, parts: (n) => ({ b: 5 + 7 * n }) },
+    { id: "helm", name: "투구", share: 0.2, ingot: 5, parts: (n) => ({ a: 6 + 7 * n }) },
+    { id: "armor", name: "갑옷", share: 0.25, ingot: 8, parts: (n) => ({ a: 5 + 7 * n, b: 4 + 5 * n }) },
+    { id: "charm", name: "부적", share: 0.15, ingot: 4, parts: (n) => ({ a: 4 + 5 * n, b: 4 + 5 * n }) }
   ];
   var QUALITY = [
     { name: "일반", mul: 1, from: 0 },
@@ -13389,41 +13532,49 @@ void main() {
     { id: "wisp", name: "서리 정령", region: 5, side: "a", need: 1400, part: "얼음 결정" },
     { id: "yeti", name: "설인", region: 5, side: "b", need: 2300, part: "설인 털가죽" },
     { id: "knight", name: "흑기사", region: 6, side: "a", need: 3900, part: "어둠의 갑주 조각" },
-    { id: "wyvern", name: "와이번", region: 6, side: "b", need: 6500, part: "와이번 역린" },
-    { id: "demon", name: "마왕", region: 7, side: "boss", need: 16e3, part: "마왕의 왕관" }
+    { id: "wyvern", name: "와이번", region: 6, side: "b", need: 8e3, part: "와이번 역린" },
+    { id: "demon", name: "마왕", region: 7, side: "boss", need: 27e3, part: "마왕의 왕관" }
   ];
   var MON = Object.fromEntries(MONSTERS.map((m) => [m.id, m]));
   var monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);
-  var UPGRADES = [
-    { id: "eye", group: "채광", name: "집중의 눈", desc: "채굴 막대의 붉은 구간이 넓어집니다", max: 8, base: 6, grow: 1.9, fx: (n) => `붉은 구간 +${n * 12}%` },
-    { id: "calm", group: "채광", name: "고요한 손", desc: "세로줄이 조금 더 천천히 움직입니다", max: 6, base: 8, grow: 2, fx: (n) => `속도 -${n * 6}%` },
-    { id: "spirit", group: "채광", name: "곡괭이 정령", desc: "정령이 곁에서 광석을 대신 두드립니다", max: 8, base: 30, grow: 2.3, fx: (n) => n ? `${spiritEvery(n).toFixed(1)}초마다 약한 타격` : "정령 없음" },
-    { id: "furnace", group: "재련", name: "넓은 용광로", desc: "한 번에 녹이는 양이 늘어납니다", max: 8, base: 10, grow: 1.9, fx: (n) => `최대 ${furnaceCap(n)}주괴` },
-    { id: "bellows", group: "재련", name: "자동 풀무", desc: "풀무가 스스로 움직여 빨리 녹습니다", max: 6, base: 18, grow: 2.1, fx: (n) => `녹는 속도 ${1 + n * 1.5}배` },
-    { id: "loader", group: "재련", name: "광석 수레", desc: "비어 있는 용광로에 광석을 자동으로 넣습니다", max: 1, base: 60, grow: 1, fx: (n) => n ? "자동 투입 작동" : "직접 투입" },
-    { id: "pour", group: "재련", name: "자동 거푸집", desc: "다 녹은 쇳물을 자동으로 부어 주괴로 만듭니다", max: 1, base: 90, grow: 1, fx: (n) => n ? "자동 붓기 작동" : "직접 붓기" },
-    { id: "hammer", group: "제작", name: "무거운 망치", desc: "제작에 필요한 망치질 횟수가 줄어듭니다", max: 3, base: 40, grow: 3, fx: (n) => `망치질 ${strikes(n)}번` },
-    { id: "sense", group: "제작", name: "장인의 감각", desc: "망치질 판정이 너그러워집니다", max: 6, base: 24, grow: 2.2, fx: (n) => `판정 +${n * 12}%` },
-    { id: "grace", group: "용사", name: "여신의 가호", desc: "용사의 체력이 늘어납니다", max: 8, base: 14, grow: 2, fx: (n) => `체력 +${n * 8}%` },
-    { id: "luck", group: "용사", name: "전리품 주머니", desc: "부산물을 하나 더 얻을 확률이 오릅니다", max: 6, base: 20, grow: 2.2, fx: (n) => `추가 획득 ${15 + n * 12}%` }
-  ];
-  var UP = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
-  var spiritEvery = (n) => 4.2 * Math.pow(0.84, n - 1);
-  var furnaceCap = (n) => 4 + n * 3;
-  var strikes = (n) => 6 - n;
-  var upCost = (u, lv) => Math.ceil(u.base * Math.pow(u.grow, lv));
   var ORE_PER_INGOT = 2;
-  var pickPower = (lv) => 5 * Math.pow(1.22, lv - 1);
-  var pickCost = (lv) => Math.ceil(6 * Math.pow(1.285, lv - 1));
-  var rockHp = (t) => Math.round(20 * Math.pow(3.25, t));
-  var rockStone = (t) => Math.round(2 * Math.pow(3.3, t));
-  var rockOre = (t, r) => 2 + (r < 0.5 ? 1 : 0);
-  var mineNeed = (t) => ({ pick: 1 + 6 * t, ore: 14 + 10 * t });
-  var smeltWork = (t) => 5 * (1 + 0.3 * t);
-  var recipe = (slot, tier) => {
-    const s = SLOTS.find((x) => x.id === slot);
-    if (tier === 6) return { ingot: 100, metal: 5, parts: { a: 60, b: 60 } };
-    return { ingot: Math.round(s.ingot * (1 + 0.95 * tier)), metal: tier, parts: tier ? s.parts(tier) : {} };
+  var pickTier = (S4) => stats(S4).pick;
+  var pickPower = (S4) => 5 * stats(S4).dmg;
+  var rockHp = (t) => Math.round(52 * Math.pow(5.1, t));
+  var comboMul = (S4, combo) => 1 + Math.min(1 + stats(S4).cap, combo * (0.1 + stats(S4).step));
+  function strikeOf(S4, combo, perfect, rnd = Math.random) {
+    const t = stats(S4), crush = t.crush > 0 && combo > 0 && combo % 5 === 0, smash = perfect && rnd() < t.smash;
+    const d = pickPower(S4) * comboMul(S4, combo - 1) * (perfect ? 2 + t.perfect : 1);
+    const n = rnd() < t.twin ? 2 + t.extra : 1;
+    return { hits: Array.from({ length: n }, (_, i) => d * (i === 0 && crush ? t.crush : 1)), crush, smash };
+  }
+  var missCombo = (S4, combo) => stats(S4).keep ? Math.floor(Math.min(combo, Math.ceil((1 + stats(S4).cap) / (0.1 + stats(S4).step))) / 2) : 0;
+  var spiritEvery = (S4) => [3, 1.8, 0.6][Math.round(stats(S4).haste / 0.4)];
+  var spiritHit = (S4) => pickPower(S4) * 0.5 * stats(S4).spiritMul;
+  var rockLoot = (S4, t, gold, rnd = Math.random) => {
+    const s = stats(S4), k = gold ? 5 : 1;
+    return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(9 * Math.pow(3.3, t) * (1 + s.stone) * k) };
+  };
+  var mineNeed = (t) => ({ pick: t, ore: 30 + 40 * t });
+  var furnaceCap = (S4) => 6 + stats(S4).room;
+  var pumps = (S4) => 10 - stats(S4).pump;
+  var warmth = (S4) => (1 + stats(S4).ember) / 45;
+  var autoPump = (S4) => [0, 6, 1][stats(S4).auto];
+  var poured = (S4, n, rnd = Math.random) => {
+    const x = n * (1 + stats(S4).yield);
+    return Math.floor(x) + (rnd() < x % 1 ? 1 : 0);
+  };
+  function autoLoad(S4) {
+    const can = (m) => Math.min(furnaceCap(S4), Math.floor((S4.ore[m] - (m === S4.mineOpen - 1 && S4.mineOpen < 6 ? mineNeed(S4.mineOpen).ore : 0)) / ORE_PER_INGOT));
+    const list = stats(S4).auto > 1 ? [S4.load, 5, 4, 3, 2, 1, 0] : [S4.load];
+    for (const m of list) if (can(m) >= 1) return { m, n: can(m) };
+    return null;
+  }
+  var strikes = (S4) => 6 - stats(S4).hammer;
+  var recipe = (S4, slot, tier) => {
+    const s = SLOTS.find((x) => x.id === slot), t = stats(S4), cut = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, Math.ceil(n * (1 - t.savePart))])), ing = (n) => Math.ceil(n * (1 - t.save));
+    if (tier === 6) return { ingot: ing(240), metal: 5, parts: cut({ a: 100, b: 100 }) };
+    return { ingot: ing(Math.round(s.ingot * (1 + 1.3 * tier + 0.3 * tier * tier))), metal: tier, parts: tier ? cut(s.parts(tier)) : {} };
   };
   var ITEM_NAMES = { sword: "검", helm: "투구", armor: "갑옷", charm: "부적" };
   var itemName = (slot, tier) => tier === 6 ? "여명의 성검" : `${MINES[tier].ore} ${ITEM_NAMES[slot]}`;
@@ -13437,15 +13588,12 @@ void main() {
       const g = S4.gear[s.id];
       if (g) p += itemPower(s.id, g.tier, g.q);
     }
-    return p * (1 + 0.02 * (S4.lv - 1));
+    return p * (1 + 0.02 * (S4.lv - 1)) * stats(S4).power;
   };
-  var heroHp = (S4) => power(S4) * 10 * (1 + 0.08 * S4.up.grace);
-  var monHp = (m) => Math.max(12, m.need) * (m.side === "boss" ? 95 : 11);
-  var monHit = (m) => Math.max(m.id === "slime" ? 3 : 8, m.need) * (m.side === "boss" ? 0.95 : 1.5);
-  var REVIVE = 60;
+  var monHp = (m) => Math.max(12, m.need) * (m.side === "boss" ? 60 : 11);
   var fresh = () => ({
     v: 1,
-    pick: 1,
+    tree: {},
     mine: 0,
     mineOpen: 1,
     stone: 0,
@@ -13453,7 +13601,6 @@ void main() {
     ore: [0, 0, 0, 0, 0, 0],
     ingot: [0, 0, 0, 0, 0, 0],
     parts: {},
-    up: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
     gear: { sword: null, helm: null, armor: null, charm: null },
     gift: null,
     furnace: { metal: 0, n: 0, heat: 0 },
@@ -13465,7 +13612,6 @@ void main() {
     target: "slime",
     lv: 1,
     xp: 0,
-    dead: 0,
     kills: {},
     total: 0,
     won: false,
@@ -13475,6 +13621,22 @@ void main() {
     sound: true,
     at: 0
   });
+  function restore(o) {
+    const S4 = fresh(), { up, pick, dead, ...rest2 } = o;
+    void dead;
+    Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).filter(([id]) => NODES.some((n) => n.id === id))) });
+    if (up || pick) {
+      const OLD = { eye: [6, 1.9], calm: [8, 2], spirit: [30, 2.3], furnace: [10, 1.9], bellows: [18, 2.1], loader: [60, 1], pour: [90, 1], hammer: [40, 3], sense: [24, 2.2], grace: [14, 2], luck: [20, 2.2] };
+      let st = 0, fa = 0;
+      for (let l = 1; l < (pick ?? 1); l++) st += Math.ceil(6 * Math.pow(1.285, l - 1));
+      for (const [k, n] of Object.entries(up ?? {})) for (let l = 0; l < n; l++) fa += Math.ceil(OLD[k][0] * Math.pow(OLD[k][1], l));
+      S4.stone += st;
+      S4.faith += fa;
+      S4.refund = { stone: st, faith: fa };
+      S4.furnace = { ...S4.furnace, heat: 0 };
+    }
+    return S4;
+  }
   var fmt = (n) => {
     if (n < 1e4) return Math.floor(n).toLocaleString("ko-KR");
     if (n < 1e8) return `${(n / 1e4).toFixed(n < 1e5 ? 1 : 0)}만`;
@@ -14232,17 +14394,6 @@ void main() {
         arm = mix(-0.8, 1.4, q);
         bl = mix(-0.6, 1.57, q);
         sy *= 1 + 0.1 * sin(Math.min(1, h.t * 4) * Math.PI);
-      } else if (a === "fall") {
-        rot = -Math.min(1, h.t * 3) * 1.4;
-        arm = 1;
-        bl = 1.4;
-        nu = 2;
-        nv = 1;
-      } else if (a === "pray") {
-        sy *= 0.9 + 0.02 * sin(time * 2);
-        arm = -0.9;
-        bl = -1.57;
-        hv = -1.5;
       } else {
         const s = sin(time * 5);
         sy *= 1 + s * 0.02;
@@ -14651,22 +14802,20 @@ void main() {
   }
   var K = 0.74;
   function createPick(tier) {
-    const f = make([150, 150], { haft: { ramp: WOOD }, wrap: { ramp: GOLD }, head: { ramp: METAL[tier], finish: "metal", base: 3 }, gem: { ramp: HOLY, flat: true, base: 3 }, cuff: { ramp: GOLD }, hand: { ramp: HOLY } }, [75, 75]), P = f.part;
+    const f = make([150, 150], { haft: { ramp: WOOD }, wrap: { ramp: GOLD }, head: { ramp: METAL[tier], finish: "metal", base: 3 }, gem: { ramp: HOLY, flat: true, base: 3 } }, [75, 75]), P = f.part;
     return { fig: f, build(rot, sq) {
       f.begin({ rot, sy: K * (1 + sq), sx: K * (1 - sq * 0.5), turn: 1 });
       f.capsule(0, -10, 0, 44, 2.6, 2.6, P.haft);
       f.capsule(0, 34, 0, 37, 3.6, 3.6, P.wrap);
       f.poly([[-26, 34], [-22, 41], [-10, 48], [0, 50], [10, 48], [22, 41], [26, 34], [16, 39], [6, 42], [-6, 42], [-16, 39]], P.head);
       f.ellipse(0, 46, 2.4, 2.4, P.gem);
-      f.capsule(10, -9, 19, -17, 7, 8, P.cuff);
-      f.ellipse(3, -2, 8, 8, P.hand);
-      for (let i = 0; i < 4; i++) f.capsule(-3, 4 - i * 4, 4, 5 - i * 4, 2.3, 2.3, P.hand);
-      f.capsule(5, 5, -1, 8, 2.3, 2, P.hand);
+      f.capsule(0, -12, 0, -8, 3.6, 3.6, P.wrap);
       f.finish();
     } };
   }
   function createRock(tier, seed) {
-    const f = make([116, 92], { back: { ramp: METAL[tier], finish: "gloss", dim: 1 }, rock: { ramp: ROCK, base: 3 }, face: { ramp: ROCK, base: 4, seam: false }, gem: { ramp: METAL[tier], finish: "metal", base: 3 }, crack: { ramp: [INK], flat: true, outline: false } }, [58, 86]), P = f.part, h = (i) => {
+    const M = tier === "gold" ? GOLD : METAL[tier];
+    const f = make([116, 92], { back: { ramp: M, finish: "gloss", dim: 1 }, rock: { ramp: ROCK, base: 3 }, face: { ramp: ROCK, base: 4, seam: false }, gem: { ramp: M, finish: "metal", base: 3 }, crack: { ramp: [INK], flat: true, outline: false } }, [58, 86]), P = f.part, h = (i) => {
       const x = sin2((i + 1) * 91.7 + seed * 13.1) * 43758.5;
       return x - Math.floor(x);
     };
@@ -14733,18 +14882,11 @@ void main() {
   var SAFE = { dash: 1, blink: 1, rise: 1, slam: 1 };
   var DMG = 0.62;
   function createBattle(S4, on, rnd = Math.random) {
-    const hero = { x: HOME, y: 0, face: 1, act: "run", k: 0, t: 0, hp: 1, max: 1, hurt: 0, swing: 0, from: 0, dist: 0 };
+    const hero = { x: HOME, y: 0, face: 1, act: "run", k: 0, t: 0, hurt: 0, swing: 0, from: 0, dist: 0 };
     let foes = [];
     let queue = [];
-    let state = "march", clock = 0, mon = MON[S4.target], cur = null, entered = false;
+    let state = "march", clock = 0, mon = MON[S4.target], cur = null, entered = false, smite = 0;
     const alive = () => foes.filter((f) => f.hp > 0);
-    function refresh() {
-      const m = heroHp(S4);
-      if (Math.abs(m - hero.max) > 1e-6) {
-        hero.hp = hero.hp / hero.max * m;
-        hero.max = m;
-      }
-    }
     function march() {
       state = "march";
       clock = 0;
@@ -14770,7 +14912,7 @@ void main() {
     }
     function hit(f, mul, o = {}) {
       if (!f || f.hp <= 0) return;
-      const crit = rnd() < 0.2, d = power(S4) * DMG * mul * (0.86 + rnd() * 0.28) * (crit ? 2 : 1);
+      const st = stats(S4), crit = rnd() < 0.2 + st.crit, d = power(S4) * DMG * mul * (0.86 + rnd() * 0.28) * (crit ? 2 + st.critMul : 1);
       f.hp -= d;
       f.flash = 1;
       f.squash = o.up ? -1 : 1;
@@ -14788,16 +14930,14 @@ void main() {
       f.vx = hero.face * 86;
       S4.total++;
       S4.kills[mon.id] = (S4.kills[mon.id] ?? 0) + 1;
-      const n = 1 + (rnd() < 0.15 + S4.up.luck * 0.12 ? 1 : 0), faith = faithOf(mon);
+      const st = stats(S4), n = 1 + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0), faith = Math.round(faithOf(mon) * (1 + st.faith) + (rnd() - 0.5) * 0.98);
       S4.parts[mon.id] = (S4.parts[mon.id] ?? 0) + n;
       S4.faith += faith;
-      S4.xp += xpOf(mon);
+      S4.xp += xpOf(mon) * (1 + st.xp);
       on("kill", { x: f.x, y: f.y, mon, n, faith });
       while (S4.xp >= xpNeed(S4.lv)) {
         S4.xp -= xpNeed(S4.lv);
         S4.lv++;
-        refresh();
-        hero.hp = hero.max;
         on("level", { lv: S4.lv });
       }
       if (mon.side === "boss") {
@@ -14847,6 +14987,10 @@ void main() {
           if (!done && k > 0.3) {
             done = true;
             hit(f, mul, { push: i === 2 ? 90 : 34 });
+            if (stats(S4).wave) {
+              on("wavecut", { x: hero.x, y: hero.y, face: hero.face });
+              for (const g of alive()) if (g !== f) hit(g, mul * 0.6, { push: 16 });
+            }
           }
         }
       };
@@ -14922,36 +15066,17 @@ void main() {
       }
     }
     function strike(f) {
-      if (hero.hp <= 0 || state !== "fight") return;
+      if (state !== "fight") return;
       if (SAFE[hero.act]) {
         on("dodge", { x: hero.x, y: hero.y });
         return;
       }
-      const d = monHit(mon) * (0.85 + rnd() * 0.3);
-      hero.hp -= d;
       hero.hurt = 1;
       hero.x = clamp4(hero.x + f.face * 4, 18, 222);
-      on("hurt", { x: hero.x, y: hero.y, d });
-      if (hero.hp <= 0) {
-        hero.hp = 0;
-        hero.y = 0;
-        hero.act = "fall";
-        hero.t = 0;
-        queue = [];
-        cur = null;
-        state = "fall";
-        clock = 0;
-        on("down", { x: hero.x });
-      }
+      on("hurt", { x: hero.x, y: hero.y });
     }
-    refresh();
-    hero.hp = hero.max;
     hero.x = -24;
     march();
-    if (S4.dead > 0) {
-      state = "temple";
-      hero.act = "pray";
-    }
     const B2 = {
       hero,
       get foes() {
@@ -14972,11 +15097,10 @@ void main() {
           march();
         } else mon = MON[S4.target];
       },
-      refresh,
       tick(dt) {
+        const fast = 1 + stats(S4).tempo;
         clock += dt;
-        hero.t += dt;
-        refresh();
+        hero.t += dt * fast;
         hero.hurt = Math.max(0, hero.hurt - dt * 6);
         for (const f of foes) {
           f.t += dt;
@@ -15042,12 +15166,11 @@ void main() {
           }
         }
         if (state === "march") {
-          const v = 180 * dt;
+          const v = 180 * dt * fast;
           hero.dist += v;
           hero.act = "run";
           hero.face = 1;
           hero.x += v;
-          hero.hp = Math.min(hero.max, hero.hp + hero.max * 0.42 * dt);
           if (!entered && hero.x > 262) {
             entered = true;
             hero.x = -24;
@@ -15057,7 +15180,18 @@ void main() {
             spawn();
           }
         } else if (state === "fight") {
-          let left = dt;
+          const sm = stats(S4).smite;
+          if (sm && (smite += dt) >= (sm > 1 ? 3 : 8)) {
+            const l = alive().filter((f) => f.act !== "enter");
+            if (l.length) {
+              smite = 0;
+              for (const f of l) {
+                on("smite", { x: f.x });
+                hit(f, sm > 1 ? 7 : 3.5, { up: 120, push: 10, kind: "slam" });
+              }
+            }
+          }
+          let left = dt * fast;
           while (left > 0) {
             if (!cur) {
               if (!queue.length) plan();
@@ -15092,23 +15226,7 @@ void main() {
           }
         } else if (state === "clear") {
           if (clock > (mon.side === "boss" ? 3 : 0.55)) march();
-        } else if (state === "fall") {
-          if (clock > 1.3) {
-            S4.dead = REVIVE;
-            state = "temple";
-            hero.act = "pray";
-            on("temple");
-          }
-        } else if (state === "temple" && S4.dead <= 0) {
-          hero.hp = hero.max;
-          hero.x = HOME;
-          state = "return";
-          clock = 0;
-          hero.act = "drop";
-          hero.t = 0;
-          foes = [];
-          on("revive");
-        } else if (state === "return" && clock > 1.1) spawn();
+        }
       }
     };
     return B2;
@@ -15124,6 +15242,24 @@ void main() {
     helm: ["...#####...", "..#44332#..", ".#4433322#.", "#443332221#", "#433332221#", "#33######1#", "#33#....#1#", "#32#....#1#", "#22#...#11#", ".##.....##."],
     armor: [".##.....##.", "#43##.##32#", "#4433#3322#", "#443333322#", ".#4333322#.", "..#43332#..", "..#33322#..", "..#33222#..", ".#3332221#.", ".#########."],
     charm: ["...#####...", "..#.....#..", ".#.......#.", ".#.......#.", "..#.....#..", "...#####...", "..#44332#..", "..#43322#..", "..#33221#..", "...#321#...", "....###...."],
+    pick: ["..######...", ".#443322##.", "#43####232#", "##..#22##2#", "...#22#.#1#", "..#22#..###", ".#22#......", "#22#.......", "#2#........", ".#........."],
+    hammer: [".########..", "#44333222#.", "#43333221#.", "#43332221#.", ".###22###..", "...#22#....", "...#22#....", "...#22#....", "...#21#....", "....##....."],
+    eye: ["...........", "...#####...", ".##44433##.", "#443###332#", "#43##4##32#", "#43#####32#", ".##3###22#.", "...#####..."],
+    flame: [".....#.....", "....#3#....", "...#33#.#..", "..#334##3#.", ".#3344#33#.", ".#3444433#.", "#23444432#.", "#2344432#..", ".#22332#...", "..#####...."],
+    hourglass: ["#########..", "#4333332#..", ".#44432#...", "..#443#....", "...#4#.....", "..#.4.#....", ".#..4..#...", "#..444..#..", "#4443332#..", "#########.."],
+    twin: [".......##..", "......#4#.#", ".....#43##4", "....#43##43", "...#43##43#", "..#43##43#.", ".#43##43#..", "#43##43#...", "##.#43#....", "...##......"],
+    burst: [".....#.....", ".#..#4#..#.", ".4#.#4#.#4.", "..44#4#44..", "..#44444#..", "#444444444#", "..#44444#..", "..44#4#44..", ".4#.#4#.#4.", ".#..#4#..#.", ".....#....."],
+    spirit: [".##.....##.", "#44#...#44#", "#444###444#", "#444443444#", ".#4444433#.", "..#4#4#3#..", "..#4#4#3#..", "..#44433#..", "...#333#...", "....###...."],
+    nugget: ["...........", "....####...", "..##4443#..", ".#4444332#.", "#444333322#", "#433443221#", "#33443221#.", ".#2222211#.", "..#######.."],
+    bolt: [".....####..", "....#443#..", "...#443#...", "..#443#....", ".#44433##..", "#4444333#..", ".###433#...", "...#43#....", "..#43#.....", "..##......."],
+    furnace: ["...####....", "...#32#....", ".########..", "#44333222#.", "#43333221#.", "#3######1#.", "#3#4444#1#.", "#3#4444#1#.", "#22222211#.", "##########."],
+    bellows: [".###.......", "#444##.....", "#33344##...", "#2#2#344##.", "#2#2#2#3344", "#2#2#2#2##.", "#33344##...", "#222##.....", ".###......."],
+    mold: ["..####.....", ".#4444#....", ".#444#.....", "..##4#.....", "....4......", "....4......", "#..444..##.", "#3#444#32#.", ".#33322#...", "..#####...."],
+    cart: ["..#.#.#....", ".#4#4#4##..", "#443443432#", "###########", "#33332222#.", ".#333222#..", ".########..", ".#4#..#4#..", "..#....#..."],
+    target: ["...#####...", ".##44444##.", ".#4#####4#.", "#4#.....#4#", "#4#.#4#.#4#", "#4#.....#4#", ".#4#####4#.", ".##44444##.", "...#####..."],
+    boot: [".#####.....", ".#443#.....", ".#433#.....", ".#433#.....", ".#4333###..", ".#4333332#.", ".#33333322#", ".#########.", ".#1111111#.", "..#######.."],
+    bag: ["...#..#....", "..#4##4#...", "...####....", "..#4332#...", ".#443332#..", "#44343322#.", "#43343222#.", "#33333222#.", ".#322221#..", "..######..."],
+    star: [".....#.....", "....#4#....", "....#4#....", ".###444###.", "#444444433#", ".#4444433#.", "..#44433#..", "..#43#33#..", ".#4#...#3#.", ".##.....##."],
     slime: [".....#.....", "....#3#....", "....#3#....", "...#332#...", "..#43322#..", ".#4333221#.", ".#4332221#.", ".#3322211#.", "..#22211#..", "...#####..."],
     rabbit: ["........##.", ".......#4#.", "......#43#.", ".....#43#..", "....#43#...", "...#432#...", "..#4322#...", ".#4332#....", ".#3221#....", "..####....."],
     goblin: ["...###.....", "..#...#....", "..#...#....", "...#.#.....", "..#####....", ".#43332#...", "#43...22#..", "#33...21#..", "#32...21#..", ".#22211#...", "..#####...."],
@@ -15139,9 +15275,11 @@ void main() {
     demon: ["...........", "#4#.#4#.#4#", "#3#.#4#.#3#", "#33#443#32#", "#334443322#", "#333443322#", "#433333322#", "#22#11#122#", "###########"]
   };
   var R5 = (r) => r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]);
+  var NEW = { hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, burst: FIRE, spirit: HOLY, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
   var cache = /* @__PURE__ */ new Map();
   var hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
   function rampOf(kind, tier) {
+    if (NEW[kind]) return NEW[kind];
     if (kind === "stone") return HOLY;
     if (kind === "faith" || kind === "demon") return GOLD;
     if (kind === "goblin") return GOLD;
@@ -15170,13 +15308,183 @@ void main() {
     return `<img class="ic" alt="" width="${size}" height="${size}" src="${url}">`;
   }
 
-  // src/ui.js
+  // src/tree.js
   var $ = (s) => (
     /** @type {HTMLElement} */
     document.querySelector(s)
   );
+  var U = 88;
+  var HALF = 28;
+  function createTree(G2, D2) {
+    const S4 = G2.S, box = $("#tree"), map = $("#map"), world = $("#world"), card = $("#card"), els = /* @__PURE__ */ new Map(), lines = /* @__PURE__ */ new Map(), f = D2.fmt;
+    const color = Object.fromEntries(D2.BRANCHES.map((b) => [b.id, b.color]));
+    let x = 0, y = 0, k = 1, sel = (
+      /** @type {any} */
+      null
+    ), open2 = false, seen = "", placed = false;
+    const mid = (a, b) => a.x === b.x || a.y === b.y ? `M${a.x * U} ${a.y * U}L${b.x * U} ${b.y * U}` : `M${a.x * U} ${a.y * U}V${(a.y + b.y) / 2 * U}H${b.x * U}V${b.y * U}`;
+    let svg = "";
+    for (const n of D2.NODES) for (const p of n.from.length ? n.from : ["root"]) svg += `<path data-l="${p}>${n.id}" d="${mid(p === "root" ? { x: 0, y: 0 } : D2.NODE[p], n)}" stroke="${color[n.branch]}"/>`;
+    world.innerHTML = `<svg width="1" height="1" aria-hidden="true">${svg}</svg><div class="node root" style="left:${-HALF}px;top:${-HALF}px">${icon("faith", 0, 33)}</div>` + D2.NODES.map((n) => `<button class="node" data-act="node:${n.id}" data-key="node:${n.id}" style="left:${n.x * U - HALF}px;top:${n.y * U - HALF}px;--c:${color[n.branch]}"></button>`).join("");
+    for (const e of world.querySelectorAll("button")) els.set(
+      /** @type {any} */
+      e.dataset.key.slice(5),
+      e
+    );
+    for (const e of world.querySelectorAll("path")) lines.set(e.dataset.l, e);
+    const have = (id) => id === "root" || !!S4.tree[id];
+    const state = (n) => S4.tree[n.id] ? "own" : D2.reachable(S4, n) ? S4[D2.CUR[n.branch]] >= n.cost ? "buy" : "next" : n.from.some((p) => have(p) || D2.reachable(S4, D2.NODE[p])) ? "dark" : "off";
+    const put = () => {
+      const r = map.getBoundingClientRect(), b = [-10.6 * U, 8.6 * U, -13.6 * U, 9.6 * U];
+      x = Math.max(-b[1] * k, Math.min(-b[0] * k, x));
+      y = Math.max(-b[3] * k, Math.min(-b[2] * k, y));
+      world.style.transform = `translate(${Math.round(r.width / 2 + x)}px,${Math.round(r.height / 2 + y)}px) scale(${k})`;
+    };
+    const look = (n) => {
+      x = -n.x * U * k;
+      y = -n.y * U * k;
+      put();
+    };
+    const zoom = (v, cx = 0, cy = 0) => {
+      const q = Math.max(0.45, Math.min(1.25, v));
+      x = cx - (cx - x) * q / k;
+      y = cy - (cy - y) * q / k;
+      k = q;
+      put();
+    };
+    const front = (id) => D2.NODES.filter((n) => n.branch === id && D2.reachable(S4, n)).sort((a, b) => a.cost - b.cost)[0] ?? D2.NODES.filter((n) => n.branch === id).pop();
+    function draw2() {
+      if (!open2) return;
+      const sts = D2.NODES.map(state), sig = `${sts.join()}|${sel?.id}|${f(S4.stone)}|${f(S4.faith)}`;
+      if (sig === seen) return;
+      seen = sig;
+      D2.NODES.forEach((n2, i) => {
+        const e = els.get(n2.id), st2 = sts[i], key = `${st2}${sel === n2}`;
+        if (e.dataset.st !== key) {
+          e.dataset.st = key;
+          e.className = `node ${st2}${sel === n2 ? " sel" : ""}`;
+          e.disabled = st2 === "off";
+          e.setAttribute("aria-label", st2 === "dark" ? "아직 모르는 능력" : `${n2.name}, ${{ own: "해금함", buy: "해금 가능", next: "재화 부족" }[st2] ?? ""}`);
+          e.innerHTML = st2 === "dark" ? "<b>?</b>" : `${icon(n2.icon[0], n2.icon[1], 33)}${st2 === "own" ? "" : `<span>${f(n2.cost)}</span>`}`;
+        }
+        for (const p of n2.from.length ? n2.from : ["root"]) lines.get(`${p}>${n2.id}`).setAttribute("class", st2 === "own" ? "on" : st2 === "off" ? "off" : have(p) ? "half" : "dim");
+      });
+      $("#t-coins").innerHTML = `<span>${icon("stone", 0, 22)}<em>신성석</em> <b>${f(S4.stone)}</b></span><span>${icon("faith", 0, 22)}<em>신앙</em> <b>${f(S4.faith)}</b></span>`;
+      $("#t-jump").innerHTML = D2.BRANCHES.map((b) => {
+        const l = D2.NODES.filter((n2) => n2.branch === b.id), can = l.some((n2) => D2.canUnlock(S4, n2));
+        return `<button data-act="branch:${b.id}" data-key="branch:${b.id}" style="--c:${b.color}" class="${can ? "can" : ""}">${b.name}<small>${l.filter((n2) => S4.tree[n2.id]).length}/${l.length}</small></button>`;
+      }).join("");
+      if (!sel) {
+        card.innerHTML = "<p>능력을 누르면 설명이 나옵니다. 앞 능력을 해금하면 다음 능력이 드러납니다.</p>";
+        return;
+      }
+      const n = sel, st = state(n), cur = D2.CUR[n.branch], focus = (
+        /** @type {any} */
+        document.activeElement?.dataset?.key === "unlock"
+      );
+      if (st === "dark" || st === "off") card.innerHTML = `<div class="grow"><h3>아직 모르는 능력</h3><p>먼저 ${n.from.filter((p) => !S4.tree[p]).map((p) => state(D2.NODE[p]) === "dark" ? "앞의 능력" : `'${D2.NODE[p].name}'`).join(", ")}을(를) 해금하세요.</p></div>`;
+      else card.innerHTML = `<div class="grow"><h3>${n.name} <small>${D2.BRANCHES.find((b) => b.id === n.branch).name}</small></h3><p>${n.desc}</p></div>${st === "own" ? '<span class="ok">해금함</span>' : `<button data-act="unlock" data-key="unlock" class="btn gold"${st === "buy" ? "" : " disabled"}>해금 ${icon(cur, 0, 22)}${f(n.cost)}</button>`}`;
+      if (focus) (card.querySelector("button") ?? els.get(n.id))?.focus({ preventScroll: true });
+    }
+    const pts = /* @__PURE__ */ new Map();
+    let moved = 0, gap = 0;
+    map.addEventListener("pointerdown", (e) => {
+      if (!pts.size) moved = 0;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      gap = 0;
+    });
+    map.addEventListener("pointermove", (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p[0], dy = e.clientY - p[1];
+      moved += Math.abs(dx) + Math.abs(dy);
+      p[0] = e.clientX;
+      p[1] = e.clientY;
+      if (moved > 9 && !map.hasPointerCapture(e.pointerId)) map.setPointerCapture(e.pointerId);
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], r = map.getBoundingClientRect(), g = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (gap) zoom(k * g / gap, (a[0] + b[0]) / 2 - r.left - r.width / 2, (a[1] + b[1]) / 2 - r.top - r.height / 2);
+        gap = g;
+      } else if (moved > 9) {
+        x += dx;
+        y += dy;
+        put();
+      }
+    });
+    for (const t of ["pointerup", "pointercancel", "pointerleave"]) map.addEventListener(t, (e) => {
+      pts.delete(
+        /** @type {any} */
+        e.pointerId
+      );
+      gap = 0;
+    });
+    map.addEventListener("click", (e) => {
+      if (moved > 9) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
+    map.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const r = map.getBoundingClientRect();
+      zoom(k * (e.deltaY > 0 ? 0.88 : 1.14), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+    }, { passive: false });
+    world.addEventListener("focusin", (e) => {
+      const n = D2.NODE[
+        /** @type {any} */
+        e.target.dataset?.key?.slice(5)
+      ];
+      if (n && /** @type {any} */
+      e.target.matches(":focus-visible")) look(n);
+    });
+    new ResizeObserver(() => {
+      if (open2) put();
+    }).observe(map);
+    return {
+      show(v) {
+        if (v === open2) return;
+        open2 = v;
+        box.hidden = !v;
+        $("#app").classList.toggle("treeing", v);
+        pts.clear();
+        if (v) {
+          seen = "";
+          if (!placed) {
+            placed = true;
+            if (innerWidth < 640) k = 0.85;
+          }
+          put();
+          draw2();
+        }
+      },
+      draw: draw2,
+      pick(id) {
+        sel = sel?.id === id && !D2.canUnlock(S4, sel) ? null : D2.NODE[id];
+        draw2();
+      },
+      jump(id) {
+        sel = front(id);
+        look(sel);
+        draw2();
+      },
+      zoom: (d) => zoom(k * (d > 0 ? 1.25 : 0.8)),
+      unlock() {
+        if (!sel || !G2.unlock(sel.id)) return;
+        const e = els.get(sel.id);
+        draw2();
+        e.classList.add("pop1");
+        setTimeout(() => e.classList.remove("pop1"), 450);
+      }
+    };
+  }
+
+  // src/ui.js
+  var $2 = (s) => (
+    /** @type {HTMLElement} */
+    document.querySelector(s)
+  );
   function createUi(G2, D2) {
-    const S4 = G2.S, f = D2.fmt, TABS = [["mine", "채광"], ["smelt", "재련"], ["craft", "제작"], ["hero", "용사"], ["bless", "축복"]];
+    const S4 = G2.S, f = D2.fmt, TABS = [["mine", "채광"], ["smelt", "재련"], ["craft", "제작"], ["hero", "용사"], ["bless", "능력"]];
     let craftTier = Math.min(S4.mineOpen - 1, 5), down = false, last2 = "", lastTab = "", asked = false, acc = 0;
     const faces = /* @__PURE__ */ new Map();
     const calm2 = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -15208,18 +15516,18 @@ void main() {
     const need = (kind, tier, name, have, n) => `<span class="need ${have >= n ? "ok" : "no"}">${icon(kind, tier, 22)}<span>${name} <b>${f(have)}/${n}</b></span></span>`;
     const PAGES = {
       mine() {
-        const c = D2.pickCost(S4.pick), t = S4.mineOpen, n = t < 6 ? D2.mineNeed(t) : null;
-        return `<section class="row"><div class="grow"><h3>신의 곡괭이 ${S4.pick}단계</h3><p>타격 ${f(D2.pickPower(S4.pick))} → <b class="up">${f(D2.pickPower(S4.pick + 1))}</b></p></div><button ${esc("pick", S4.stone < c, "gold")}>강화 ${icon("stone", 0, 22)}${f(c)}</button></section>
+        const t = S4.mineOpen, n = t < 6 ? D2.mineNeed(t) : null, st = D2.stats(S4), per = Math.round((0.1 + st.step) * 100);
+        return `<section class="row">${icon("pick", Math.min(6, D2.pickTier(S4)), 33)}<div class="grow"><h3>곡괭이 데미지 ${f(D2.pickPower(S4))}</h3><p>연속으로 맞힐 때마다 +${per}%, 최대 +${Math.round((1 + st.cap) * 100)}%</p></div><button ${esc("tab:bless", false, "gold")}>능력</button></section>
       <h2>광산</h2><div class="mines">${D2.MINES.map((m, i) => i < S4.mineOpen ? `<button data-act="mine:${i}" data-key="mine:${i}" class="mine ${i === S4.mine ? "on" : ""}" aria-pressed="${i === S4.mine}">${icon("ore", i, 33)}<span>${m.ore}<b>${f(S4.ore[i])}</b></span></button>` : `<div class="mine off">${icon("ore", i, 33)}<span>${i === t ? "다음" : "잠김"}</span></div>`).join("")}</div>
-      ${n ? `<section class="row"><div class="grow"><h3>${D2.MINES[t].place}</h3><p><span class="${S4.pick >= n.pick ? "ok" : "no"}">곡괭이 ${S4.pick}/${n.pick}단계</span> · <span class="${S4.ore[t - 1] >= n.ore ? "ok" : "no"}">${D2.MINES[t - 1].ore} 광석 ${f(S4.ore[t - 1])}/${n.ore}</span></p></div><button ${esc("open", S4.pick < n.pick || S4.ore[t - 1] < n.ore)}>개방</button></section>` : ""}`;
+      ${n ? `<section class="row"><div class="grow"><h3>${D2.MINES[t].place}</h3><p><span class="${D2.pickTier(S4) >= n.pick ? "ok" : "no"}">${D2.NODE[`pick${n.pick}`].name}</span> · <span class="${S4.ore[t - 1] >= n.ore ? "ok" : "no"}">${D2.MINES[t - 1].ore} 광석 ${f(S4.ore[t - 1])}/${n.ore}</span></p></div><button ${esc("open", D2.pickTier(S4) < n.pick || S4.ore[t - 1] < n.ore)}>개방</button></section>` : ""}`;
       },
       smelt() {
         const busy2 = S4.furnace.n > 0;
-        return `<h2>녹일 광석 <small>광석 2개로 주괴 1개, 한 번에 최대 ${D2.furnaceCap(S4.up.furnace)}개</small></h2>${D2.MINES.slice(0, S4.mineOpen).map((m, i) => {
+        return `<h2>녹일 광석 <small>광석 2개로 주괴 1개, 한 번에 최대 ${D2.furnaceCap(S4)}개, 풀무질 ${D2.pumps(S4)}번</small></h2>${D2.MINES.slice(0, S4.mineOpen).map((m, i) => {
           const n = G2.canLoad(i);
           return `<section class="row">${icon("ingot", i, 33)}<div class="grow"><h3>${m.ore} 주괴 ${f(S4.ingot[i])}</h3><p>광석 ${f(S4.ore[i])}</p></div><button ${esc(`load:${i}`, busy2 || n < 1)}>${n ? `${n}개 녹이기` : "광석 부족"}</button></section>`;
         }).reverse().join("")}
-      ${S4.up.loader ? `<section class="row"><div class="grow"><h3>광석 수레</h3><p>${D2.MINES[S4.load].ore} 광석을 자동으로 넣습니다. 다른 광석을 직접 녹이면 그 광석으로 바뀝니다.</p></div><button ${esc("auto", false)} aria-pressed="${S4.autoLoad}">${S4.autoLoad ? "켜짐" : "꺼짐"}</button></section>` : ""}`;
+      ${D2.stats(S4).loader ? `<section class="row"><div class="grow"><h3>광석 수레</h3><p>${D2.MINES[S4.load].ore} 광석을 자동으로 넣습니다. 다른 광석을 직접 녹이면 그 광석으로 바뀝니다.</p></div><button ${esc("auto", false)} aria-pressed="${S4.autoLoad}">${S4.autoLoad ? "켜짐" : "꺼짐"}</button></section>` : ""}`;
       },
       craft() {
         if (S4.gift) return "";
@@ -15227,7 +15535,7 @@ void main() {
         if (craftTier > top) craftTier = top;
         const chips = Array.from({ length: top + 1 }, (_, t) => `<button data-act="tier:${t}" data-key="tier:${t}" class="chip ${t === craftTier ? "on" : ""}" aria-pressed="${t === craftTier}">${t === 6 ? "성검" : D2.MINES[t].ore}</button>`).join("");
         return `<div class="chips">${chips}</div>${D2.SLOTS.filter((s) => craftTier < 6 || s.id === "sword").map((s) => {
-          const t = craftTier, r = D2.recipe(s.id, t), g = S4.gear[s.id], ps = Object.entries(r.parts).map(([k, n]) => [D2.monOf(Math.min(t, 6), k), n]), p0 = D2.itemPower(s.id, t, 0), now2 = g ? D2.itemPower(s.id, g.tier, g.q) : 0, diff = p0 - now2;
+          const t = craftTier, r = D2.recipe(S4, s.id, t), g = S4.gear[s.id], ps = Object.entries(r.parts).map(([k, n]) => [D2.monOf(Math.min(t, 6), k), n]), p0 = D2.itemPower(s.id, t, 0), now2 = g ? D2.itemPower(s.id, g.tier, g.q) : 0, diff = p0 - now2;
           const ask = ps.find(([m, n]) => (S4.parts[m.id] ?? 0) < n && S4.target !== m.id && D2.power(S4) >= m.need);
           return `<section class="item"><div class="row0">${icon(s.id, t, 44)}<div class="grow"><h3>${D2.itemName(s.id, t)}</h3><p>전투력 ${f(p0)}부터 <span class="${diff > 0 ? "ok" : "dim"}">${diff > 0 ? `(+${f(diff)})` : "(착용 장비 이하)"}</span></p></div><button ${esc(`craft:${s.id}`, !!S4.forging || !G2.canCraft(s.id, t), "gold")}>제작</button></div><div class="needs">${need("ingot", r.metal, "주괴", S4.ingot[r.metal], r.ingot)}${ps.map(([m, n]) => need(m.id, 0, m.part, S4.parts[m.id] ?? 0, n)).join("")}${ask ? `<button ${esc(`ask:${ask[0].id}`, false, "small")}>${ask[0].name} 토벌 요청</button>` : ""}</div></section>`;
         }).join("")}`;
@@ -15244,32 +15552,27 @@ void main() {
         }).join("")}
       <h2>기록</h2><p class="log">토벌 ${f(S4.total)}마리 · 제작 ${f(S4.crafted)}개 · 함께한 시간 ${Math.floor(S4.play / 60)}분</p>${asked ? `<section class="row"><div class="grow"><h3>처음부터 다시 할까요?</h3><p>지금까지의 기록이 모두 지워집니다.</p></div><button ${esc("keep", false)}>취소</button><button ${esc("wipe", false, "red")}>모두 지우기</button></section>` : `<button ${esc("reset", false, "small")}>처음부터 다시 하기</button>`}`;
       },
-      bless() {
-        let group = "";
-        return D2.UPGRADES.map((u) => {
-          const lv = S4.up[u.id], max = lv >= u.max, c = D2.upCost(u, lv), h = u.group === group ? "" : `<h2>${group = u.group}</h2>`;
-          return `${h}<section class="row"><div class="grow"><h3>${u.name} <small>${lv}/${u.max}</small></h3><p>${u.desc}</p><p class="dim">${u.fx(lv)}${max ? "" : ` → <b class="up">${u.fx(lv + 1)}</b>`}</p></div><button ${esc(`up:${u.id}`, max || S4.faith < c, "gold")}>${max ? "완성" : `${icon("faith", 0, 22)}${f(c)}`}</button></section>`;
-        }).join("");
-      }
+      bless: () => ""
     };
-    const ACT = { pick: G2.upPick, open: G2.openMine, auto: () => {
+    const tree = createTree(G2, D2);
+    const ACT = { unlock: tree.unlock, zin: () => tree.zoom(1), zout: () => tree.zoom(-1), open: G2.openMine, auto: () => {
       S4.autoLoad = !S4.autoLoad;
     }, give: () => {
       G2.give();
       craftTier = Math.min(craftTier, 6);
-    }, offer: G2.offer, pump: G2.pump, pour: () => G2.pour(), reset: () => {
+    }, offer: G2.offer, pump: () => G2.pump(), pour: () => G2.pour(), reset: () => {
       asked = true;
     }, keep: () => {
       asked = false;
     }, wipe: G2.wipe, sound: () => G2.setSound(!S4.sound), close: () => {
-      $("#modal").hidden = true;
+      $2("#modal").hidden = true;
     } };
     const ACT1 = { mine: (v) => G2.setMine(+v), load: (v) => G2.loadFurnace(+v), tier: (v) => {
       craftTier = +v;
     }, craft: (v) => {
       G2.startCraft(v, craftTier);
-      $("#scroll").scrollTop = 0;
-    }, ask: G2.request, up: G2.buyUp, tab: (v) => {
+      $2("#scroll").scrollTop = 0;
+    }, ask: G2.request, node: tree.pick, branch: tree.jump, tab: (v) => {
       G2.setTab(v);
       asked = false;
     } };
@@ -15302,8 +15605,8 @@ void main() {
       if (S4.forging && S4.tab === "craft") G2.forgeStrike();
       else flash(G2.strike());
     };
-    $("#gauge").addEventListener("pointerdown", hitGauge);
-    $("#stage").addEventListener("pointerdown", (e) => {
+    $2("#gauge").addEventListener("pointerdown", hitGauge);
+    $2("#stage").addEventListener("pointerdown", (e) => {
       if (
         /** @type {HTMLElement} */
         e.target.closest("button")
@@ -15312,7 +15615,8 @@ void main() {
       G2.tapStage();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.repeat || !$("#modal").hidden) return;
+      if (e.repeat || !$2("#modal").hidden) return;
+      if (S4.tab === "bless" && !/^Digit/.test(e.code)) return;
       const t = (
         /** @type {HTMLElement} */
         e.target
@@ -15326,29 +15630,29 @@ void main() {
         draw2(true);
       }
     });
-    $("#gauge").addEventListener("click", (e) => e.preventDefault());
+    $2("#gauge").addEventListener("click", (e) => e.preventDefault());
     let fl2 = 0;
     function flash(k) {
       if (!k) return;
-      const g = $("#gauge");
+      const g = $2("#gauge");
       g.dataset.hit = k;
       clearTimeout(fl2);
       fl2 = setTimeout(() => {
         delete g.dataset.hit;
       }, 150);
     }
-    $("#tabs").innerHTML = TABS.map(([k, n]) => `<button data-act="tab:${k}" data-tab="${k}"><span>${n}</span><i></i></button>`).join("");
+    $2("#tabs").innerHTML = TABS.map(([k, n]) => `<button data-act="tab:${k}" data-tab="${k}"><span>${n}</span><i></i></button>`).join("");
     const set = (sel, t) => {
-      const e = $(sel);
+      const e = $2(sel);
       if (e.textContent !== t) e.textContent = t;
     }, html = (sel, t) => {
-      const e = $(sel);
+      const e = $2(sel);
       if (e.dataset.h !== t) {
         e.dataset.h = t;
         e.innerHTML = t;
       }
     }, show = (sel, v) => {
-      const e = $(sel);
+      const e = $2(sel);
       if (e.hidden === v) e.hidden = !v;
     };
     const warm = (keys) => {
@@ -15358,47 +15662,48 @@ void main() {
       }, 350);
     };
     function draw2(force) {
-      const P = D2.power(S4), H2 = G2.B.hero, tab = S4.tab, forging = tab === "craft" && !!S4.forging;
+      tree.draw();
+      const P = D2.power(S4), tab = S4.tab, forging = tab === "craft" && !!S4.forging;
       html("#coins", `<span title="신성석">${icon("stone", 0, 22)}<em>신성석</em> <b>${f(S4.stone)}</b></span><span title="신앙">${icon("faith", 0, 22)}<em>신앙</em> <b>${f(S4.faith)}</b></span>`);
       set("#power", f(P));
       set("#lv", `용사 Lv.${S4.lv}`);
-      $("#hp").style.width = `${Math.max(0, H2.hp / H2.max) * 100}%`;
-      $("#xp").style.width = `${S4.xp / D2.xpNeed(S4.lv) * 100}%`;
+      $2("#xp").style.width = `${S4.xp / D2.xpNeed(S4.lv) * 100}%`;
       const m = G2.B.mon;
-      set("#where", S4.dead > 0 ? `신전에서 부활 중 ${Math.ceil(S4.dead)}초` : `${D2.REGIONS[m.region - 1].name} · ${m.name}`);
-      $("#where").classList.toggle("bad", S4.dead > 0);
+      set("#where", `${D2.REGIONS[m.region - 1].name} · ${m.name}`);
       set("#snd", S4.sound ? "소리 켬" : "소리 끔");
-      $("#snd").setAttribute("aria-pressed", String(S4.sound));
+      $2("#snd").setAttribute("aria-pressed", String(S4.sound));
       set("#hint", G2.advice());
       show("#a-gauge", tab === "mine" || forging);
       show("#a-smelt", tab === "smelt");
       show("#a-gift", tab === "craft" && !!S4.gift);
       if (tab === "mine") {
-        set("#g-name", `${D2.MINES[S4.mine].ore} 광맥`);
-        set("#g-side", G2.gauge.combo > 1 ? `연속 ${G2.gauge.combo}회 · 타격 ${Math.round(G2.comboMul() * 100)}%` : "붉은 곳에서 누르세요");
+        const R3 = G2.rock, c = G2.gauge.combo;
+        set("#g-name", `${R3.gold ? "황금 " : ""}${D2.MINES[S4.mine].ore} 광석 체력 ${f(Math.max(0, Math.ceil(R3.hp)))}/${f(R3.max)}`);
+        set("#g-side", c ? `연속 ${c}회 · 데미지 +${Math.round((G2.comboMul() - 1) * 100)}%` : "붉은 곳에서 누르세요");
+        $2("#g-side").classList.toggle("hot", c > 0);
       } else if (forging) {
         const J = S4.forging;
         set("#g-name", `${D2.itemName(J.slot, J.tier)} 벼리기`);
         set("#g-side", `망치질 ${J.got.length}/${J.n}`);
       }
       if (tab === "smelt") {
-        const F = S4.furnace, max = G2.heatMax(), full = F.n && F.heat >= max;
+        const F = S4.furnace, full = G2.melted();
         set("#s-name", F.n ? `${D2.MINES[F.metal].ore} 주괴 ${F.n}개` : "용광로가 비었습니다");
-        set("#s-side", !F.n ? "아래에서 광석을 고르세요" : full ? "다 녹았습니다" : `${Math.ceil((max - F.heat) / (1 + 1.5 * S4.up.bellows))}초 남음`);
-        $("#heat").style.width = `${F.n ? F.heat / max * 100 : 0}%`;
-        $("#b-pour").disabled = !full;
-        $("#b-pump").disabled = !F.n || !!full;
+        set("#s-side", !F.n ? "아래에서 광석을 고르세요" : full ? "다 녹았습니다" : D2.autoPump(S4) ? "정령이 풀무질하고 있습니다" : `풀무질 ${Math.ceil((1 - F.heat) * D2.pumps(S4) - 1e-6)}번 남음`);
+        $2("#heat").style.width = `${F.n ? F.heat * 100 : 0}%`;
+        $2("#b-pour").disabled = !full;
+        $2("#b-pump").disabled = !F.n || full;
       }
       if (tab === "craft" && S4.gift) {
         const g = S4.gift, now2 = S4.gear[g.slot], a = D2.itemPower(g.slot, g.tier, g.q), b = now2 ? D2.itemPower(g.slot, now2.tier, now2.q) : 0;
         html("#a-gift", `<div class="row0">${icon(g.slot, g.tier, 55)}<div class="grow"><h3><i class="q${g.q}">${D2.QUALITY[g.q].name}</i> ${D2.itemName(g.slot, g.tier)}</h3><p>전투력 ${f(a)} <span class="${a >= b ? "ok" : "no"}">${a >= b ? "+" : "-"}${f(Math.abs(a - b))}</span></p></div></div><div class="two"><button ${esc("give", false, "gold")}>용사에게 하사</button><button ${esc("offer", false)}>제물로 녹이기 ${icon("faith", 0, 22)}+${f(G2.offerValue(g))}</button></div>`);
       }
-      const n = S4.mineOpen < 6 ? D2.mineNeed(S4.mineOpen) : null, top = Math.min(6, S4.mineOpen === 6 ? 6 : S4.mineOpen - 1), dot = { mine: S4.stone >= D2.pickCost(S4.pick) || n && S4.pick >= n.pick && S4.ore[S4.mineOpen - 1] >= n.ore, smelt: S4.furnace.n && S4.furnace.heat >= G2.heatMax() || !S4.furnace.n && G2.canLoad(S4.mineOpen - 1) >= 2, craft: !!S4.gift || !!S4.forging || D2.SLOTS.some((s) => {
+      const n = S4.mineOpen < 6 ? D2.mineNeed(S4.mineOpen) : null, top = Math.min(6, S4.mineOpen === 6 ? 6 : S4.mineOpen - 1), dot = { mine: n && D2.pickTier(S4) >= n.pick && S4.ore[S4.mineOpen - 1] >= n.ore, smelt: G2.melted() || !S4.furnace.n && G2.canLoad(S4.mineOpen - 1) >= 2, craft: !!S4.gift || !!S4.forging || D2.SLOTS.some((s) => {
         for (let t = top; t > (S4.gear[s.id]?.tier ?? -1); t--) if ((t < 6 || s.id === "sword") && G2.canCraft(s.id, t)) return true;
         return false;
-      }), hero: P >= D2.MON.demon.need && !S4.won, bless: D2.UPGRADES.some((u) => S4.up[u.id] < u.max && S4.faith >= D2.upCost(u, S4.up[u.id])) };
+      }), hero: P >= D2.MON.demon.need && !S4.won, bless: D2.NODES.some((x) => D2.canUnlock(S4, x)) };
       for (const [k] of TABS) {
-        const b = $(`[data-tab=${k}]`);
+        const b = $2(`[data-tab=${k}]`);
         b.setAttribute("aria-pressed", String(k === tab));
         b.classList.toggle("dot", !!dot[k]);
       }
@@ -15409,10 +15714,10 @@ void main() {
       const key = (
         /** @type {HTMLElement} */
         document.activeElement?.dataset?.key
-      ), p = $("#panel");
+      ), p = $2("#panel");
       p.innerHTML = h;
       if (tab !== lastTab) {
-        $("#scroll").scrollTop = 0;
+        $2("#scroll").scrollTop = 0;
         lastTab = tab;
       }
       if (key) p.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
@@ -15422,7 +15727,7 @@ void main() {
       const id = sel + k;
       if (wrote[id] !== v) {
         wrote[id] = v;
-        $(sel).style[k] = v;
+        $2(sel).style[k] = v;
       }
     };
     let barW = 0;
@@ -15434,7 +15739,7 @@ void main() {
         put("#red", "width", `${half * 200}%`);
         put("#core", "left", `${(c - core) * 100}%`);
         put("#core", "width", `${core * 200}%`);
-        if (!barW || acc % 30 === 0) barW = $("#gauge").clientWidth;
+        if (!barW || acc % 30 === 0) barW = $2("#gauge").clientWidth;
         put("#line", "transform", `translateX(${(g.pos * barW).toFixed(1)}px)`);
         put("#rockhp", "width", `${forging ? forging.got.length / forging.n * 100 : Math.max(0, G2.rock.hp / G2.rock.max) * 100}%`);
       }
@@ -15443,9 +15748,9 @@ void main() {
       requestAnimationFrame(frame);
     }
     const fit = () => {
-      const st = $("#stage"), c = (
+      const st = $2("#stage"), c = (
         /** @type {HTMLCanvasElement} */
-        $("#view")
+        $2("#view")
       ), d = devicePixelRatio || 1, w = st.clientWidth, h = st.clientHeight;
       if (!w || !h) return;
       const m = Math.min(w * d / G2.viewW, h * d / 200), k = m >= 1 ? Math.floor(m) : 1, css = m >= 1 ? k / d : m / d, cw = G2.viewW * css, ch = 200 * css;
@@ -15461,13 +15766,14 @@ void main() {
       st.style.setProperty("--bx", `${x}px`);
       st.style.setProperty("--by", `${y}px`);
     };
-    new ResizeObserver(() => fit()).observe($("#stage"));
+    new ResizeObserver(() => fit()).observe($2("#stage"));
     const ui = {
       fit,
+      tree,
       flash,
-      veil: (v) => $("#veil").classList.toggle("on", v),
+      veil: (v) => $2("#veil").classList.toggle("on", v),
       pop(text, x, y, cls = "") {
-        const box = $("#pops");
+        const box = $2("#pops");
         if (box.children.length > 5) box.firstElementChild.remove();
         for (const o of box.children) if (
           /** @type {any} */
@@ -15483,16 +15789,16 @@ void main() {
         void x;
       },
       modal(h) {
-        $("#sheet").innerHTML = h;
-        $("#modal").hidden = false;
-        $("#sheet").querySelector("button")?.focus();
+        $2("#sheet").innerHTML = h;
+        $2("#modal").hidden = false;
+        $2("#sheet").querySelector("button")?.focus();
       },
       ending() {
         ui.modal(`${face("demon")}<h1>마왕을 토벌했습니다</h1><p>당신이 벼린 장비를 두른 용사가 마왕의 왕관을 바쳤습니다. 세상에 여명이 찾아옵니다.</p><p class="log">${Math.floor(S4.play / 60)}분 동안 몬스터 ${f(S4.total)}마리를 토벌하고 장비 ${f(S4.crafted)}개를 만들었습니다.</p><button class="btn gold" data-act="close">계속 다스리기</button>`);
       },
       /** 화면 위쪽의 알림: 빈 글이면 지웁니다. reload면 새로고침 단추를 답니다 */
       trouble(text, reload = false) {
-        const d = $("#trouble");
+        const d = $2("#trouble");
         d.textContent = text;
         d.hidden = !text;
         if (!text) return;
@@ -15505,11 +15811,18 @@ void main() {
         d.append(b);
       },
       start() {
-        $("#loading").hidden = true;
+        $2("#loading").hidden = true;
         fit();
         draw2(true);
         frame();
         warm(Object.keys(PAGES));
+        tree.show(S4.tab === "bless");
+        if (S4.refund) {
+          const b = S4.refund;
+          delete S4.refund;
+          ui.modal(`<h1>능력 나무가 열렸습니다</h1><p>곡괭이 강화와 축복이 능력 나무로 바뀌었습니다. 그동안 쓴 재화를 모두 돌려드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}<br>${icon("faith", 0, 33)} 신앙 +${f(b.faith)}</p><button class="btn gold" data-act="close">받기</button>`);
+          return;
+        }
         const a = G2.away;
         if (a) {
           G2.away = null;
@@ -15613,12 +15926,10 @@ void main() {
         H2(300, 0.15, 0.2, 0.7);
       } else if (n === "kill") T(500 * v, 1100, 0.09, "square", 0.04);
       else if (n === "hurt") T(200, 110, 0.1, "sawtooth", 0.07);
-      else if (n === "down") {
-        T(330, 60, 0.8, "triangle", 0.25);
-      } else if (n === "buy") {
+      else if (n === "buy") {
         T(520, 520, 0.07, "square", 0.08);
         T(780, 780, 0.12, "square", 0.08, 0.07);
-      } else if (n === "level" || n === "revive") [0, 4, 7, 12].forEach((s, i) => T(440 * 2 ** (s / 12), 440 * 2 ** (s / 12), 0.16, "triangle", 0.13, i * 0.07));
+      } else if (n === "level") [0, 4, 7, 12].forEach((s, i) => T(440 * 2 ** (s / 12), 440 * 2 ** (s / 12), 0.16, "triangle", 0.13, i * 0.07));
       else if (n === "gift") [0, 7, 12, 16, 19].forEach((s, i) => T(392 * 2 ** (s / 12), 392 * 2 ** (s / 12), 0.3, "triangle", 0.14, i * 0.09));
       else if (n === "won") [0, 4, 7, 12, 7, 12, 16, 24].forEach((s, i) => T(330 * 2 ** (s / 12), 330 * 2 ** (s / 12), 0.4, "triangle", 0.16, i * 0.14));
       else if (n === "tap") T(600, 500, 0.04, "square", 0.04);
@@ -15633,16 +15944,12 @@ void main() {
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   setFrame(VW2, VH2);
   function load() {
-    const S4 = fresh();
     try {
       const o = JSON.parse(localStorage.getItem(KEY2) ?? "null");
-      if (o && o.v === 1) {
-        const up = { ...S4.up, ...o.up }, gear = { ...S4.gear, ...o.gear };
-        Object.assign(S4, o, { up, gear });
-      }
+      if (o && o.v === 1) return restore(o);
     } catch {
     }
-    return S4;
+    return fresh();
   }
   var S3 = load();
   var wiped = false;
@@ -15660,11 +15967,12 @@ void main() {
   }
   var G = {
     S: S3,
-    rock: { hp: rockHp(S3.mine), max: rockHp(S3.mine), seed: 1, born: 1 },
+    rock: { hp: rockHp(S3.mine), max: rockHp(S3.mine), seed: 1, born: 1, gold: false },
     gauge: { pos: 0, dir: 1, red: 0.5, half: 0.09, lock: 0, combo: 0 },
     forge: { pos: 0, dir: 1, at: 0.6, lock: 0 },
     viewW: VW2,
     spirit: 0,
+    autoP: 0,
     hint: "",
     away: null,
     ui: (
@@ -15677,8 +15985,8 @@ void main() {
     }
   };
   var part = (id) => S3.parts[id] ?? 0;
-  G.redHalf = () => 0.075 * (1 + 0.12 * S3.up.eye);
-  G.comboMul = () => 1 + Math.min(20, G.gauge.combo) * 0.05;
+  G.redHalf = () => 0.075 * (1 + stats(S3).red);
+  G.comboMul = () => comboMul(S3, G.gauge.combo);
   var newRed = () => {
     const g = G.gauge;
     g.half = G.redHalf();
@@ -15689,29 +15997,34 @@ void main() {
     g.red = p;
   };
   newRed();
-  G.newRock = () => {
-    const m = rockHp(S3.mine);
-    G.rock = { hp: m, max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0 };
-    V3.rockFig = createRock(S3.mine, G.rock.seed);
+  G.newRock = (hurt = 0) => {
+    const m = rockHp(S3.mine), gold = Math.random() < stats(S3).gold;
+    G.rock = { hp: m * (1 - hurt), max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0, gold };
+    V3.rockFig = createRock(gold ? "gold" : S3.mine, G.rock.seed);
+    if (gold) {
+      G.ui.pop("황금 광석 발견!", 50, 57, "gold");
+      ring(roomX2(0) + 120, FY2 - 20, 44, GOLD[4]);
+    }
   };
   function damageRock(d, kind) {
     const R3 = G.rock;
     if (R3.hp <= 0 || V3.breaking > 0) return;
+    const big = kind === "perfect" || kind === "crush";
     R3.hp -= d;
-    V3.rock.v -= kind === "spirit" ? 2 : kind === "perfect" ? 11 : 7;
-    num(roomX2(0) + 120 + rand(-10, 10), FY2 - 42, dig(Math.max(1, d)), kind === "perfect" ? 16773288 : kind === "spirit" ? 14077924 : 16777215, kind === "perfect");
+    V3.rock.v -= kind === "spirit" ? 2 : big ? 11 : 7;
+    num(roomX2(0) + 120 + rand(-12, 12), FY2 - 42 - rand(0, 8), dig(Math.max(1, d)), kind === "crush" ? 16756800 : big ? 16773288 : kind === "spirit" ? 14077924 : 16777215, big);
     if (R3.hp <= 0) {
-      const ore = rockOre(S3.mine, Math.random()), st = rockStone(S3.mine);
+      const { ore, stone } = rockLoot(S3, S3.mine, R3.gold), n = Math.min(R3.gold ? 14 : 8, ore), hue = R3.gold ? GOLD : METAL[S3.mine];
       S3.ore[S3.mine] += ore;
-      S3.stone += st;
+      S3.stone += stone;
       V3.breaking = 0.34;
       sfx.play("break");
-      burst(roomX2(0) + 120, FY2 - 18, 22, [...ROCK.slice(2, 6), ...METAL[S3.mine].slice(2)], 190);
-      ring(roomX2(0) + 120, FY2 - 16, 38, METAL[S3.mine][4]);
+      burst(roomX2(0) + 120, FY2 - 18, R3.gold ? 34 : 22, [...ROCK.slice(2, 6), ...hue.slice(2)], 190);
+      ring(roomX2(0) + 120, FY2 - 16, 38, hue[4]);
       shake(3);
-      for (let i = 0; i < ore; i++) loot("ore", S3.mine, roomX2(0) + 120, FY2 - 26);
-      loot("stone", 0, roomX2(0) + 120, FY2 - 26);
-      G.ui.pop(`${MINES[S3.mine].ore} 광석 +${ore}   신성석 +${fmt(st)}`, 50, 62, "good");
+      for (let i = 0; i < n; i++) loot("ore", S3.mine, roomX2(0) + 120, FY2 - 26);
+      for (let i = 0; i < 3; i++) loot("stone", 0, roomX2(0) + 120, FY2 - 26);
+      G.ui.pop(`${MINES[S3.mine].ore} 광석 +${fmt(ore)}   신성석 +${fmt(stone)}`, 50, 62, R3.gold ? "gold" : "good");
     }
   }
   G.strike = () => {
@@ -15720,23 +16033,24 @@ void main() {
     const d = Math.abs(g.pos - g.red);
     V3.pickT = 0;
     if (d <= g.half + 6e-3) {
-      const perfect = d <= g.half * 0.36, dmg = pickPower(S3.pick) * G.comboMul() * (perfect ? 2 : 1);
-      g.combo++;
-      V3.later.push([0.085, () => {
-        damageRock(dmg, perfect ? "perfect" : "hit");
-        sfx.play(perfect ? "perfect" : "mine", g.combo);
+      const perfect = d <= g.half * 0.36, combo = ++g.combo, { hits, crush, smash } = strikeOf(S3, combo, perfect);
+      hits.forEach((dmg, i) => V3.later.push([0.085 + i * 0.15, () => {
+        if (G.rock.hp <= 0) return;
+        if (i) V3.pickT = 0.085;
+        const kind = i === 0 && (crush || smash) ? "crush" : perfect ? "perfect" : "hit";
+        damageRock(i === 0 && smash ? Math.max(dmg, G.rock.hp) : dmg, kind);
+        sfx.play(perfect ? "perfect" : "mine", combo + i * 3);
         sparks(roomX2(0) + 133, FY2 - 26, perfect ? 16 : 8, METAL[S3.mine]);
-        shake(perfect ? 2.6 : 1.4);
-        if (perfect) {
-          ring(roomX2(0) + 133, FY2 - 26, 26, 16773288);
-          G.ui.pop("완벽한 타격!", 50, 57, "gold");
-        }
-      }]);
+        shake(kind === "crush" ? 4 : perfect ? 2.6 : 1.4);
+        if (kind !== "hit" && !i) ring(roomX2(0) + 133, FY2 - 26, kind === "crush" ? 40 : 26, kind === "crush" ? 16756800 : 16773288);
+        const word = i === 1 ? hits.length > 2 ? "삼중 타격!" : "이중 타격!" : i ? "" : smash ? "신의 일격!" : crush ? "파쇄 일격!" : perfect ? "완벽한 타격!" : "";
+        if (word && V3.breaking <= 0) G.ui.pop(word, 50, 57, "gold");
+      }]));
       newRed();
       g.lock = 0.12;
       return perfect ? "perfect" : "hit";
     }
-    g.combo = 0;
+    g.combo = missCombo(S3, g.combo);
     g.lock = 0.42;
     V3.later.push([0.085, () => {
       sfx.play("miss");
@@ -15745,19 +16059,16 @@ void main() {
     }]);
     return "miss";
   };
-  G.upPick = () => {
-    const c = pickCost(S3.pick);
-    if (S3.stone < c) return;
-    S3.stone -= c;
-    S3.pick++;
-    sfx.play("buy");
-    V3.pickPop.v += 9;
-    ring(V3.pickX, V3.pickY - 16, 30, 16774876);
-    if ((S3.pick - 1) % 6 === 0 && S3.pick <= 37) {
-      V3.pickFig = createPick(pickLook());
-      G.ui.pop("곡괭이가 새 모습으로 바뀌었습니다", 50, 57, "gold");
-    }
+  G.unlock = (id) => {
+    const n = NODE[id];
+    if (!n || !canUnlock(S3, n)) return false;
+    S3[CUR[n.branch]] -= n.cost;
+    S3.tree[id] = 1;
+    sfx.play("level");
+    if (n.fx.red) G.gauge.half = G.redHalf();
+    if (n.fx.pick) V3.pickFig = createPick(pickLook());
     save();
+    return true;
   };
   G.setMine = (t) => {
     if (t >= S3.mineOpen || t === S3.mine) return;
@@ -15770,7 +16081,7 @@ void main() {
     const t = S3.mineOpen;
     if (t > 5) return;
     const n = mineNeed(t);
-    if (S3.pick < n.pick || S3.ore[t - 1] < n.ore) return;
+    if (pickTier(S3) < n.pick || S3.ore[t - 1] < n.ore) return;
     S3.ore[t - 1] -= n.ore;
     S3.mineOpen++;
     S3.mine = t;
@@ -15780,55 +16091,61 @@ void main() {
     save();
     rebuild(() => G.ui.pop(`${MINES[t].place} 개방!`, 50, 55, "gold"));
   };
-  G.canLoad = (m) => Math.min(furnaceCap(S3.up.furnace), Math.floor(S3.ore[m] / ORE_PER_INGOT));
-  G.loadFurnace = (m, quiet) => {
-    const F = S3.furnace, n = G.canLoad(m);
+  G.canLoad = (m) => Math.min(furnaceCap(S3), Math.floor(S3.ore[m] / ORE_PER_INGOT));
+  G.loadFurnace = (m, quiet, n = G.canLoad(m)) => {
+    const F = S3.furnace;
     if (F.n || n < 1) return;
     S3.ore[m] -= n * ORE_PER_INGOT;
     S3.furnace = { metal: m, n, heat: 0 };
-    S3.load = m;
+    if (!quiet) S3.load = m;
     V3.furnace.v += 5;
     if (!quiet) sfx.play("tap");
   };
-  G.heatMax = () => S3.furnace.n * smeltWork(S3.furnace.metal);
-  G.pump = () => {
+  var FULL = 0.9999;
+  G.melted = () => S3.furnace.n > 0 && S3.furnace.heat >= FULL;
+  G.pump = (quiet) => {
     const F = S3.furnace;
+    if (quiet && (!F.n || G.melted())) return;
     V3.bellows.v = 9;
     V3.bellows.x = 1;
-    sfx.play("bellows");
-    if (!F.n || F.heat >= G.heatMax()) return;
-    F.heat = Math.min(G.heatMax(), F.heat + 3);
+    if (!quiet || S3.tab === "smelt") sfx.play("bellows");
+    if (!F.n || G.melted()) return;
+    F.heat = Math.min(1, F.heat + 1 / pumps(S3));
     V3.fire = 1;
     V3.furnace.v += 3;
     sparks(roomX2(1) + 120, FY2 - 22, 6, FIRE);
   };
   G.pour = (quiet) => {
     const F = S3.furnace;
-    if (!F.n || F.heat < G.heatMax()) return;
-    S3.ingot[F.metal] += F.n;
-    V3.pour = { t: 0, metal: F.metal, n: F.n };
+    if (!G.melted()) return;
+    const n = poured(S3, F.n);
+    S3.ingot[F.metal] += n;
+    V3.pour = { t: 0, metal: F.metal, n };
     if (!quiet || S3.tab === "smelt") sfx.play("pour");
-    if (S3.tab === "smelt") G.ui.pop(`${MINES[F.metal].ore} 주괴 +${F.n}`, 50, 62, "good");
+    if (S3.tab === "smelt") G.ui.pop(`${MINES[F.metal].ore} 주괴 +${fmt(n)}`, 50, 62, "good");
     S3.furnace = { metal: F.metal, n: 0, heat: 0 };
     save();
   };
   G.canCraft = (slot, tier) => {
-    const r = recipe(slot, tier);
+    const r = recipe(S3, slot, tier);
     if (S3.ingot[r.metal] < r.ingot) return false;
     return Object.entries(r.parts).every(([k, n]) => part(monOf(Math.min(tier, 6), k).id) >= n);
   };
   G.startCraft = (slot, tier) => {
     if (S3.forging || S3.gift || !G.canCraft(slot, tier)) return;
-    const r = recipe(slot, tier);
+    const r = recipe(S3, slot, tier);
     S3.ingot[r.metal] -= r.ingot;
     for (const [k, n] of Object.entries(r.parts)) S3.parts[monOf(Math.min(tier, 6), k).id] -= n;
-    S3.forging = { slot, tier, got: [], n: strikes(S3.up.hammer) };
+    S3.forging = { slot, tier, got: [], n: strikes(S3) };
     G.forge.pos = 0;
     G.forge.at = 0.55;
     sfx.play("buy");
     save();
   };
-  G.forgeTol = () => ({ p: 0.022 * (1 + 0.12 * S3.up.sense), w: 0.2 * (1 + 0.12 * S3.up.sense) });
+  G.forgeTol = () => {
+    const k = 1 + stats(S3).tol;
+    return { p: 0.022 * k, w: 0.2 * k };
+  };
   G.forgeStrike = () => {
     const f = G.forge, J = S3.forging;
     if (!J || f.lock > 0) return;
@@ -15855,6 +16172,10 @@ void main() {
     QUALITY.forEach((x, i) => {
       if (avg >= x.from) q = i;
     });
+    if (q < 4 && Math.random() < stats(S3).soul) {
+      q++;
+      G.ui.pop("장인의 혼: 품질 상승!", 50, 50, "gold");
+    }
     S3.gift = { slot: J.slot, tier: J.tier, q };
     S3.forging = null;
     S3.crafted++;
@@ -15863,7 +16184,7 @@ void main() {
     burst(roomX2(2) + 120, FY2 - 36, 16, METAL[J.tier].slice(2), 150);
     save();
   }
-  G.offerValue = (g) => Math.ceil(5 * Math.pow(g.tier + 1, 2.2) * QUALITY[g.q].mul);
+  G.offerValue = (g) => Math.ceil(5 * Math.pow(g.tier + 1, 2.2) * QUALITY[g.q].mul * (1 + stats(S3).offer));
   G.give = () => {
     const g = S3.gift;
     if (!g) return;
@@ -15894,22 +16215,10 @@ void main() {
     if (was !== m.region) rebuild(() => B.retarget());
     else B.retarget();
   };
-  G.buyUp = (id) => {
-    const u = UP[id], lv = S3.up[id];
-    if (lv >= u.max) return;
-    const c = upCost(u, lv);
-    if (S3.faith < c) return;
-    S3.faith -= c;
-    S3.up[id]++;
-    sfx.play("buy");
-    if (id === "eye") G.gauge.half = G.redHalf();
-    ring(roomX2(3) + 120, FY2 - 48, 34, 16774876);
-    V3.holy = 1;
-    save();
-  };
   G.setTab = (t) => {
     if (S3.tab === t) return;
     S3.tab = t;
+    G.ui.tree.show(t === "bless");
     sfx.play("tap");
   };
   G.setSound = (v) => {
@@ -15930,24 +16239,23 @@ void main() {
   G.tapStage = () => {
     if (S3.tab === "mine") G.ui.flash(G.strike());
     else if (S3.tab === "smelt") {
-      if (S3.furnace.n && S3.furnace.heat >= G.heatMax()) G.pour();
+      if (G.melted()) G.pour();
       else G.pump();
     } else if (S3.tab === "craft" && S3.forging) G.forgeStrike();
   };
   function offline(sec) {
     if (sec < 20) return;
-    if (S3.dead > 0) S3.dead = Math.max(0, S3.dead - sec);
-    const F = S3.furnace;
-    if (F.n) F.heat = Math.min(G.heatMax(), F.heat + sec * (1 + 1.5 * S3.up.bellows));
+    const F = S3.furnace, st = stats(S3);
+    if (F.n) F.heat = Math.min(1, F.heat + sec * warmth(S3));
     if (sec < 90) return;
     const t = Math.min(7200, sec), m = MON[S3.target], a = { sec: t, kills: 0, part: 0, faith: 0, ore: 0, mon: m };
     if (m.side !== "boss" && power(S3) >= m.need) {
       a.kills = Math.floor(t * 0.18);
-      a.part = Math.floor(a.kills * (1.15 + S3.up.luck * 0.12));
-      a.faith = a.kills * faithOf(m);
+      a.part = Math.floor(a.kills * (1.15 + st.luck + st.loot));
+      a.faith = Math.floor(a.kills * faithOf(m) * (1 + st.faith));
       S3.parts[m.id] = part(m.id) + a.part;
       S3.faith += a.faith;
-      S3.xp += a.kills * xpOf(m);
+      S3.xp += a.kills * xpOf(m) * (1 + st.xp);
       while (S3.xp >= xpNeed(S3.lv)) {
         S3.xp -= xpNeed(S3.lv);
         S3.lv++;
@@ -15955,11 +16263,11 @@ void main() {
       S3.kills[m.id] = (S3.kills[m.id] ?? 0) + a.kills;
       S3.total += a.kills;
     }
-    if (S3.up.spirit) {
-      const rocks = Math.floor(t / spiritEvery(S3.up.spirit) * pickPower(S3.pick) * 0.5 / rockHp(S3.mine) * 0.5);
-      a.ore = Math.floor(rocks * 2.5);
+    if (st.spirit) {
+      const rocks = Math.floor(t * Math.min(0.5, spiritHit(S3) / spiritEvery(S3) / rockHp(S3.mine)) * 0.5), l = rockLoot(S3, S3.mine, false, () => 0.5);
+      a.ore = rocks * l.ore;
       S3.ore[S3.mine] += a.ore;
-      S3.stone += rocks * rockStone(S3.mine);
+      S3.stone += rocks * l.stone;
     }
     if (a.kills || a.ore) G.away = a;
   }
@@ -15969,7 +16277,6 @@ void main() {
     return w + (c >= 0 && c < 11172 && c % 28 ? a : b);
   };
   G.advice = () => {
-    if (S3.dead > 0) return "용사가 신전에서 부활하고 있습니다. 그동안 더 좋은 장비를 준비하세요.";
     if (S3.gift) return "완성한 장비가 기다립니다. 제작 창에서 용사에게 하사하세요.";
     if (S3.forging) return "제작 창에서 망치질을 마무리하세요.";
     if (S3.gear.sword?.tier === 6) return power(S3) >= MON.demon.need ? "이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 명하세요." : "성검을 얻었습니다. 남은 장비를 높여 마왕에게 도전할 전투력을 채우세요.";
@@ -15986,10 +16293,10 @@ void main() {
       }
       tier = best;
     }
-    const name = itemName(slot, tier), r = recipe(slot, tier);
+    const name = itemName(slot, tier), r = recipe(S3, slot, tier);
     if (r.metal >= S3.mineOpen) {
       const n = mineNeed(S3.mineOpen);
-      return `다음 광산을 여세요: 곡괭이 ${n.pick}단계와 ${MINES[S3.mineOpen - 1].ore} 광석 ${n.ore}개`;
+      return pickTier(S3) < n.pick ? `능력 창에서 '${NODE[`pick${n.pick}`].name}'까지 해금하면 ${MINES[S3.mineOpen].place}에 들어갈 수 있습니다.` : `채광 창에서 ${MINES[S3.mineOpen].place}을 여세요. ${MINES[S3.mineOpen - 1].ore} 광석 ${n.ore}개가 듭니다.`;
     }
     for (const [k, n] of Object.entries(r.parts)) {
       const m = monOf(Math.min(tier, 6), k);
@@ -15997,8 +16304,8 @@ void main() {
     }
     if (S3.ingot[r.metal] < r.ingot) {
       const ore = MINES[r.metal].ore, lack = r.ingot - S3.ingot[r.metal];
-      if (S3.furnace.n && S3.furnace.metal === r.metal) return `${josa(ore, "이", "가")} 녹고 있습니다. 재련 창에서 풀무질로 더 빨리 녹이세요.`;
-      return S3.ore[r.metal] >= 2 * Math.min(lack, furnaceCap(S3.up.furnace)) ? `재련 창에서 ${ore} 광석을 녹이세요. ${name}에 주괴 ${lack}개가 더 필요합니다.` : `${ore} 광석을 캐세요. ${name}에 주괴 ${lack}개가 더 필요합니다.`;
+      if (S3.furnace.n && S3.furnace.metal === r.metal) return `${josa(ore, "이", "가")} 녹고 있습니다. 재련 창에서 풀무질하세요.`;
+      return S3.ore[r.metal] >= 2 * Math.min(lack, furnaceCap(S3)) ? `재련 창에서 ${ore} 광석을 녹이세요. ${name}에 주괴 ${lack}개가 더 필요합니다.` : `${ore} 광석을 캐세요. ${name}에 주괴 ${lack}개가 더 필요합니다.`;
     }
     return `재료가 모였습니다. 제작 창에서 ${josa(name, "을", "를")} 만드세요.`;
   };
@@ -16009,7 +16316,7 @@ void main() {
     s.x += s.v * dt;
     s.x = Math.max(-0.42, Math.min(0.5, s.x));
   };
-  var pickLook = () => Math.min(6, Math.floor((S3.pick - 1) / 6));
+  var pickLook = () => Math.min(6, pickTier(S3));
   var V3 = {
     time: 0,
     stop: 0,
@@ -16057,9 +16364,7 @@ void main() {
     monId: "",
     heroFig: createHeroFig(S3.gear),
     gearKey: JSON.stringify(S3.gear),
-    beam: 0,
     spiritHit: 0,
-    soul: -1,
     warn: 0
   };
   var cam = { x: roomX2(G.room()), y: 0, shakeX: 0, shakeY: 0 };
@@ -16077,12 +16382,12 @@ void main() {
   var nums = [];
   var loots = [];
   var rings = [];
-  var add = (a, o, max) => {
+  var add2 = (a, o, max) => {
     if (a.length >= max) a.shift();
     a.push(o);
   };
   function bit(x, y, vx, vy, c, o = {}) {
-    add(bits, { x, y, vx, vy, c, t: 0, life: o.life ?? rand(0.3, 0.6), g: o.g ?? 420, s: o.s ?? (Math.random() < 0.4 ? 2 : 1), glow: o.glow ?? 0, scr: o.scr ?? 0, floor: o.floor ?? 0 }, calm ? 70 : 260);
+    add2(bits, { x, y, vx, vy, c, t: 0, life: o.life ?? rand(0.3, 0.6), g: o.g ?? 420, s: o.s ?? (Math.random() < 0.4 ? 2 : 1), glow: o.glow ?? 0, scr: o.scr ?? 0, floor: o.floor ?? 0 }, calm ? 70 : 260);
   }
   var pick1 = (a) => a[Math.floor(Math.random() * a.length)];
   function burst(x, y, n, ramp, sp, o = {}) {
@@ -16100,10 +16405,10 @@ void main() {
   function dust(x, y, n, scr = 0) {
     for (let i = 0; i < n; i++) bit(x + rand(-5, 5), y, rand(-50, 50), rand(-46, -8), 11904936, { life: rand(0.2, 0.45), g: 60, s: 2, scr });
   }
-  var ring = (x, y, r, c, scr = 0) => add(rings, { x, y, r, c, t: 0, scr }, 12);
+  var ring = (x, y, r, c, scr = 0) => add2(rings, { x, y, r, c, t: 0, scr }, 12);
   var dig = (n) => String(Math.floor(n));
-  var num = (x, y, text, c, big, scr = 0) => add(nums, { x, y, text, c, big, t: 0, vx: rand(-12, 12), scr }, 22);
-  var loot = (kind, tier, x, y, scr = 0) => add(loots, { kind, tier, x, y, scr, vx: rand(-70, 70), vy: rand(-170, -110), t: 0, wait: rand(0.42, 0.6), x0: 0, y0: 0 }, 26);
+  var num = (x, y, text, c, big, scr = 0) => add2(nums, { x, y, text, c, big, t: 0, vx: rand(-12, 12), scr }, 22);
+  var loot = (kind, tier, x, y, scr = 0) => add2(loots, { kind, tier, x, y, scr, vx: rand(-70, 70), vy: rand(-170, -110), t: 0, wait: rand(0.42, 0.6), x0: 0, y0: 0 }, 26);
   var hitFlash = () => {
     if (!calm) V3.stop = Math.max(V3.stop, 0.03);
   };
@@ -16132,7 +16437,7 @@ void main() {
       V3.combo = hitCount;
       num(e.x + rand(-8, 8), y - mr - 4 - hitCount % 4 * 8, dig(Math.max(1, e.d)), e.crit ? 16768876 : 16777215, e.crit, 1);
       sparks(e.x, y, e.crit ? 11 : 6, bladeRamp(), { scr: 1 });
-      add(arcs, { kind: "cut", x: e.x, y, a: rand(-0.9, 0.9) + (e.face < 0 ? Math.PI : 0), r: e.crit ? 24 : 16, t: 0, life: 0.11 }, 24);
+      add2(arcs, { kind: "cut", x: e.x, y, a: rand(-0.9, 0.9) + (e.face < 0 ? Math.PI : 0), r: e.crit ? 24 : 16, t: 0, life: 0.11 }, 24);
       if (e.crit) {
         shake(2.4);
         V3.stop = calm ? 0 : 0.055;
@@ -16143,10 +16448,10 @@ void main() {
       sfx.play(e.crit ? "crit" : "hit");
     } else if (type === "swing") {
       V3.hero.v += 5;
-      add(arcs, { kind: "arc", i: e.i, x: e.x, y: GY2 - e.y - 14, f: e.face, t: 0, life: e.i === 4 ? 0.34 : 0.17 }, 24);
+      add2(arcs, { kind: "arc", i: e.i, x: e.x, y: GY2 - e.y - 14, f: e.face, t: 0, life: e.i === 4 ? 0.34 : 0.17 }, 24);
       sfx.play("slash");
     } else if (type === "dash") {
-      add(arcs, { kind: "dash", x: e.x, x1: e.to, y: GY2 - B.hero.y - 13, t: 0, life: 0.2 }, 24);
+      add2(arcs, { kind: "dash", x: e.x, x1: e.to, y: GY2 - B.hero.y - 13, t: 0, life: 0.2 }, 24);
       V3.ghosts.push({ x: e.x, x1: e.to, t: 0 });
       if (V3.ghosts.length > 5) V3.ghosts.shift();
       V3.hero.v -= 6;
@@ -16167,9 +16472,8 @@ void main() {
       loot("faith", 0, e.x, y, 1);
       sfx.play("kill");
     } else if (type === "hurt") {
-      num(e.x, GY2 - 42, `-${dig(Math.max(1, e.d))}`, 15755870, false, 1);
       V3.hero.v -= 9;
-      shake(1.6);
+      shake(1.2);
       sfx.play("hurt");
     } else if (type === "dodge") num(e.x, GY2 - 46, "DODGE", 10276084, false, 1);
     else if (type === "lunge" && e.mon.side === "boss") {
@@ -16179,17 +16483,13 @@ void main() {
       ring(B.hero.x, GY2 - 16, 34, 16768876, 1);
       G.ui.pop(`용사 레벨 ${e.lv}`, 50, 14, "gold");
       sfx.play("level");
-    } else if (type === "down") {
-      shake(5);
-      sfx.play("down");
-      G.ui.pop("용사가 쓰러졌습니다", 50, 18, "bad");
-    } else if (type === "temple") {
-      V3.soul = 0;
-      save();
-    } else if (type === "revive") {
-      V3.beam = 1.2;
-      sfx.play("revive");
-      G.ui.pop("용사가 부활했습니다", 50, 18, "gold");
+    } else if (type === "wavecut") {
+      for (const o of [0, 26, 52]) add2(arcs, { kind: "arc", i: 0, x: e.x + e.face * (20 + o), y: GY2 - e.y - 14, f: e.face, t: -o / 900, life: 0.2 }, 24);
+    } else if (type === "smite") {
+      add2(arcs, { kind: "bolt", x: e.x, y: GY2, a: Math.random() * 9, t: 0, life: 0.26 }, 24);
+      ring(e.x, GY2, 26, 16773288, 1);
+      shake(3);
+      sfx.play("slam");
     } else if (type === "won") {
       shake(6);
       sfx.play("won");
@@ -16249,7 +16549,7 @@ void main() {
     S3.play += dt;
     const g = G.gauge;
     if (g.lock > 0) g.lock -= dt;
-    else sweep(g, dt, 0.72 * (1 + 0.05 * S3.mine) * (1 - 0.06 * S3.up.calm));
+    else sweep(g, dt, 0.72 * (1 + 0.05 * S3.mine) * (1 - stats(S3).slow));
     const f = G.forge;
     if (f.lock > 0) f.lock -= dt;
     else if (S3.forging) sweep(f, dt, 0.75 + 0.09 * S3.forging.got.length);
@@ -16261,13 +16561,14 @@ void main() {
         l[1]();
       }
     }
-    if (S3.up.spirit) {
+    const st = stats(S3);
+    if (st.spirit) {
       G.spirit += dt;
-      const e = spiritEvery(S3.up.spirit);
+      const e = spiritEvery(S3);
       if (G.spirit >= e) {
-        G.spirit -= e;
-        if (G.rock.hp > 0) {
-          damageRock(pickPower(S3.pick) * 0.5, "spirit");
+        G.spirit = Math.min(e, G.spirit - e);
+        if (G.rock.hp > 0 && !busy) {
+          damageRock(spiritHit(S3), "spirit");
           if (S3.tab === "mine") {
             sfx.play("spirit");
             sparks(roomX2(0) + 106, FY2 - 28, 4, HOLY);
@@ -16277,22 +16578,27 @@ void main() {
       }
     }
     V3.spiritHit = Math.max(0, (V3.spiritHit ?? 0) - dt * 5);
-    const F = S3.furnace;
+    const F = S3.furnace, ap = autoPump(S3);
     if (F.n) {
-      F.heat = Math.min(G.heatMax(), F.heat + dt * (1 + 1.5 * S3.up.bellows));
-      if (S3.up.pour && F.heat >= G.heatMax()) G.pour(true);
-    } else if (S3.up.loader && S3.autoLoad && G.canLoad(S3.load) >= 1 && !V3.pour) G.loadFurnace(S3.load, true);
+      F.heat = Math.min(1, F.heat + dt * warmth(S3));
+      if (ap && (G.autoP += dt) >= ap) {
+        G.autoP = 0;
+        G.pump(true);
+      }
+      if (st.pour && G.melted()) G.pour(true);
+    } else if (st.loader && S3.autoLoad && !V3.pour) {
+      const l = autoLoad(S3);
+      if (l) G.loadFurnace(l.m, true, l.n);
+    }
     if (V3.breaking > 0) {
       V3.breaking -= dt;
-      if (V3.breaking <= 0) G.newRock();
+      if (V3.breaking <= 0) G.newRock(st.quake);
     }
     G.rock.born = Math.min(1, G.rock.born + dt * 4);
-    if (S3.dead > 0) S3.dead = Math.max(0, S3.dead - dt);
     const key = JSON.stringify(S3.gear);
     if (key !== V3.gearKey && !V3.gift) {
       V3.gearKey = key;
       V3.heroFig = createHeroFig(S3.gear);
-      B.refresh();
     }
     if (V3.monId !== B.mon.id && !B.foes.length) {
       V3.monId = B.mon.id;
@@ -16316,12 +16622,7 @@ void main() {
     V3.fire = Math.max(0, V3.fire - dt * 1.4);
     V3.holy = Math.max(0, V3.holy - dt);
     V3.pickShake = Math.max(0, V3.pickShake - dt * 4);
-    V3.beam = Math.max(0, V3.beam - dt);
     V3.warn = Math.max(0, V3.warn - dt);
-    if (V3.soul >= 0) {
-      V3.soul += dt;
-      if (V3.soul > 1.2) V3.soul = -1;
-    }
     if (V3.pour) {
       V3.pour.t += dt;
       if (V3.pour.t > 1.1) V3.pour = null;
@@ -16332,7 +16633,7 @@ void main() {
         V3.gift = null;
         ring(B.hero.x, GY2 - 16, 36, 16774876, 1);
         V3.hero.v += 12;
-        if (B.state !== "temple") G.ui.pop("용사가 장비를 받았습니다", 50, 14, "gold");
+        G.ui.pop("용사가 장비를 받았습니다", 50, 14, "gold");
       }
     }
     for (const [a, fn] of [[bits, (b) => {
@@ -16454,7 +16755,7 @@ void main() {
       for (const x of [56, 184]) halo(X + x, 139, 22 + Math.round(Math.sin(t * 3 + x)), 16757850, 0.045);
       if (V3.breaking <= 0) {
         const born = 1 - (1 - R3.born) ** 3, sq = V3.rock.x * 0.9 + (born < 1 ? Math.sin(born * Math.PI) * 0.22 - (1 - born) * 0.7 : 0);
-        const k1 = near(sq, 80), k2 = near(Math.max(0, R3.hp / R3.max), 24), k3 = near(V3.rock.x * 0.3, 80), rk = ink.rock.shape(`${R3.seed}/${S3.mine}/${k1}/${k2}/${k3}`, V3.rockFig.fig, () => V3.rockFig.build(k1, k2, k3));
+        const k1 = near(sq, 80), k2 = near(Math.max(0, R3.hp / R3.max), 24), k3 = near(V3.rock.x * 0.3, 80), rk = ink.rock.shape(`${R3.seed}/${R3.gold ? "g" : S3.mine}/${k1}/${k2}/${k3}`, V3.rockFig.fig, () => V3.rockFig.build(k1, k2, k3));
         batch.style(ST.prop);
         rk.draw(batch, c, FY2);
         if (V3.rock.v < -4) {
@@ -16479,7 +16780,7 @@ void main() {
       }
       batch.style(ST.tool);
       ink.pick.draw(batch, Math.round(V3.pickX), Math.round(V3.pickY));
-      if (S3.up.spirit) {
+      if (stats(S3).spirit) {
         const u = t * 1.6, sx = Math.round(X + 80 + Math.sin(u) * 6 + V3.spiritHit * 18), sy = Math.round(148 + Math.cos(u * 1.7) * 4 + V3.spiritHit * 10), w = Math.sin(t * 18) * 3;
         halo(sx, sy, 14, 16774876, 0.12);
         batch.style(ST.bit);
@@ -16494,7 +16795,7 @@ void main() {
       }
     }
     if (seen(1)) {
-      const X = roomX2(1), F = S3.furnace, h = F.n ? Math.min(1, F.heat / G.heatMax()) : 0, on = F.n ? 0.55 + h * 0.45 + V3.fire * 0.4 : 0.25, c = X + 120;
+      const X = roomX2(1), F = S3.furnace, h = F.n ? Math.min(1, F.heat) : 0, on = F.n ? 0.55 + h * 0.45 + V3.fire * 0.4 : 0.25, c = X + 120;
       for (const x of [50, 190]) halo(X + x, 138, 20, 16757850, 0.045);
       halo(c, FY2 - 14, 34 + Math.round(on * 14 + Math.sin(t * 9) * 1.5), 16742954, 0.05 + on * 0.04);
       batch.style(ST.fire);
@@ -16516,7 +16817,7 @@ void main() {
         batch.rect(c - 9, y - 3, 18, Math.max(1, Math.round(h * 3)), h >= 1 ? FIRE[4] : FIRE[3]);
       }
       {
-        const a = near(Math.max(0, Math.min(1, V3.bellows.x + 0.25 + (S3.up.bellows ? 0.4 * Math.max(0, Math.sin(t * 5)) : 0))), 40);
+        const a = near(Math.max(0, Math.min(1, V3.bellows.x + 0.25 + (stats(S3).auto ? 0.4 * Math.max(0, Math.sin(t * 5)) : 0))), 40);
         ink.bel.shape(a, V3.bel.fig, () => V3.bel.build(a));
       }
       batch.style(ST.tool);
@@ -16592,18 +16893,6 @@ void main() {
         const u = (t * 0.12 + i / 6) % 1;
         batch.rect(Math.round(c + Math.sin(i * 7 + t * 0.6) * 28), Math.round(FY2 - 18 - u * 62), 1, 1, 16774876);
       }
-      if (B.state === "temple") {
-        ink.hero.shape(beat(), V3.heroFig.fig, () => V3.heroFig.build(H2, t, 0, 0));
-        batch.style(ST.hero);
-        ink.hero.draw(batch, c, FY2 - 16 - Math.round((1 + Math.sin(t * 2)) * 1.5));
-        const u = 1 - S3.dead / REVIVE;
-        batch.style(ST.bit);
-        for (let i = 0; i < 20; i++) {
-          const a = -Math.PI / 2 + i * TAU28 / 20, x = Math.round(c + Math.cos(a) * 28), y = Math.round(FY2 - 33 + Math.sin(a) * 27);
-          batch.rect(x - 2, y - 2, 4, 4, INK);
-          batch.rect(x - 1, y - 1, 2, 2, i < Math.floor(u * 20) ? GOLD[3] : STONE[0]);
-        }
-      }
     }
     for (const f of B.foes) {
       if (f.act === "die" && f.gone >= 1) continue;
@@ -16618,13 +16907,8 @@ void main() {
         it.draw(over(r, 16777215, 0.55), bx + Math.round(f.x), Math.round(y));
       }
     }
-    if (B.state !== "temple") {
-      let hy = H2.y;
-      if (H2.act === "drop") {
-        const u = Math.min(1, B.clock / 0.75);
-        hy = 90 * (1 - u * u);
-      }
-      const y = GY2 - Math.round(hy), x = bx + Math.round(H2.x);
+    {
+      const hy = H2.y, y = GY2 - Math.round(hy), x = bx + Math.round(H2.x);
       batch.style(ST.shadow);
       batch.ellipse(x, GY2 + 1, 11 * (1 - Math.min(0.5, hy / 80)), 1.6, 0, INK);
       const him = ink.hero.shape(beat(), V3.heroFig.fig, () => V3.heroFig.build(H2, t, V3.hero.x, V3.trail));
@@ -16642,22 +16926,10 @@ void main() {
         fx.style(FL2.alpha);
         him.draw(over(r, 15755870, 0.6), x, y);
       }
-      if (V3.beam > 0) {
-        fx.style(FL2.back);
-        const k = Math.min(1, V3.beam);
-        fx.rect(x - 14 * k, 0, 28 * k, GY2, 16773320, 0.45 * k);
-        fx.rect(x - 6 * k, 0, 12 * k, GY2, 16774876, 0.5 * k);
-      }
-    }
-    if (V3.soul >= 0) {
-      const u = Math.min(1, V3.soul / 1.1), x = bx + 60 + 60 * u, y = GY2 - 16 + (FY2 - 30 - GY2 + 16) * u;
-      batch.style(ST.glow);
-      batch.ellipse(x, y, 4, 4, 0, 16774876);
-      fx.style(FL2.add);
-      fx.glow(x, y, 15, 16773320, 0.5);
     }
     fx.style(FL2.add);
     for (const a of arcs) {
+      if (a.t < 0) continue;
       const k = a.t / a.life, al = quant(1 - k * k, 4), edge = blade[Math.max(1, blade.length - 3)], core = 16777215, e = 1 - (1 - Math.min(1, k * 2.4)) ** 2;
       if (a.kind === "arc") {
         const A0 = [[2.3, -0.9], [-1.3, 1.9], [2.7, -0.6], [-1.2, 2], [0, 0]][a.i], x = bx + a.x + a.f * 6;
@@ -16669,6 +16941,16 @@ void main() {
           crescent(fx, x, a.y, a0, a1, 31, 13, a.f, k, edge, al * 0.75);
           crescent(fx, x, a.y, a0, a1, 29, 6, a.f, k, core, al * 0.9);
         }
+      } else if (a.kind === "bolt") {
+        let px2 = bx + a.x + Math.sin(a.a) * 22, py = -6;
+        for (let i = 1; i <= 6; i++) {
+          const nx = bx + a.x + (i === 6 ? 0 : Math.sin(a.a + i * 2.4) * 11), ny = -6 + (GY2 + 6) * i / 6;
+          fx.band(px2, py, nx, ny, 9 * (1 - k), 9 * (1 - k), 16762970, al * 0.6);
+          fx.band(px2, py, nx, ny, 3, 3, core, al);
+          px2 = nx;
+          py = ny;
+        }
+        fx.glow(bx + a.x, GY2 - 8, 30, 16773288, al * 0.7);
       } else if (a.kind === "dash") {
         const w = 1 - k;
         fx.band(bx + a.x, a.y, bx + a.x1, a.y, 1, 11 * w, edge, al * 0.5);
@@ -16769,22 +17051,27 @@ void main() {
         ui.rect(x, y, n, 1, c2);
       }
     };
-    if (B.state !== "temple") {
-      const H2 = B.hero;
-      for (const f of B.foes) {
-        if (f.hp <= 0 || f.act === "enter") continue;
-        const boss = B.mon.side === "boss", w = boss ? 88 : 20, y = boss ? 7 : GY2 + 5;
-        bar(Math.round(boss ? 100 : f.x - 10), y, w, f.hp / f.max, 12725312, 15755870);
-        if (f.act === "wind") {
-          const h = Math.round(GY2 - V3.monFig.r * 2 - 18 - V3.monFig.fly - (boss ? 6 : 0));
-          ui.rect(Math.round(f.x) - 2, h - 1, 4, 11, INK);
-          ui.rect(Math.round(f.x) - 1, h, 2, 6, 16107596);
-          ui.rect(Math.round(f.x) - 1, h + 7, 2, 2, 16107596);
-        }
+    for (const f of B.foes) {
+      if (f.hp <= 0 || f.act === "enter") continue;
+      const boss = B.mon.side === "boss", w = boss ? 88 : 20, y = boss ? 7 : GY2 + 5;
+      bar(Math.round(boss ? 100 : f.x - 10), y, w, f.hp / f.max, 12725312, 15755870);
+      if (f.act === "wind") {
+        const h = Math.round(GY2 - V3.monFig.r * 2 - 18 - V3.monFig.fly - (boss ? 6 : 0));
+        ui.rect(Math.round(f.x) - 2, h - 1, 4, 11, INK);
+        ui.rect(Math.round(f.x) - 1, h, 2, 6, 16107596);
+        ui.rect(Math.round(f.x) - 1, h + 7, 2, 2, 16107596);
       }
-      if (H2.act !== "drop") bar(Math.round(H2.x) - 11, GY2 + 5, 22, H2.hp / H2.max, 5020220, 14217340);
     }
-    const bx = Math.round(cam.x);
+    const bx = Math.round(cam.x), R3 = G.rock, rx = roomX2(0) + 120 - bx;
+    if (V3.breaking <= 0 && Math.abs(rx - 120) < VW2) {
+      ui.rect(rx - 32, FY2 + 3, 64, 7, INK);
+      ui.rect(rx - 31, FY2 + 4, 62, 5, 4537165);
+      const n = Math.ceil(62 * Math.max(0, R3.hp / R3.max));
+      if (n > 0) {
+        ui.rect(rx - 31, FY2 + 4, n, 5, R3.gold ? 14260784 : 13127740);
+        ui.rect(rx - 31, FY2 + 4, n, 2, R3.gold ? 16769162 : 16095852);
+      }
+    }
     for (const n of nums) {
       const k = n.t / 0.62, e = 1 - (1 - k) ** 3;
       font_exports.draw(ui, n.text, Math.round((n.scr ? 0 : -bx) + n.x + n.vx * e), Math.round(n.y - 15 * e - (n.big ? Math.sin(Math.min(1, k * 5) * Math.PI) * 5 : 0)), { font: n.big ? FONT_BOLD : FONT_UI, color: n.c, outline: INK, align: "center", alpha: k > 0.7 ? 0.5 : 1 });
@@ -16825,7 +17112,6 @@ void main() {
     G.app = { loop, renderer: app };
     G.ui.start();
     if (!Q4.get("hold")) loop.start();
-    if (S3.dead > 0) V3.soul = -1;
     if (Q4.get("dev")) {
       globalThis.G = G;
       globalThis.__px = { step: (n) => loop.step(n) };
@@ -16849,7 +17135,7 @@ void main() {
   hot?.snapshot?.(() => ({ save: { ...S3, at: Date.now() } }));
   if (hot?.ready) hot.ready((d) => {
     if (d?.save?.v === 1 && d.save.at > S3.at) {
-      Object.assign(S3, d.save);
+      Object.assign(S3, restore(d.save));
       V3.pickFig = createPick(pickLook());
       newRed();
     }

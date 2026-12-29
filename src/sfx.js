@@ -14,8 +14,8 @@ export const sfx = {
     else if (n === 'spirit') T(740, 500, 0.06, 'triangle', 0.08); else if (n === 'bellows') H(420, 0.25, 0.3, 0.8); else if (n === 'pour') { H(1200, 0.6, 0.25, 0.5); T(300, 700, 0.5, 'sine', 0.12); }
     else if (n === 'hammer') { T(1400 * up, 900, 0.25, 'triangle', 0.22); T(2210 * up, 2100, 0.3, 'sine', 0.08); H(3000, 0.05, 0.3, 2); } else if (n === 'slash') H(2800 * v, 0.06, 0.05, 1.5);
     else if (n === 'hit') { T(260 * v, 90, 0.06, 'square', 0.045); H(1500, 0.05, 0.07, 1); } else if (n === 'crit') { T(420 * v, 90, 0.1, 'square', 0.08); H(2200, 0.09, 0.13, 1); } else if (n === 'slam') { T(120, 40, 0.2, 'triangle', 0.25); H(300, 0.15, 0.2, 0.7); }
-    else if (n === 'kill') T(500 * v, 1100, 0.09, 'square', 0.04); else if (n === 'hurt') T(200, 110, 0.1, 'sawtooth', 0.07); else if (n === 'down') { T(330, 60, 0.8, 'triangle', 0.25); } else if (n === 'buy') { T(520, 520, 0.07, 'square', 0.08); T(780, 780, 0.12, 'square', 0.08, 0.07); }
-    else if (n === 'level' || n === 'revive') [0, 4, 7, 12].forEach((s, i) => T(440 * 2 ** (s / 12), 440 * 2 ** (s / 12), 0.16, 'triangle', 0.13, i * 0.07)); else if (n === 'gift') [0, 7, 12, 16, 19].forEach((s, i) => T(392 * 2 ** (s / 12), 392 * 2 ** (s / 12), 0.3, 'triangle', 0.14, i * 0.09));
+    else if (n === 'kill') T(500 * v, 1100, 0.09, 'square', 0.04); else if (n === 'hurt') T(200, 110, 0.1, 'sawtooth', 0.07); else if (n === 'buy') { T(520, 520, 0.07, 'square', 0.08); T(780, 780, 0.12, 'square', 0.08, 0.07); }
+    else if (n === 'level') [0, 4, 7, 12].forEach((s, i) => T(440 * 2 ** (s / 12), 440 * 2 ** (s / 12), 0.16, 'triangle', 0.13, i * 0.07)); else if (n === 'gift') [0, 7, 12, 16, 19].forEach((s, i) => T(392 * 2 ** (s / 12), 392 * 2 ** (s / 12), 0.3, 'triangle', 0.14, i * 0.09));
     else if (n === 'won') [0, 4, 7, 12, 7, 12, 16, 24].forEach((s, i) => T(330 * 2 ** (s / 12), 330 * 2 ** (s / 12), 0.4, 'triangle', 0.16, i * 0.14)); else if (n === 'tap') T(600, 500, 0.04, 'square', 0.04);
   },
 };

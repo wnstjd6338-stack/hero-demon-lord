@@ -1,5 +1,5 @@
 // 자동 전투: 화면과 무관한 순수 로직. 그림은 main.js가 이 기록(hero, foes)을 읽어 그립니다.
-import { MON, power, heroHp, monHp, monHit, xpNeed, xpOf, faithOf, REVIVE } from './data.js';
+import { MON, power, monHp, xpNeed, xpOf, faithOf, stats } from './data.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const HOME = 58;
@@ -8,13 +8,12 @@ const DMG = 0.62;                                  // 기본 타격 하나의 �
 
 /** @param {any} S 저장 상태 @param {(type: string, e?: any) => void} on 사건 @param {() => number} rnd */
 export function createBattle(S, on, rnd = Math.random) {
-  const hero = { x: HOME, y: 0, face: 1, act: 'run', k: 0, t: 0, hp: 1, max: 1, hurt: 0, swing: 0, from: 0, dist: 0 };
+  const hero = { x: HOME, y: 0, face: 1, act: 'run', k: 0, t: 0, hurt: 0, swing: 0, from: 0, dist: 0 };
   /** @type {any[]} */ let foes = [];
   /** @type {any[]} */ let queue = [];
-  let state = 'march', clock = 0, mon = MON[S.target], cur = null, entered = false;
+  let state = 'march', clock = 0, mon = MON[S.target], cur = null, entered = false, smite = 0;
   const alive = () => foes.filter((f) => f.hp > 0);
 
-  function refresh() { const m = heroHp(S); if (Math.abs(m - hero.max) > 1e-6) { hero.hp = hero.hp / hero.max * m; hero.max = m; } }
   function march() {
     state = 'march'; clock = 0; queue = []; cur = null; mon = MON[S.target]; foes = [];
     hero.act = 'run'; hero.y = 0; hero.face = 1; entered = hero.x < HOME - 1;
@@ -31,7 +30,7 @@ export function createBattle(S, on, rnd = Math.random) {
   }
   function hit(f, mul, o = {}) {
     if (!f || f.hp <= 0) return;
-    const crit = rnd() < 0.2, d = power(S) * DMG * mul * (0.86 + rnd() * 0.28) * (crit ? 2 : 1);
+    const st = stats(S), crit = rnd() < 0.2 + st.crit, d = power(S) * DMG * mul * (0.86 + rnd() * 0.28) * (crit ? 2 + st.critMul : 1);
     f.hp -= d; f.flash = 1; f.squash = o.up ? -1 : 1;
     const heavy = mon.side === 'boss' ? 0.15 : 1;
     f.vx += 0.72 * (o.push ?? 50) * hero.face * heavy;
@@ -42,10 +41,10 @@ export function createBattle(S, on, rnd = Math.random) {
   function kill(f) {
     f.hp = 0; f.act = 'die'; f.t = 0; f.vy = Math.max(f.vy, 130); f.vx = hero.face * 86;
     S.total++; S.kills[mon.id] = (S.kills[mon.id] ?? 0) + 1;
-    const n = 1 + (rnd() < 0.15 + S.up.luck * 0.12 ? 1 : 0), faith = faithOf(mon);
-    S.parts[mon.id] = (S.parts[mon.id] ?? 0) + n; S.faith += faith; S.xp += xpOf(mon);
+    const st = stats(S), n = 1 + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0), faith = Math.round(faithOf(mon) * (1 + st.faith) + (rnd() - 0.5) * 0.98);
+    S.parts[mon.id] = (S.parts[mon.id] ?? 0) + n; S.faith += faith; S.xp += xpOf(mon) * (1 + st.xp);
     on('kill', { x: f.x, y: f.y, mon, n, faith });
-    while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; refresh(); hero.hp = hero.max; on('level', { lv: S.lv }); }
+    while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; on('level', { lv: S.lv }); }
     if (mon.side === 'boss') { S.won = true; on('won'); }
   }
   // ---- 용사의 기술: 짧은 동작을 이어 붙입니다 ----
@@ -59,7 +58,7 @@ export function createBattle(S, on, rnd = Math.random) {
   function slash(f, i, mul = 1) {
     let done = false;
     return { name: `slash${i % 3}`, dur: 0.13, begin() { if (f.hp > 0) hero.face = f.x >= hero.x ? 1 : -1; hero.swing++; on('swing', { x: hero.x, y: hero.y, i, face: hero.face }); },
-      tick(k, dt) { hero.x = clamp(hero.x + hero.face * 32 * dt, 22, 206); if (!done && k > 0.3) { done = true; hit(f, mul, { push: i === 2 ? 90 : 34 }); } } };
+      tick(k, dt) { hero.x = clamp(hero.x + hero.face * 32 * dt, 22, 206); if (!done && k > 0.3) { done = true; hit(f, mul, { push: i === 2 ? 90 : 34 }); if (stats(S).wave) { on('wavecut', { x: hero.x, y: hero.y, face: hero.face }); for (const g of alive()) if (g !== f) hit(g, mul * 0.6, { push: 16 }); } } } };
   }
   function plan() {
     const live = alive(); if (!live.length) return;
@@ -85,24 +84,20 @@ export function createBattle(S, on, rnd = Math.random) {
     }
   }
   function strike(f) {
-    if (hero.hp <= 0 || state !== 'fight') return;
+    if (state !== 'fight') return;
     if (SAFE[hero.act]) { on('dodge', { x: hero.x, y: hero.y }); return; }
-    const d = monHit(mon) * (0.85 + rnd() * 0.3);
-    hero.hp -= d; hero.hurt = 1; hero.x = clamp(hero.x + f.face * 4, 18, 222);
-    on('hurt', { x: hero.x, y: hero.y, d });
-    if (hero.hp <= 0) { hero.hp = 0; hero.y = 0; hero.act = 'fall'; hero.t = 0; queue = []; cur = null; state = 'fall'; clock = 0; on('down', { x: hero.x }); }
+    hero.hurt = 1; hero.x = clamp(hero.x + f.face * 4, 18, 222);   // 신의 가호: 밀려날 뿐 쓰러지지 않습니다
+    on('hurt', { x: hero.x, y: hero.y });
   }
 
-  refresh(); hero.hp = hero.max; hero.x = -24; march();
-  if (S.dead > 0) { state = 'temple'; hero.act = 'pray'; }
+  hero.x = -24; march();
 
   const B = {
     hero, get foes() { return foes; }, get state() { return state; }, get mon() { return mon; }, get clock() { return clock; },
     /** 새 목표: 지금 적을 물리고 다시 출발 */
     retarget() { if (state === 'march' || state === 'fight') { march(); } else mon = MON[S.target]; },
-    refresh,
     tick(dt) {
-      clock += dt; hero.t += dt; refresh();
+      const fast = 1 + stats(S).tempo; clock += dt; hero.t += dt * fast;
       hero.hurt = Math.max(0, hero.hurt - dt * 6);
       for (const f of foes) {
         f.t += dt; f.flash = Math.max(0, f.flash - dt * 13); f.x += f.vx * dt; f.vx *= Math.exp(-7 * dt);
@@ -126,12 +121,12 @@ export function createBattle(S, on, rnd = Math.random) {
         }
       }
       if (state === 'march') {                            // 오른쪽으로 달려 나가 다음 전장의 왼쪽에서 등장
-        const v = 180 * dt; hero.dist += v; hero.act = 'run'; hero.face = 1; hero.x += v;
-        hero.hp = Math.min(hero.max, hero.hp + hero.max * 0.42 * dt);
+        const v = 180 * dt * fast; hero.dist += v; hero.act = 'run'; hero.face = 1; hero.x += v;
         if (!entered && hero.x > 262) { entered = true; hero.x = -24; on('enter'); }
         else if (entered && hero.x >= HOME) { hero.x = HOME; spawn(); }
       } else if (state === 'fight') {
-        let left = dt;
+        const sm = stats(S).smite; if (sm && (smite += dt) >= (sm > 1 ? 3 : 8)) { const l = alive().filter((f) => f.act !== 'enter'); if (l.length) { smite = 0; for (const f of l) { on('smite', { x: f.x }); hit(f, sm > 1 ? 7 : 3.5, { up: 120, push: 10, kind: 'slam' }); } } }
+        let left = dt * fast;
         while (left > 0) {
           if (!cur) {
             if (!queue.length) plan();
@@ -147,10 +142,6 @@ export function createBattle(S, on, rnd = Math.random) {
         }
         if (!alive().length) { state = 'clear'; clock = 0; hero.act = 'pose'; hero.t = 0; hero.y = 0; queue = []; cur = null; on('clear', { mon }); }
       } else if (state === 'clear') { if (clock > (mon.side === 'boss' ? 3 : 0.55)) march(); }
-      else if (state === 'fall') { if (clock > 1.3) { S.dead = REVIVE; state = 'temple'; hero.act = 'pray'; on('temple'); } }
-      else if (state === 'temple' && S.dead <= 0) {
-        hero.hp = hero.max; hero.x = HOME; state = 'return'; clock = 0; hero.act = 'drop'; hero.t = 0; foes = []; on('revive');
-      } else if (state === 'return' && clock > 1.1) spawn();
     },
   };
   return B;

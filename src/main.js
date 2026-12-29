@@ -14,38 +14,34 @@ const Q = new URLSearchParams(location.search), calm = matchMedia('(prefers-redu
 setFrame(VW, VH);
 
 // ---- 저장 ----
-function load() {
-  const S = D.fresh();
-  try { const o = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (o && o.v === 1) { const up = { ...S.up, ...o.up }, gear = { ...S.gear, ...o.gear }; Object.assign(S, o, { up, gear }); } } catch { /* 저장소가 막힌 환경: 새로 시작 */ }
-  return S;
-}
+function load() { try { const o = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (o && o.v === 1) return D.restore(o); } catch { /* 저장소가 막힌 환경: 새로 시작 */ } return D.fresh(); }
 const S = load(); let wiped = false;
 function save() { if (wiped) return; S.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 무시 */ } }
 if (Q.get('dev')) try { Object.assign(S, JSON.parse(Q.get('dev'))); } catch { /* 무시 */ }
 
 // ---- 게임 (규칙 + 연출 사건) ----
 const G = {
-  S, rock: { hp: D.rockHp(S.mine), max: D.rockHp(S.mine), seed: 1, born: 1 },
+  S, rock: { hp: D.rockHp(S.mine), max: D.rockHp(S.mine), seed: 1, born: 1, gold: false },
   gauge: { pos: 0, dir: 1, red: 0.5, half: 0.09, lock: 0, combo: 0 },
   forge: { pos: 0, dir: 1, at: 0.6, lock: 0 },
-  viewW: VW, spirit: 0, hint: '', away: null, ui: /** @type {any} */ (null),
+  viewW: VW, spirit: 0, autoP: 0, hint: '', away: null, ui: /** @type {any} */ (null),
   tabs: ['mine', 'smelt', 'craft', 'hero', 'bless'], room() { return { mine: 0, smelt: 1, craft: 2, hero: 3, bless: 3 }[S.tab]; },
 };
 const part = (id) => S.parts[id] ?? 0;
-G.redHalf = () => 0.075 * (1 + 0.12 * S.up.eye);
-G.comboMul = () => 1 + Math.min(20, G.gauge.combo) * 0.05;
+G.redHalf = () => 0.075 * (1 + D.stats(S).red);
+G.comboMul = () => D.comboMul(S, G.gauge.combo);
 const newRed = () => { const g = G.gauge; g.half = G.redHalf(); let p; do p = g.half + 0.03 + Math.random() * (0.94 - 2 * g.half); while (Math.abs(p - g.red) < 0.16); g.red = p; };
 newRed();
-G.newRock = () => { const m = D.rockHp(S.mine); G.rock = { hp: m, max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0 }; V.rockFig = A.createRock(S.mine, G.rock.seed); };
+G.newRock = (hurt = 0) => { const m = D.rockHp(S.mine), gold = Math.random() < D.stats(S).gold; G.rock = { hp: m * (1 - hurt), max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0, gold }; V.rockFig = A.createRock(gold ? 'gold' : S.mine, G.rock.seed); if (gold) { G.ui.pop('황금 광석 발견!', 50, 57, 'gold'); ring(roomX(0) + 120, FY - 20, 44, W.GOLD[4]); } };
 function damageRock(d, kind) {
-  const R = G.rock; if (R.hp <= 0 || V.breaking > 0) return;
-  R.hp -= d; V.rock.v -= kind === 'spirit' ? 2 : kind === 'perfect' ? 11 : 7;
-  num(roomX(0) + 120 + rand(-10, 10), FY - 42, dig(Math.max(1, d)), kind === 'perfect' ? 0xfff0a8 : kind === 'spirit' ? 0xd6cfe4 : 0xffffff, kind === 'perfect');
+  const R = G.rock; if (R.hp <= 0 || V.breaking > 0) return; const big = kind === 'perfect' || kind === 'crush';
+  R.hp -= d; V.rock.v -= kind === 'spirit' ? 2 : big ? 11 : 7;
+  num(roomX(0) + 120 + rand(-12, 12), FY - 42 - rand(0, 8), dig(Math.max(1, d)), kind === 'crush' ? 0xffb040 : big ? 0xfff0a8 : kind === 'spirit' ? 0xd6cfe4 : 0xffffff, big);
   if (R.hp <= 0) {
-    const ore = D.rockOre(S.mine, Math.random()), st = D.rockStone(S.mine); S.ore[S.mine] += ore; S.stone += st; V.breaking = 0.34; sfx.play('break');
-    burst(roomX(0) + 120, FY - 18, 22, [...W.ROCK.slice(2, 6), ...W.METAL[S.mine].slice(2)], 190); ring(roomX(0) + 120, FY - 16, 38, W.METAL[S.mine][4]); shake(3);
-    for (let i = 0; i < ore; i++) loot('ore', S.mine, roomX(0) + 120, FY - 26); loot('stone', 0, roomX(0) + 120, FY - 26);
-    G.ui.pop(`${D.MINES[S.mine].ore} 광석 +${ore}   신성석 +${D.fmt(st)}`, 50, 62, 'good');
+    const { ore, stone } = D.rockLoot(S, S.mine, R.gold), n = Math.min(R.gold ? 14 : 8, ore), hue = R.gold ? W.GOLD : W.METAL[S.mine]; S.ore[S.mine] += ore; S.stone += stone; V.breaking = 0.34; sfx.play('break');
+    burst(roomX(0) + 120, FY - 18, R.gold ? 34 : 22, [...W.ROCK.slice(2, 6), ...hue.slice(2)], 190); ring(roomX(0) + 120, FY - 16, 38, hue[4]); shake(3);
+    for (let i = 0; i < n; i++) loot('ore', S.mine, roomX(0) + 120, FY - 26); for (let i = 0; i < 3; i++) loot('stone', 0, roomX(0) + 120, FY - 26);
+    G.ui.pop(`${D.MINES[S.mine].ore} 광석 +${D.fmt(ore)}   신성석 +${D.fmt(stone)}`, 50, 62, R.gold ? 'gold' : 'good');
   }
 }
 /** 채굴 막대를 눌렀을 때 */
@@ -53,67 +49,75 @@ G.strike = () => {
   const g = G.gauge; if (g.lock > 0 || V.breaking > 0 || G.rock.hp <= 0) return null;
   const d = Math.abs(g.pos - g.red); V.pickT = 0;
   if (d <= g.half + 0.006) {
-    const perfect = d <= g.half * 0.36, dmg = D.pickPower(S.pick) * G.comboMul() * (perfect ? 2 : 1); g.combo++;
-    V.later.push([0.085, () => { damageRock(dmg, perfect ? 'perfect' : 'hit'); sfx.play(perfect ? 'perfect' : 'mine', g.combo); sparks(roomX(0) + 133, FY - 26, perfect ? 16 : 8, W.METAL[S.mine]); shake(perfect ? 2.6 : 1.4); if (perfect) { ring(roomX(0) + 133, FY - 26, 26, 0xfff0a8); G.ui.pop('완벽한 타격!', 50, 57, 'gold'); } }]);
+    const perfect = d <= g.half * 0.36, combo = ++g.combo, { hits, crush, smash } = D.strikeOf(S, combo, perfect);
+    hits.forEach((dmg, i) => V.later.push([0.085 + i * 0.15, () => {
+      if (G.rock.hp <= 0) return; if (i) V.pickT = 0.085; const kind = i === 0 && (crush || smash) ? 'crush' : perfect ? 'perfect' : 'hit';
+      damageRock(i === 0 && smash ? Math.max(dmg, G.rock.hp) : dmg, kind); sfx.play(perfect ? 'perfect' : 'mine', combo + i * 3); sparks(roomX(0) + 133, FY - 26, perfect ? 16 : 8, W.METAL[S.mine]); shake(kind === 'crush' ? 4 : perfect ? 2.6 : 1.4);
+      if (kind !== 'hit' && !i) ring(roomX(0) + 133, FY - 26, kind === 'crush' ? 40 : 26, kind === 'crush' ? 0xffb040 : 0xfff0a8);
+      const word = i === 1 ? (hits.length > 2 ? '삼중 타격!' : '이중 타격!') : i ? '' : smash ? '신의 일격!' : crush ? '파쇄 일격!' : perfect ? '완벽한 타격!' : ''; if (word && V.breaking <= 0) G.ui.pop(word, 50, 57, 'gold');
+    }]));
     newRed(); g.lock = 0.12; return perfect ? 'perfect' : 'hit';
   }
-  g.combo = 0; g.lock = 0.42; V.later.push([0.085, () => { sfx.play('miss'); dust(roomX(0) + 132, FY - 22, 4); V.pickShake = 1; }]); return 'miss';
+  g.combo = D.missCombo(S, g.combo); g.lock = 0.42; V.later.push([0.085, () => { sfx.play('miss'); dust(roomX(0) + 132, FY - 22, 4); V.pickShake = 1; }]); return 'miss';
 };
-G.upPick = () => { const c = D.pickCost(S.pick); if (S.stone < c) return; S.stone -= c; S.pick++; sfx.play('buy'); V.pickPop.v += 9; ring(V.pickX, V.pickY - 16, 30, 0xfff6dc); if ((S.pick - 1) % 6 === 0 && S.pick <= 37) { V.pickFig = A.createPick(pickLook()); G.ui.pop('곡괭이가 새 모습으로 바뀌었습니다', 50, 57, 'gold'); } save(); };
+/** 능력 해금 */
+G.unlock = (id) => {
+  const n = D.NODE[id]; if (!n || !D.canUnlock(S, n)) return false; S[D.CUR[n.branch]] -= n.cost; S.tree[id] = 1; sfx.play('level');
+  if (n.fx.red) G.gauge.half = G.redHalf(); if (n.fx.pick) V.pickFig = A.createPick(pickLook()); save(); return true;
+};
 G.setMine = (t) => { if (t >= S.mineOpen || t === S.mine) return; S.mine = t; G.gauge.combo = 0; save(); rebuild(); };
-G.openMine = () => { const t = S.mineOpen; if (t > 5) return; const n = D.mineNeed(t); if (S.pick < n.pick || S.ore[t - 1] < n.ore) return; S.ore[t - 1] -= n.ore; S.mineOpen++; S.mine = t; S.load = t; sfx.play('level'); G.gauge.combo = 0; save(); rebuild(() => G.ui.pop(`${D.MINES[t].place} 개방!`, 50, 55, 'gold')); };
+G.openMine = () => { const t = S.mineOpen; if (t > 5) return; const n = D.mineNeed(t); if (D.pickTier(S) < n.pick || S.ore[t - 1] < n.ore) return; S.ore[t - 1] -= n.ore; S.mineOpen++; S.mine = t; S.load = t; sfx.play('level'); G.gauge.combo = 0; save(); rebuild(() => G.ui.pop(`${D.MINES[t].place} 개방!`, 50, 55, 'gold')); };
 // 재련
-G.canLoad = (m) => Math.min(D.furnaceCap(S.up.furnace), Math.floor(S.ore[m] / D.ORE_PER_INGOT));
-G.loadFurnace = (m, quiet) => { const F = S.furnace, n = G.canLoad(m); if (F.n || n < 1) return; S.ore[m] -= n * D.ORE_PER_INGOT; S.furnace = { metal: m, n, heat: 0 }; S.load = m; V.furnace.v += 5; if (!quiet) sfx.play('tap'); };
-G.heatMax = () => S.furnace.n * D.smeltWork(S.furnace.metal);
-G.pump = () => { const F = S.furnace; V.bellows.v = 9; V.bellows.x = 1; sfx.play('bellows'); if (!F.n || F.heat >= G.heatMax()) return; F.heat = Math.min(G.heatMax(), F.heat + 3); V.fire = 1; V.furnace.v += 3; sparks(roomX(1) + 120, FY - 22, 6, W.FIRE); };
-G.pour = (quiet) => { const F = S.furnace; if (!F.n || F.heat < G.heatMax()) return; S.ingot[F.metal] += F.n; V.pour = { t: 0, metal: F.metal, n: F.n }; if (!quiet || S.tab === 'smelt') sfx.play('pour'); if (S.tab === 'smelt') G.ui.pop(`${D.MINES[F.metal].ore} 주괴 +${F.n}`, 50, 62, 'good'); S.furnace = { metal: F.metal, n: 0, heat: 0 }; save(); };
+G.canLoad = (m) => Math.min(D.furnaceCap(S), Math.floor(S.ore[m] / D.ORE_PER_INGOT));
+G.loadFurnace = (m, quiet, n = G.canLoad(m)) => { const F = S.furnace; if (F.n || n < 1) return; S.ore[m] -= n * D.ORE_PER_INGOT; S.furnace = { metal: m, n, heat: 0 }; if (!quiet) S.load = m; V.furnace.v += 5; if (!quiet) sfx.play('tap'); };
+const FULL = 0.9999;
+G.melted = () => S.furnace.n > 0 && S.furnace.heat >= FULL;
+G.pump = (quiet) => { const F = S.furnace; if (quiet && (!F.n || G.melted())) return; V.bellows.v = 9; V.bellows.x = 1; if (!quiet || S.tab === 'smelt') sfx.play('bellows'); if (!F.n || G.melted()) return; F.heat = Math.min(1, F.heat + 1 / D.pumps(S)); V.fire = 1; V.furnace.v += 3; sparks(roomX(1) + 120, FY - 22, 6, W.FIRE); };
+G.pour = (quiet) => { const F = S.furnace; if (!G.melted()) return; const n = D.poured(S, F.n); S.ingot[F.metal] += n; V.pour = { t: 0, metal: F.metal, n }; if (!quiet || S.tab === 'smelt') sfx.play('pour'); if (S.tab === 'smelt') G.ui.pop(`${D.MINES[F.metal].ore} 주괴 +${D.fmt(n)}`, 50, 62, 'good'); S.furnace = { metal: F.metal, n: 0, heat: 0 }; save(); };
 // 제작
-G.canCraft = (slot, tier) => { const r = D.recipe(slot, tier); if (S.ingot[r.metal] < r.ingot) return false; return Object.entries(r.parts).every(([k, n]) => part(D.monOf(Math.min(tier, 6), k).id) >= n); };
-G.startCraft = (slot, tier) => { if (S.forging || S.gift || !G.canCraft(slot, tier)) return; const r = D.recipe(slot, tier); S.ingot[r.metal] -= r.ingot; for (const [k, n] of Object.entries(r.parts)) S.parts[D.monOf(Math.min(tier, 6), k).id] -= n; S.forging = { slot, tier, got: [], n: D.strikes(S.up.hammer) }; G.forge.pos = 0; G.forge.at = 0.55; sfx.play('buy'); save(); };
-G.forgeTol = () => ({ p: 0.022 * (1 + 0.12 * S.up.sense), w: 0.2 * (1 + 0.12 * S.up.sense) });
+G.canCraft = (slot, tier) => { const r = D.recipe(S, slot, tier); if (S.ingot[r.metal] < r.ingot) return false; return Object.entries(r.parts).every(([k, n]) => part(D.monOf(Math.min(tier, 6), k).id) >= n); };
+G.startCraft = (slot, tier) => { if (S.forging || S.gift || !G.canCraft(slot, tier)) return; const r = D.recipe(S, slot, tier); S.ingot[r.metal] -= r.ingot; for (const [k, n] of Object.entries(r.parts)) S.parts[D.monOf(Math.min(tier, 6), k).id] -= n; S.forging = { slot, tier, got: [], n: D.strikes(S) }; G.forge.pos = 0; G.forge.at = 0.55; sfx.play('buy'); save(); };
+G.forgeTol = () => { const k = 1 + D.stats(S).tol; return { p: 0.022 * k, w: 0.2 * k }; };
 G.forgeStrike = () => {
   const f = G.forge, J = S.forging; if (!J || f.lock > 0) return; const { p, w } = G.forgeTol(), d = Math.abs(f.pos - f.at), sc = Math.max(0, 1 - Math.max(0, d - p) / w); J.got.push(sc); V.hammerT = 0; f.lock = 0.4;
   const word = sc >= 0.97 ? ['완벽!', 'gold'] : sc >= 0.75 ? ['훌륭함', 'good'] : sc >= 0.45 ? ['무난함', ''] : ['빗나감', 'bad'], last = J.got.length >= J.n;
   V.later.push([0.1, () => { sfx.play(sc > 0.3 ? 'hammer' : 'miss', J.got.length * 1.5); V.anvil.v -= 6 + sc * 6; sparks(roomX(2) + 120, FY - 29, 5 + Math.round(sc * 18), W.FIRE); shake(1 + sc * 2); G.ui.pop(word[0], 50, 58, word[1]); f.at = 0.16 + Math.random() * 0.68; if (last) V.later.push([0.35, finish]); }]);
 };
 function finish() {
-  const J = S.forging; if (!J) return; const avg = J.got.reduce((a, b) => a + b, 0) / J.got.length; let q = 0; D.QUALITY.forEach((x, i) => { if (avg >= x.from) q = i; });
+  const J = S.forging; if (!J) return; const avg = J.got.reduce((a, b) => a + b, 0) / J.got.length; let q = 0; D.QUALITY.forEach((x, i) => { if (avg >= x.from) q = i; }); if (q < 4 && Math.random() < D.stats(S).soul) { q++; G.ui.pop('장인의 혼: 품질 상승!', 50, 50, 'gold'); }
   S.gift = { slot: J.slot, tier: J.tier, q }; S.forging = null; S.crafted++; sfx.play('level'); ring(roomX(2) + 120, FY - 36, 44, W.METAL[J.tier][4]); burst(roomX(2) + 120, FY - 36, 16, W.METAL[J.tier].slice(2), 150); save();
 }
-G.offerValue = (g) => Math.ceil(5 * Math.pow(g.tier + 1, 2.2) * D.QUALITY[g.q].mul);
+G.offerValue = (g) => Math.ceil(5 * Math.pow(g.tier + 1, 2.2) * D.QUALITY[g.q].mul * (1 + D.stats(S).offer));
 G.give = () => { const g = S.gift; if (!g) return; S.gift = null; S.gear[g.slot] = { tier: g.tier, q: g.q }; V.gift = { t: 0, slot: g.slot, tier: g.tier, x0: roomX(2) + 120 - cam.x }; sfx.play('gift'); save(); };
 G.offer = () => { const g = S.gift; if (!g) return; S.gift = null; const f = G.offerValue(g); S.faith += f; sfx.play('buy'); G.ui.pop(`신앙 +${D.fmt(f)}`, 50, 58, 'gold'); save(); };
 // 용사
 G.request = (id) => { const m = D.MON[id]; if (D.power(S) < m.need || id === S.target) return; const was = D.MON[S.target].region; S.target = id; sfx.play('buy'); G.ui.pop(id === 'demon' ? '마왕 토벌을 명합니다' : `${m.name} 토벌을 명합니다`, 50, 18, 'gold'); save(); if (was !== m.region) rebuild(() => B.retarget()); else B.retarget(); };
-G.buyUp = (id) => { const u = D.UP[id], lv = S.up[id]; if (lv >= u.max) return; const c = D.upCost(u, lv); if (S.faith < c) return; S.faith -= c; S.up[id]++; sfx.play('buy'); if (id === 'eye') G.gauge.half = G.redHalf(); ring(roomX(3) + 120, FY - 48, 34, 0xfff6dc); V.holy = 1; save(); };
-G.setTab = (t) => { if (S.tab === t) return; S.tab = t; sfx.play('tap'); };
+G.setTab = (t) => { if (S.tab === t) return; S.tab = t; G.ui.tree.show(t === 'bless'); sfx.play('tap'); };
 G.setSound = (v) => { S.sound = v; sfx.set(v); save(); };
 G.wipe = () => { wiped = true; try { localStorage.removeItem(KEY); } catch { /* 무시 */ } location.reload(); };
 G.touch = () => sfx.wake();
 sfx.on = S.sound;
-G.tapStage = () => { if (S.tab === 'mine') G.ui.flash(G.strike()); else if (S.tab === 'smelt') { if (S.furnace.n && S.furnace.heat >= G.heatMax()) G.pour(); else G.pump(); } else if (S.tab === 'craft' && S.forging) G.forgeStrike(); };
+G.tapStage = () => { if (S.tab === 'mine') G.ui.flash(G.strike()); else if (S.tab === 'smelt') { if (G.melted()) G.pour(); else G.pump(); } else if (S.tab === 'craft' && S.forging) G.forgeStrike(); };
 /** 자리를 비운 동안: 절반의 효율로 최대 2시간 */
 function offline(sec) {
-  if (sec < 20) return; if (S.dead > 0) S.dead = Math.max(0, S.dead - sec); const F = S.furnace; if (F.n) F.heat = Math.min(G.heatMax(), F.heat + sec * (1 + 1.5 * S.up.bellows));
+  if (sec < 20) return; const F = S.furnace, st = D.stats(S); if (F.n) F.heat = Math.min(1, F.heat + sec * D.warmth(S));
   if (sec < 90) return; const t = Math.min(7200, sec), m = D.MON[S.target], a = { sec: t, kills: 0, part: 0, faith: 0, ore: 0, mon: m };
-  if (m.side !== 'boss' && D.power(S) >= m.need) { a.kills = Math.floor(t * 0.18); a.part = Math.floor(a.kills * (1.15 + S.up.luck * 0.12)); a.faith = a.kills * D.faithOf(m); S.parts[m.id] = part(m.id) + a.part; S.faith += a.faith; S.xp += a.kills * D.xpOf(m); while (S.xp >= D.xpNeed(S.lv)) { S.xp -= D.xpNeed(S.lv); S.lv++; } S.kills[m.id] = (S.kills[m.id] ?? 0) + a.kills; S.total += a.kills; }
-  if (S.up.spirit) { const rocks = Math.floor(t / D.spiritEvery(S.up.spirit) * D.pickPower(S.pick) * 0.5 / D.rockHp(S.mine) * 0.5); a.ore = Math.floor(rocks * 2.5); S.ore[S.mine] += a.ore; S.stone += rocks * D.rockStone(S.mine); }
+  if (m.side !== 'boss' && D.power(S) >= m.need) { a.kills = Math.floor(t * 0.18); a.part = Math.floor(a.kills * (1.15 + st.luck + st.loot)); a.faith = Math.floor(a.kills * D.faithOf(m) * (1 + st.faith)); S.parts[m.id] = part(m.id) + a.part; S.faith += a.faith; S.xp += a.kills * D.xpOf(m) * (1 + st.xp); while (S.xp >= D.xpNeed(S.lv)) { S.xp -= D.xpNeed(S.lv); S.lv++; } S.kills[m.id] = (S.kills[m.id] ?? 0) + a.kills; S.total += a.kills; }
+  if (st.spirit) { const rocks = Math.floor(t * Math.min(0.5, D.spiritHit(S) / D.spiritEvery(S) / D.rockHp(S.mine)) * 0.5), l = D.rockLoot(S, S.mine, false, () => 0.5); a.ore = rocks * l.ore; S.ore[S.mine] += a.ore; S.stone += rocks * l.stone; }
   if (a.kills || a.ore) G.away = a;
 }
 if (S.at && !Q.get('dev')) offline((Date.now() - S.at) / 1000);
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
 G.advice = () => {
-  if (S.dead > 0) return '용사가 신전에서 부활하고 있습니다. 그동안 더 좋은 장비를 준비하세요.';
   if (S.gift) return '완성한 장비가 기다립니다. 제작 창에서 용사에게 하사하세요.';
   if (S.forging) return '제작 창에서 망치질을 마무리하세요.';
   if (S.gear.sword?.tier === 6) return D.power(S) >= D.MON.demon.need ? '이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 명하세요.' : '성검을 얻었습니다. 남은 장비를 높여 마왕에게 도전할 전투력을 채우세요.';
   const all5 = D.SLOTS.every((s) => (S.gear[s.id]?.tier ?? -1) >= 5); let slot = 'sword', tier = 6;
   if (!all5) { let best = 9; for (const s of D.SLOTS) { const t = (S.gear[s.id]?.tier ?? -1) + 1; if (t < best) { best = t; slot = s.id; } } tier = best; }
-  const name = D.itemName(slot, tier), r = D.recipe(slot, tier);
-  if (r.metal >= S.mineOpen) { const n = D.mineNeed(S.mineOpen); return `다음 광산을 여세요: 곡괭이 ${n.pick}단계와 ${D.MINES[S.mineOpen - 1].ore} 광석 ${n.ore}개`; }
+  const name = D.itemName(slot, tier), r = D.recipe(S, slot, tier);
+  if (r.metal >= S.mineOpen) { const n = D.mineNeed(S.mineOpen); return D.pickTier(S) < n.pick ? `능력 창에서 '${D.NODE[`pick${n.pick}`].name}'까지 해금하면 ${D.MINES[S.mineOpen].place}에 들어갈 수 있습니다.` : `채광 창에서 ${D.MINES[S.mineOpen].place}을 여세요. ${D.MINES[S.mineOpen - 1].ore} 광석 ${n.ore}개가 듭니다.`; }
   for (const [k, n] of Object.entries(r.parts)) { const m = D.monOf(Math.min(tier, 6), k); if (part(m.id) < n) return D.power(S) >= m.need ? `${name}에 쓸 ${josa(m.part, '이', '가')} ${n - part(m.id)}개 더 필요합니다. ${m.name} 토벌을 요청하세요.` : `${josa(m.name, '을', '를')} 잡으려면 전투력이 ${D.fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`; }
-  if (S.ingot[r.metal] < r.ingot) { const ore = D.MINES[r.metal].ore, lack = r.ingot - S.ingot[r.metal]; if (S.furnace.n && S.furnace.metal === r.metal) return `${josa(ore, '이', '가')} 녹고 있습니다. 재련 창에서 풀무질로 더 빨리 녹이세요.`; return S.ore[r.metal] >= 2 * Math.min(lack, D.furnaceCap(S.up.furnace)) ? `재련 창에서 ${ore} 광석을 녹이세요. ${name}에 주괴 ${lack}개가 더 필요합니다.` : `${ore} 광석을 캐세요. ${name}에 주괴 ${lack}개가 더 필요합니다.`; }
+  if (S.ingot[r.metal] < r.ingot) { const ore = D.MINES[r.metal].ore, lack = r.ingot - S.ingot[r.metal]; if (S.furnace.n && S.furnace.metal === r.metal) return `${josa(ore, '이', '가')} 녹고 있습니다. 재련 창에서 풀무질하세요.`; return S.ore[r.metal] >= 2 * Math.min(lack, D.furnaceCap(S)) ? `재련 창에서 ${ore} 광석을 녹이세요. ${name}에 주괴 ${lack}개가 더 필요합니다.` : `${ore} 광석을 캐세요. ${name}에 주괴 ${lack}개가 더 필요합니다.`; }
   return `재료가 모였습니다. 제작 창에서 ${josa(name, '을', '를')} 만드세요.`;
 };
 
@@ -121,11 +125,11 @@ G.advice = () => {
 const rand = (a, b) => a + Math.random() * (b - a);
 const spring = (k = 420, c = 15) => ({ x: 0, v: 0, k, c });
 const step = (s, dt) => { s.v += (-s.k * s.x - s.c * s.v) * dt; s.x += s.v * dt; s.x = Math.max(-0.42, Math.min(0.5, s.x)); };
-const pickLook = () => Math.min(6, Math.floor((S.pick - 1) / 6));
+const pickLook = () => Math.min(6, D.pickTier(S));
 const V = {
   time: 0, stop: 0, shake: 0, later: /** @type {any[]} */ ([]), hero: spring(520, 16), rock: spring(560, 13), anvil: spring(600, 16), bellows: { x: 0, v: 0, k: 60, c: 13 }, furnace: spring(380, 12), pickPop: spring(380, 13), foe: new Map(),
   pickT: 9, pickX: roomX(0) + 250, pickY: 226, pickShake: 0, breaking: 0, hammerT: 9, fire: 0, holy: 0, pour: /** @type {any} */ (null), gift: /** @type {any} */ (null), ghosts: /** @type {any[]} */ ([]), trail: 0,
-  rockFig: A.createRock(S.mine, 1), pickFig: A.createPick(pickLook()), forge: A.createForge(), bel: A.createBellows(), monFig: /** @type {any} */ (null), monId: '', heroFig: A.createHeroFig(S.gear), gearKey: JSON.stringify(S.gear), beam: 0, spiritHit: 0, soul: -1, warn: 0,
+  rockFig: A.createRock(S.mine, 1), pickFig: A.createPick(pickLook()), forge: A.createForge(), bel: A.createBellows(), monFig: /** @type {any} */ (null), monId: '', heroFig: A.createHeroFig(S.gear), gearKey: JSON.stringify(S.gear), spiritHit: 0, warn: 0,
 };
 const cam = { x: roomX(G.room()), y: 0, shakeX: 0, shakeY: 0 };
 /** 화면 폭: 기기의 픽셀에 정수 배율로 꼭 차도록 최대 14도트까지 좌우를 자릅니다 */
@@ -161,13 +165,12 @@ const B = createBattle(S, (type, e) => {
   else if (type === 'dash') { add(arcs, { kind: 'dash', x: e.x, x1: e.to, y: GY - B.hero.y - 13, t: 0, life: 0.2 }, 24); V.ghosts.push({ x: e.x, x1: e.to, t: 0 }); if (V.ghosts.length > 5) V.ghosts.shift(); V.hero.v -= 6; dust(e.x, GY - 1, 4, 1); sfx.play('slash'); }
   else if (type === 'slam') { ring(e.x, GY, 34, 0xfff0a8, 1); burst(e.x, GY - 2, 12, W.BIOMES[V.biome].ground.slice(2), 150, { scr: 1 }); shake(3.2); V.hero.v -= 13; V.stop = calm ? 0 : 0.05; sfx.play('slam'); }
   else if (type === 'kill') { const c = A.MON_RAMPS[e.mon.id][0], y = GY - e.y - mr; burst(e.x, y, e.mon.side === 'boss' ? 70 : 14, c.slice(1), 170, { scr: 1 }); ring(e.x, y, mr * 1.9, c[c.length - 2], 1); for (let i = 0; i < e.n; i++) loot(e.mon.id, 0, e.x, y, 1); loot('faith', 0, e.x, y, 1); sfx.play('kill'); }
-  else if (type === 'hurt') { num(e.x, GY - 42, `-${dig(Math.max(1, e.d))}`, 0xf06a5e, false, 1); V.hero.v -= 9; shake(1.6); sfx.play('hurt'); }
+  else if (type === 'hurt') { V.hero.v -= 9; shake(1.2); sfx.play('hurt'); }
   else if (type === 'dodge') num(e.x, GY - 46, 'DODGE', 0x9cccf4, false, 1);
   else if (type === 'lunge' && e.mon.side === 'boss') { shake(3.4); ring(e.x + e.face * 28, GY, 30, 0xf06a5e, 1); }
   else if (type === 'level') { ring(B.hero.x, GY - 16, 34, 0xffdf6c, 1); G.ui.pop(`용사 레벨 ${e.lv}`, 50, 14, 'gold'); sfx.play('level'); }
-  else if (type === 'down') { shake(5); sfx.play('down'); G.ui.pop('용사가 쓰러졌습니다', 50, 18, 'bad'); }
-  else if (type === 'temple') { V.soul = 0; save(); }
-  else if (type === 'revive') { V.beam = 1.2; sfx.play('revive'); G.ui.pop('용사가 부활했습니다', 50, 18, 'gold'); }
+  else if (type === 'wavecut') { for (const o of [0, 26, 52]) add(arcs, { kind: 'arc', i: 0, x: e.x + e.face * (20 + o), y: GY - e.y - 14, f: e.face, t: -o / 900, life: 0.2 }, 24); }
+  else if (type === 'smite') { add(arcs, { kind: 'bolt', x: e.x, y: GY, a: Math.random() * 9, t: 0, life: 0.26 }, 24); ring(e.x, GY, 26, 0xfff0a8, 1); shake(3); sfx.play('slam'); }
   else if (type === 'won') { shake(6); sfx.play('won'); if (!S.ended) { S.ended = true; V.later.push([2.4, () => G.ui.ending()]); } save(); }
 }); G.B = B;
 
@@ -193,26 +196,27 @@ function sweep(g, dt, v) { g.pos += g.dir * v * dt; if (g.pos > 1) { g.pos = 2 -
 
 function update(dt) {
   V.time += dt; S.play += dt; const g = G.gauge;
-  if (g.lock > 0) g.lock -= dt; else sweep(g, dt, 0.72 * (1 + 0.05 * S.mine) * (1 - 0.06 * S.up.calm));
+  if (g.lock > 0) g.lock -= dt; else sweep(g, dt, 0.72 * (1 + 0.05 * S.mine) * (1 - D.stats(S).slow));
   const f = G.forge; if (f.lock > 0) f.lock -= dt; else if (S.forging) sweep(f, dt, 0.75 + 0.09 * S.forging.got.length);
   for (let i = V.later.length - 1; i >= 0; i--) { const l = V.later[i]; l[0] -= dt; if (l[0] <= 0) { V.later.splice(i, 1); l[1](); } }
   // 자동화
-  if (S.up.spirit) { G.spirit += dt; const e = D.spiritEvery(S.up.spirit); if (G.spirit >= e) { G.spirit -= e; if (G.rock.hp > 0) { damageRock(D.pickPower(S.pick) * 0.5, 'spirit'); if (S.tab === 'mine') { sfx.play('spirit'); sparks(roomX(0) + 106, FY - 28, 4, W.HOLY); } V.spiritHit = 1; } } }
+  const st = D.stats(S); if (st.spirit) { G.spirit += dt; const e = D.spiritEvery(S); if (G.spirit >= e) { G.spirit = Math.min(e, G.spirit - e); if (G.rock.hp > 0 && !busy) { damageRock(D.spiritHit(S), 'spirit'); if (S.tab === 'mine') { sfx.play('spirit'); sparks(roomX(0) + 106, FY - 28, 4, W.HOLY); } V.spiritHit = 1; } } }
   V.spiritHit = Math.max(0, (V.spiritHit ?? 0) - dt * 5);
-  const F = S.furnace; if (F.n) { F.heat = Math.min(G.heatMax(), F.heat + dt * (1 + 1.5 * S.up.bellows)); if (S.up.pour && F.heat >= G.heatMax()) G.pour(true); } else if (S.up.loader && S.autoLoad && G.canLoad(S.load) >= 1 && !V.pour) G.loadFurnace(S.load, true);
-  if (V.breaking > 0) { V.breaking -= dt; if (V.breaking <= 0) G.newRock(); }
+  const F = S.furnace, ap = D.autoPump(S);
+  if (F.n) { F.heat = Math.min(1, F.heat + dt * D.warmth(S)); if (ap && (G.autoP += dt) >= ap) { G.autoP = 0; G.pump(true); } if (st.pour && G.melted()) G.pour(true); }
+  else if (st.loader && S.autoLoad && !V.pour) { const l = D.autoLoad(S); if (l) G.loadFurnace(l.m, true, l.n); }
+  if (V.breaking > 0) { V.breaking -= dt; if (V.breaking <= 0) G.newRock(st.quake); }
   G.rock.born = Math.min(1, G.rock.born + dt * 4);
-  if (S.dead > 0) S.dead = Math.max(0, S.dead - dt);
   // 전투
-  const key = JSON.stringify(S.gear); if (key !== V.gearKey && !V.gift) { V.gearKey = key; V.heroFig = A.createHeroFig(S.gear); B.refresh(); }
+  const key = JSON.stringify(S.gear); if (key !== V.gearKey && !V.gift) { V.gearKey = key; V.heroFig = A.createHeroFig(S.gear); }
   if (V.monId !== B.mon.id && !B.foes.length) { V.monId = B.mon.id; V.monFig = A.createMonster(B.mon.id); }
   else if (V.monId !== B.mon.id) { V.monId = B.mon.id; V.monFig = A.createMonster(B.mon.id); }
   let bt = dt; if (V.stop > 0) { V.stop -= dt; bt = dt * 0.08; } if (!busy) B.tick(bt);
   if ((hitClock -= dt) <= 0) hitCount = 0;
   for (const s of [V.hero, V.rock, V.anvil, V.bellows, V.furnace, V.pickPop]) step(s, dt); for (const s of V.foe.values()) step(s, dt);
   V.trail += ((/run|dash|blink|slash|spin/.test(B.hero.act) ? 0.75 : B.hero.act === 'pray' ? 0 : 0.18) - V.trail) * Math.min(1, dt * 12);
-  V.pickT += dt; V.hammerT += dt; V.fire = Math.max(0, V.fire - dt * 1.4); V.holy = Math.max(0, V.holy - dt); V.pickShake = Math.max(0, V.pickShake - dt * 4); V.beam = Math.max(0, V.beam - dt); V.warn = Math.max(0, V.warn - dt); if (V.soul >= 0) { V.soul += dt; if (V.soul > 1.2) V.soul = -1; }
-  if (V.pour) { V.pour.t += dt; if (V.pour.t > 1.1) V.pour = null; } if (V.gift) { V.gift.t += dt; if (V.gift.t > 0.95) { V.gift = null; ring(B.hero.x, GY - 16, 36, 0xfff6dc, 1); V.hero.v += 12; if (B.state !== 'temple') G.ui.pop('용사가 장비를 받았습니다', 50, 14, 'gold'); } }
+  V.pickT += dt; V.hammerT += dt; V.fire = Math.max(0, V.fire - dt * 1.4); V.holy = Math.max(0, V.holy - dt); V.pickShake = Math.max(0, V.pickShake - dt * 4); V.warn = Math.max(0, V.warn - dt);
+  if (V.pour) { V.pour.t += dt; if (V.pour.t > 1.1) V.pour = null; } if (V.gift) { V.gift.t += dt; if (V.gift.t > 0.95) { V.gift = null; ring(B.hero.x, GY - 16, 36, 0xfff6dc, 1); V.hero.v += 12; G.ui.pop('용사가 장비를 받았습니다', 50, 14, 'gold'); } }
   for (const [a, fn] of [[bits, (b) => { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const fl = b.scr ? GY : FY; if (b.y > fl) { b.y = fl; b.vy *= -0.45; b.vx *= 0.6; } return b.t < b.life; }], [arcs, (b) => b.t < b.life], [nums, (b) => b.t < 0.62], [rings, (b) => b.t < 0.36], [V.ghosts, (b) => b.t < 0.24]]) for (let i = a.length - 1; i >= 0; i--) { a[i].t += dt; if (!fn(a[i])) a.splice(i, 1); }
   for (let i = loots.length - 1; i >= 0; i--) { const l = loots[i], fl = l.scr ? GY - 5 : FY - 5; l.t += dt; if (l.t < l.wait) { l.vy += 640 * dt; l.x += l.vx * dt; l.y += l.vy * dt; if (l.y > fl) { l.y = fl; l.vy *= -0.5; } l.x0 = l.scr ? l.x : l.x - cam.x; l.y0 = l.y; } else if (l.t > l.wait + 0.42) loots.splice(i, 1); }
   // 카메라
@@ -245,16 +249,16 @@ function render(r) {
   const seen = (i) => Math.abs(roomX(i) - cx) < VW, halo = (x, y, r0, c, a) => { fx.style(FL.back); fx.circle(x, y, r0, c, a); fx.circle(x, y, r0 * 0.62, c, a); };
   if (seen(0)) {
     const X = roomX(0), c = X + 120, R = G.rock; for (const x of [56, 184]) halo(X + x, 139, 22 + Math.round(Math.sin(t * 3 + x)), 0xffb45a, 0.045);
-    if (V.breaking <= 0) { const born = 1 - (1 - R.born) ** 3, sq = V.rock.x * 0.9 + (born < 1 ? Math.sin(born * Math.PI) * 0.22 - (1 - born) * 0.7 : 0); const k1 = near(sq, 80), k2 = near(Math.max(0, R.hp / R.max), 24), k3 = near(V.rock.x * 0.3, 80), rk = ink.rock.shape(`${R.seed}/${S.mine}/${k1}/${k2}/${k3}`, V.rockFig.fig, () => V.rockFig.build(k1, k2, k3)); batch.style(ST.prop); rk.draw(batch, c, FY); if (V.rock.v < -4) { fx.style(FL.alpha); rk.draw(over(r, 0xffffff, 0.35), c, FY); } }
+    if (V.breaking <= 0) { const born = 1 - (1 - R.born) ** 3, sq = V.rock.x * 0.9 + (born < 1 ? Math.sin(born * Math.PI) * 0.22 - (1 - born) * 0.7 : 0); const k1 = near(sq, 80), k2 = near(Math.max(0, R.hp / R.max), 24), k3 = near(V.rock.x * 0.3, 80), rk = ink.rock.shape(`${R.seed}/${R.gold ? 'g' : S.mine}/${k1}/${k2}/${k3}`, V.rockFig.fig, () => V.rockFig.build(k1, k2, k3)); batch.style(ST.prop); rk.draw(batch, c, FY); if (V.rock.v < -4) { fx.style(FL.alpha); rk.draw(over(r, 0xffffff, 0.35), c, FY); } }
     const k = V.pickT, idle = Math.sin(t * 2.2) * 0.07; let rot = 0.42 + idle; if (k < 0.085) rot = 0.75 - (k / 0.085) ** 2 * 1.75; else if (k < 0.4) { const u = (k - 0.085) / 0.315; rot = -1.0 + (1.42 + idle) * (1 - Math.cos(Math.min(1, u) * Math.PI)) / 2 - Math.sin(u * 14) * 0.1 * (1 - u); }
     rot += V.pickShake * Math.sin(t * 70) * 0.09; const hitX = k < 0.4 ? Math.sin(Math.min(1, k / 0.4) * Math.PI) * -8 : 0; V.pickX = X + 163 + hitX; V.pickY = 164 + Math.sin(t * 2.2) * 2; { const a = near(rot), q = near(V.pickPop.x); ink.pick.shape(`${pickLook()}/${a}/${q}`, V.pickFig.fig, () => V.pickFig.build(a, q)); } batch.style(ST.tool); ink.pick.draw(batch, Math.round(V.pickX), Math.round(V.pickY));
-    if (S.up.spirit) { const u = t * 1.6, sx = Math.round(X + 80 + Math.sin(u) * 6 + V.spiritHit * 18), sy = Math.round(148 + Math.cos(u * 1.7) * 4 + V.spiritHit * 10), w = Math.sin(t * 18) * 3; halo(sx, sy, 14, 0xfff6dc, 0.12); batch.style(ST.bit); for (const f of [-1, 1]) { batch.tri(sx + f * 3, sy - 2, sx + f * 14, sy - 9 + w, sx + f * 4, sy + 5, W.INK); batch.tri(sx + f * 4, sy - 1, sx + f * 12, sy - 7 + w, sx + f * 5, sy + 3, W.HOLY[1]); } batch.ellipse(sx, sy, 6, 6, 0, W.INK); batch.ellipse(sx, sy, 5, 5, 0, W.HOLY[3]); batch.rect(sx - 2, sy - 1, 1, 3, W.INK); batch.rect(sx + 2, sy - 1, 1, 3, W.INK); }
+    if (D.stats(S).spirit) { const u = t * 1.6, sx = Math.round(X + 80 + Math.sin(u) * 6 + V.spiritHit * 18), sy = Math.round(148 + Math.cos(u * 1.7) * 4 + V.spiritHit * 10), w = Math.sin(t * 18) * 3; halo(sx, sy, 14, 0xfff6dc, 0.12); batch.style(ST.bit); for (const f of [-1, 1]) { batch.tri(sx + f * 3, sy - 2, sx + f * 14, sy - 9 + w, sx + f * 4, sy + 5, W.INK); batch.tri(sx + f * 4, sy - 1, sx + f * 12, sy - 7 + w, sx + f * 5, sy + 3, W.HOLY[1]); } batch.ellipse(sx, sy, 6, 6, 0, W.INK); batch.ellipse(sx, sy, 5, 5, 0, W.HOLY[3]); batch.rect(sx - 2, sy - 1, 1, 3, W.INK); batch.rect(sx + 2, sy - 1, 1, 3, W.INK); }
   }
   if (seen(1)) {
-    const X = roomX(1), F = S.furnace, h = F.n ? Math.min(1, F.heat / G.heatMax()) : 0, on = F.n ? 0.55 + h * 0.45 + V.fire * 0.4 : 0.25, c = X + 120; for (const x of [50, 190]) halo(X + x, 138, 20, 0xffb45a, 0.045); halo(c, FY - 14, 34 + Math.round(on * 14 + Math.sin(t * 9) * 1.5), 0xff7a2a, 0.05 + on * 0.04); batch.style(ST.fire);
+    const X = roomX(1), F = S.furnace, h = F.n ? Math.min(1, F.heat) : 0, on = F.n ? 0.55 + h * 0.45 + V.fire * 0.4 : 0.25, c = X + 120; for (const x of [50, 190]) halo(X + x, 138, 20, 0xffb45a, 0.045); halo(c, FY - 14, 34 + Math.round(on * 14 + Math.sin(t * 9) * 1.5), 0xff7a2a, 0.05 + on * 0.04); batch.style(ST.fire);
     for (let i = 0; i < 7; i++) { const a = Math.max(2, (6 + Math.sin(t * 9 + i * 2.1) * 3 + ((i * 7) % 4)) * on * 1.5), x = c - 11 + i * 3.7; batch.tri(x - 3, FY - 5, x + 3, FY - 5, x + Math.sin(t * 7 + i) * 2, FY - 5 - a * 1.2, W.FIRE[1]); batch.tri(x - 2, FY - 5, x + 2, FY - 5, x, FY - 5 - a * 0.7, W.FIRE[3]); }
     if (F.n) { const m = W.METAL[F.metal], y = FY - 21; batch.style(ST.ore); batch.poly([c - 11, y - 4, c + 11, y - 4, c + 8, y + 5, c - 8, y + 5], W.INK); batch.poly([c - 10, y - 3, c + 10, y - 3, c + 7, y + 4, c - 7, y + 4], W.IRON[2]); if (h < 0.98) for (let i = 0; i < Math.ceil((1 - h) * 4); i++) { batch.ellipse(c - 6 + i * 4, y - 4, 3, 2.6, 0, W.INK); batch.ellipse(c - 6 + i * 4, y - 4, 2, 1.6, 0, m[3]); } batch.style(ST.glow); batch.rect(c - 9, y - 3, 18, Math.max(1, Math.round(h * 3)), h >= 1 ? W.FIRE[4] : W.FIRE[3]); }
-    { const a = near(Math.max(0, Math.min(1, V.bellows.x + 0.25 + (S.up.bellows ? 0.4 * Math.max(0, Math.sin(t * 5)) : 0))), 40); ink.bel.shape(a, V.bel.fig, () => V.bel.build(a)); } batch.style(ST.tool); ink.bel.draw(batch, c - 62, FY); if (V.pour) { const u = V.pour.t, m = W.METAL[V.pour.metal]; batch.style(ST.glow); if (u < 0.6) batch.rect(c + 57, FY - 34 + Math.max(0, u - 0.4) * 130, 3, Math.min(29, u * 150) * (u > 0.4 ? 1 - (u - 0.4) * 4 : 1), W.FIRE[4]); batch.style(ST.bit); const hot = u < 0.7; batch.poly([c + 46, FY, c + 71, FY, c + 67, FY - 9, c + 50, FY - 9], W.INK); batch.poly([c + 48, FY - 1, c + 69, FY - 1, c + 66, FY - 8, c + 51, FY - 8], hot ? W.FIRE[2] : m[2]); batch.rect(c + 51, FY - 8, 14, 2, hot ? W.FIRE[4] : m[4]); }
+    { const a = near(Math.max(0, Math.min(1, V.bellows.x + 0.25 + (D.stats(S).auto ? 0.4 * Math.max(0, Math.sin(t * 5)) : 0))), 40); ink.bel.shape(a, V.bel.fig, () => V.bel.build(a)); } batch.style(ST.tool); ink.bel.draw(batch, c - 62, FY); if (V.pour) { const u = V.pour.t, m = W.METAL[V.pour.metal]; batch.style(ST.glow); if (u < 0.6) batch.rect(c + 57, FY - 34 + Math.max(0, u - 0.4) * 130, 3, Math.min(29, u * 150) * (u > 0.4 ? 1 - (u - 0.4) * 4 : 1), W.FIRE[4]); batch.style(ST.bit); const hot = u < 0.7; batch.poly([c + 46, FY, c + 71, FY, c + 67, FY - 9, c + 50, FY - 9], W.INK); batch.poly([c + 48, FY - 1, c + 69, FY - 1, c + 66, FY - 8, c + 51, FY - 8], hot ? W.FIRE[2] : m[2]); batch.rect(c + 51, FY - 8, 14, 2, hot ? W.FIRE[4] : m[4]); }
   }
   if (seen(2)) {
     const X = roomX(2), c = X + 120; halo(X + 45, FY - 30, 32 + Math.round(Math.sin(t * 8)), 0xff7a2a, 0.055); halo(c, 131, 22, 0xffb45a, 0.045); batch.style(ST.fire); for (let i = 0; i < 7; i++) { const a = 5 + Math.sin(t * 8 + i * 1.9) * 2.4 + (i % 3) * 2 + (S.forging ? 4 : 0), x = X + 27 + i * 6; batch.tri(x - 4, FY - 26, x + 4, FY - 26, x + Math.sin(t * 6 + i) * 2, FY - 26 - a * 1.2, W.FIRE[1]); batch.tri(x - 2, FY - 26, x + 2, FY - 26, x, FY - 26 - a * 0.6, W.FIRE[3]); }
@@ -264,23 +268,22 @@ function render(r) {
   if (seen(3)) {
     const X = roomX(3), c = X + 120; fx.style(FL.back); fx.poly([c - 10, W.TOP - 4, c + 10, W.TOP - 4, c + 40, FY - 4, c - 40, FY - 4], 0xfff0c8, 0.1 + V.holy * 0.15); fx.poly([c - 4, W.TOP - 4, c + 4, W.TOP - 4, c + 20, FY - 16, c - 20, FY - 16], 0xfff0c8, 0.09);
     for (const x of [46, 78, 160, 192]) { const h = 7 + (x % 4); halo(X + x + 1, FY - h - 3, 9, 0xffb45a, 0.07); batch.style(ST.glow); batch.rect(X + x, FY - h - 4, 2, 3, W.FIRE[2]); batch.rect(X + x + (Math.sin(t * 9 + x) > 0 ? 1 : 0), FY - h - 5, 1, 2, W.FIRE[3]); } batch.style(ST.glow); for (let i = 0; i < 6; i++) { const u = (t * 0.12 + i / 6) % 1; batch.rect(Math.round(c + Math.sin(i * 7 + t * 0.6) * 28), Math.round(FY - 18 - u * 62), 1, 1, 0xfff6dc); }
-    if (B.state === 'temple') { ink.hero.shape(beat(), V.heroFig.fig, () => V.heroFig.build(H, t, 0, 0)); batch.style(ST.hero); ink.hero.draw(batch, c, FY - 16 - Math.round((1 + Math.sin(t * 2)) * 1.5)); const u = 1 - S.dead / D.REVIVE; batch.style(ST.bit); for (let i = 0; i < 20; i++) { const a = -Math.PI / 2 + i * TAU / 20, x = Math.round(c + Math.cos(a) * 28), y = Math.round(FY - 33 + Math.sin(a) * 27); batch.rect(x - 2, y - 2, 4, 4, W.INK); batch.rect(x - 1, y - 1, 2, 2, i < Math.floor(u * 20) ? W.GOLD[3] : W.STONE[0]); } }
   }
   // 전장
   for (const f of B.foes) { if (f.act === 'die' && f.gone >= 1) continue; const M = V.monFig, s = rig(f), lift = M.lift(f, t), y = GY - f.y - lift; const it = foeInk(f.id).shape(beat(f.id), M.fig, () => M.build(f, t, s.x)); batch.style(ST.shadow); batch.ellipse(bx + f.x, GY + 1, M.r * (1 - Math.min(0.5, (f.y + lift) / 90)), 1.6, 0, W.INK); batch.style(ST.foe); it.draw(batch, bx + Math.round(f.x), Math.round(y)); if (f.flash > 0.45) { fx.style(FL.alpha); it.draw(over(r, 0xffffff, 0.55), bx + Math.round(f.x), Math.round(y)); } }
-  if (B.state !== 'temple') {
-    let hy = H.y; if (H.act === 'drop') { const u = Math.min(1, B.clock / 0.75); hy = 90 * (1 - u * u); } const y = GY - Math.round(hy), x = bx + Math.round(H.x); batch.style(ST.shadow); batch.ellipse(x, GY + 1, 11 * (1 - Math.min(0.5, hy / 80)), 1.6, 0, W.INK);
+  {
+    const hy = H.y, y = GY - Math.round(hy), x = bx + Math.round(H.x); batch.style(ST.shadow); batch.ellipse(x, GY + 1, 11 * (1 - Math.min(0.5, hy / 80)), 1.6, 0, W.INK);
     const him = ink.hero.shape(beat(), V.heroFig.fig, () => V.heroFig.build(H, t, V.hero.x, V.trail));
     for (const g of V.ghosts) { fx.style(FL.alpha); const k = g.t / 0.24; for (let i = 0; i < 3; i++) { const u = (i + 0.4) / 3 * (0.6 + 0.4 * k); him.draw(over(r, i === 2 ? 0x9cccf4 : 0x4a7fd4, quant((1 - k) * (0.2 + i * 0.14), 6)), Math.round(bx + g.x + (g.x1 - g.x) * u), y); } }
     batch.style(ST.hero); him.draw(batch, x, y); if (H.hurt > 0.3) { fx.style(FL.alpha); him.draw(over(r, 0xf06a5e, 0.6), x, y); }
-    if (V.beam > 0) { fx.style(FL.back); const k = Math.min(1, V.beam); fx.rect(x - 14 * k, 0, 28 * k, GY, 0xfff0c8, 0.45 * k); fx.rect(x - 6 * k, 0, 12 * k, GY, 0xfff6dc, 0.5 * k); }
   }
-  if (V.soul >= 0) { const u = Math.min(1, V.soul / 1.1), x = bx + 60 + 60 * u, y = GY - 16 + (FY - 30 - GY + 16) * u; batch.style(ST.glow); batch.ellipse(x, y, 4, 4, 0, 0xfff6dc); fx.style(FL.add); fx.glow(x, y, 15, 0xfff0c8, 0.5); }
   // 베기, 돌진, 타격
   fx.style(FL.add);
   for (const a of arcs) {
+    if (a.t < 0) continue;
     const k = a.t / a.life, al = quant(1 - k * k, 4), edge = blade[Math.max(1, blade.length - 3)], core = 0xffffff, e = 1 - (1 - Math.min(1, k * 2.4)) ** 2;
     if (a.kind === 'arc') { const A0 = [[2.3, -0.9], [-1.3, 1.9], [2.7, -0.6], [-1.2, 2.0], [0, 0]][a.i], x = bx + a.x + a.f * 6; if (a.i === 4) { fx.ellipse(bx + a.x, a.y + 3, 36 * e, 7 * (1 - k * 0.5), edge, al * 0.35); fx.ring(bx + a.x, a.y + 3, 34 * e, 3 * (1 - k) + 1, core, al * 0.8, 0.22); } else { const a1 = A0[0] + (A0[1] - A0[0]) * e, a0 = A0[0] + (A0[1] - A0[0]) * Math.max(0, k * 1.5 - 0.7); crescent(fx, x, a.y, a0, a1, 31, 13, a.f, k, edge, al * 0.75); crescent(fx, x, a.y, a0, a1, 29, 6, a.f, k, core, al * 0.9); } }
+    else if (a.kind === 'bolt') { let px = bx + a.x + Math.sin(a.a) * 22, py = -6; for (let i = 1; i <= 6; i++) { const nx = bx + a.x + (i === 6 ? 0 : Math.sin(a.a + i * 2.4) * 11), ny = -6 + (GY + 6) * i / 6; fx.band(px, py, nx, ny, 9 * (1 - k), 9 * (1 - k), 0xffc85a, al * 0.6); fx.band(px, py, nx, ny, 3, 3, core, al); px = nx; py = ny; } fx.glow(bx + a.x, GY - 8, 30, 0xfff0a8, al * 0.7); }
     else if (a.kind === 'dash') { const w = 1 - k; fx.band(bx + a.x, a.y, bx + a.x1, a.y, 1, 11 * w, edge, al * 0.5); fx.band(bx + a.x, a.y + 1, bx + a.x1, a.y + 1, 0.6, 4.5 * w, core, al * 0.9); for (let i = 0; i < 3; i++) fx.line(bx + a.x + (a.x1 - a.x) * k * 0.6, a.y - 9 + i * 8, bx + a.x1, a.y - 9 + i * 8, 1, core, al * 0.4); }
     else { const L = a.r * (0.5 + e * 0.6), c = Math.cos(a.a) * L, s = Math.sin(a.a) * L, n = 3.4 * (1 - k), nx = -Math.sin(a.a) * n, ny = Math.cos(a.a) * n; fx.poly([bx + a.x - c, a.y - s, bx + a.x + nx, a.y + ny, bx + a.x + c, a.y + s, bx + a.x - nx, a.y - ny], core, al); fx.star?.(bx + a.x, a.y, 9 * (1 - k), 0xfff0a8, al * 0.8); }
   }
@@ -303,8 +306,9 @@ function product(b, slot, x, y, k, m) {
 function drawUi(raw) {
   const ui = OFF ? shifted(raw) : raw;
   const bar = (x, y, w, k, c, c2) => { ui.rect(x - 1, y - 1, w + 2, 5, W.INK); ui.rect(x, y, w, 3, 0x453b4d); const n = Math.round(w * Math.max(0, k)); if (n > 0) { ui.rect(x, y, n, 3, c); ui.rect(x, y, n, 1, c2); } };
-  if (B.state !== 'temple') { const H = B.hero; for (const f of B.foes) { if (f.hp <= 0 || f.act === 'enter') continue; const boss = B.mon.side === 'boss', w = boss ? 88 : 20, y = boss ? 7 : GY + 5; bar(Math.round(boss ? 100 : f.x - 10), y, w, f.hp / f.max, 0xc22c40, 0xf06a5e); if (f.act === 'wind') { const h = Math.round(GY - V.monFig.r * 2 - 18 - V.monFig.fly - (boss ? 6 : 0)); ui.rect(Math.round(f.x) - 2, h - 1, 4, 11, W.INK); ui.rect(Math.round(f.x) - 1, h, 2, 6, 0xf5c84c); ui.rect(Math.round(f.x) - 1, h + 7, 2, 2, 0xf5c84c); } } if (H.act !== 'drop') bar(Math.round(H.x) - 11, GY + 5, 22, H.hp / H.max, 0x4c9a3c, 0xd8f07c); }
-  const bx = Math.round(cam.x);
+  for (const f of B.foes) { if (f.hp <= 0 || f.act === 'enter') continue; const boss = B.mon.side === 'boss', w = boss ? 88 : 20, y = boss ? 7 : GY + 5; bar(Math.round(boss ? 100 : f.x - 10), y, w, f.hp / f.max, 0xc22c40, 0xf06a5e); if (f.act === 'wind') { const h = Math.round(GY - V.monFig.r * 2 - 18 - V.monFig.fly - (boss ? 6 : 0)); ui.rect(Math.round(f.x) - 2, h - 1, 4, 11, W.INK); ui.rect(Math.round(f.x) - 1, h, 2, 6, 0xf5c84c); ui.rect(Math.round(f.x) - 1, h + 7, 2, 2, 0xf5c84c); } }
+  const bx = Math.round(cam.x), R = G.rock, rx = roomX(0) + 120 - bx;
+  if (V.breaking <= 0 && Math.abs(rx - 120) < VW) { ui.rect(rx - 32, FY + 3, 64, 7, W.INK); ui.rect(rx - 31, FY + 4, 62, 5, 0x453b4d); const n = Math.ceil(62 * Math.max(0, R.hp / R.max)); if (n > 0) { ui.rect(rx - 31, FY + 4, n, 5, R.gold ? 0xd99a30 : 0xc8503c); ui.rect(rx - 31, FY + 4, n, 2, R.gold ? 0xffe08a : 0xf59a6c); } }
   for (const n of nums) { const k = n.t / 0.62, e = 1 - (1 - k) ** 3; font.draw(ui, n.text, Math.round((n.scr ? 0 : -bx) + n.x + n.vx * e), Math.round(n.y - 15 * e - (n.big ? Math.sin(Math.min(1, k * 5) * Math.PI) * 5 : 0)), { font: n.big ? FONT_BOLD : FONT_UI, color: n.c, outline: W.INK, align: 'center', alpha: k > 0.7 ? 0.5 : 1 }); }
   if (hitCount > 4) font.draw(ui, `${hitCount} HIT`, 5, 40, { font: FONT_BOLD, color: hitCount > 40 ? 0xffdf6c : 0xffffff, outline: W.INK, align: 'left' });
 }
@@ -317,7 +321,7 @@ async function boot() {
     loop = createLoop({ update, render() { app.begin(eye.x); render(app); app.end(eye.shakeX, eye.shakeY, drawUi); } });
     const go = loop.advance; loop.advance = (ms) => { const t = performance.now(), n = go(ms); pace.note(performance.now() - t); return n; }; loop.step(0);
   } catch (e) { G.ui.trouble(`게임을 시작하지 못했습니다. ${String(e?.message ?? e).slice(0, 160)}`, true); throw e; }
-  G.app = { loop, renderer: app }; G.ui.start(); if (!Q.get('hold')) loop.start(); if (S.dead > 0) V.soul = -1;
+  G.app = { loop, renderer: app }; G.ui.start(); if (!Q.get('hold')) loop.start();
   if (Q.get('dev')) { /** @type {any} */ (globalThis).G = G; /** @type {any} */ (globalThis).__px = { step: (n) => loop.step(n) }; }
   let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); save(); } else if (hid) { offline((Date.now() - hid) / 1000); hid = 0; } });
   addEventListener('pagehide', save);
@@ -325,4 +329,4 @@ async function boot() {
 // 새 버전이 게시되어 페이지가 다시 열릴 때, 저장소가 막힌 환경에서도 하던 판을 잇습니다
 const hot = /** @type {any} */ (window).claude?.hot;
 hot?.snapshot?.(() => ({ save: { ...S, at: Date.now() } }));
-if (hot?.ready) hot.ready((d) => { if (d?.save?.v === 1 && d.save.at > S.at) { Object.assign(S, d.save); V.pickFig = A.createPick(pickLook()); newRed(); } boot(); }); else boot();
+if (hot?.ready) hot.ready((d) => { if (d?.save?.v === 1 && d.save.at > S.at) { Object.assign(S, D.restore(d.save)); V.pickFig = A.createPick(pickLook()); newRed(); } boot(); }); else boot();
