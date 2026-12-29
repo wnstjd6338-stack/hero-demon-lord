@@ -13442,17 +13442,17 @@ void main() {
   add("smelt", "auto1", -9, 0, "bel6", depthCost(7.8), ["spirit", 0], "풀무 정령", "정령이 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다", { auto: 1 });
   add("smelt", "yield2", -9, 1, "auto1", depthCost(8.6), ["ingot", 5], "연금술", "주괴를 70% 더 얻습니다", { yield: 0.7 });
   add("smelt", "auto2", -10, 0, "auto1", depthCost(9.2), ["furnace", 0], "영원의 용광로", "정령이 1초마다 풀무질하고, 고른 광석이 없으면 다른 광석을 찾아 녹입니다", { auto: 1 });
-  add("craft", "ham1", 1, 0, "", depthCost(0.6), ["hammer", 0], "무거운 망치", "망치질이 6번에서 5번으로 줄어듭니다", { hammer: 1 });
-  add("craft", "sense1", 2, 0, "ham1", depthCost(1.8), ["eye", 0], "장인의 감각", "망치질 판정이 25% 너그러워집니다", { tol: 0.25 });
+  add("craft", "ham1", 1, 0, "", depthCost(0.6), ["hammer", 0], "무거운 망치", "쇠가 더 넓게 펴져 망치질이 10번에서 8번으로 줄어듭니다", { hammer: 1 });
+  add("craft", "sense1", 2, 0, "ham1", depthCost(1.8), ["eye", 0], "장인의 감각", "망치질과 담금질 판정이 25% 너그러워집니다", { tol: 0.25 });
   add("craft", "offer", 2, 1, "sense1", depthCost(2.2), ["mold", 0], "타오르는 제단", "녹인 장비에서 나오는 신성석이 2배가 됩니다", { offer: 1 });
-  add("craft", "ham2", 3, 0, "sense1", depthCost(3.2), ["hammer", 0], "거인의 망치", "망치질이 4번으로 줄어듭니다", { hammer: 1 });
+  add("craft", "ham2", 3, 0, "sense1", depthCost(3.2), ["hammer", 0], "거인의 망치", "쇠가 더 넓게 펴져 망치질이 6번으로 줄어듭니다", { hammer: 1 });
   add("craft", "save1", 4, 0, "ham2", depthCost(4.4), ["ingot", 1], "알뜰한 벼리기", "제작에 드는 주괴가 20% 줄어듭니다", { save: 0.2 });
   add("craft", "save2", 4, 1, "save1", depthCost(5), ["skeleton", 0], "남김없이 쓰기", "제작에 드는 부산물이 20% 줄어듭니다", { savePart: 0.2 });
   add("craft", "soul1", 5, 0, "save1", depthCost(5.6), ["sword", 2], "장인의 혼", "25% 확률로 품질이 한 단계 오릅니다", { soul: 0.25 });
-  add("craft", "ham3", 6, 0, "soul1", depthCost(6.8), ["hammer", 0], "번개 망치", "망치질이 3번으로 줄어듭니다", { hammer: 1 });
-  add("craft", "sense2", 6, 1, "ham3", depthCost(7.2), ["eye", 0], "신의 감각", "망치질 판정이 50% 더 너그러워집니다", { tol: 0.5 });
+  add("craft", "ham3", 6, 0, "soul1", depthCost(6.8), ["hammer", 0], "번개 망치", "쇠가 더 넓게 펴져 망치질이 5번으로 줄어듭니다", { hammer: 1 });
+  add("craft", "sense2", 6, 1, "ham3", depthCost(7.2), ["eye", 0], "신의 감각", "망치질과 담금질 판정이 50% 더 너그러워집니다", { tol: 0.5 });
   add("craft", "soul2", 7, 0, "ham3", depthCost(8), ["sword", 5], "명장의 혼", "품질이 오를 확률이 60%가 됩니다", { soul: 0.35 });
-  add("craft", "ham4", 8, 0, "soul2", depthCost(9), ["hammer", 0], "창세의 망치", "망치질 두 번이면 장비가 완성됩니다", { hammer: 1 });
+  add("craft", "ham4", 8, 0, "soul2", depthCost(9), ["hammer", 0], "창세의 망치", "망치질 4번이면 모양이 완성됩니다", { hammer: 1 });
   add("hero", "pow1", 0, 1, "", depthCost(0.2), ["sword", 0], "검의 축복", "검이 주는 전투력이 20% 오릅니다", { b_sword: 0.2 });
   add("hero", "tempo1", 0, 2, "pow1", depthCost(1.4), ["boot", 0], "바람의 발", "용사가 15% 빨라집니다", { tempo: 0.15 });
   add("hero", "luck1", -1, 2, "pow1", depthCost(1.3), ["bag", 0], "전리품 주머니", "부산물을 하나 더 얻을 확률이 40%가 됩니다", { luck: 0.25 });
@@ -13509,10 +13509,10 @@ void main() {
   ];
   var QUALITY = [
     { name: "일반", mul: 1, from: 0 },
-    { name: "고급", mul: 1.15, from: 0.45 },
-    { name: "희귀", mul: 1.35, from: 0.68 },
-    { name: "걸작", mul: 1.6, from: 0.86 },
-    { name: "신화", mul: 2, from: 0.965 }
+    { name: "고급", mul: 1.15, from: 0.5 },
+    { name: "희귀", mul: 1.35, from: 0.72 },
+    { name: "걸작", mul: 1.6, from: 0.88 },
+    { name: "신화", mul: 2, from: 0.97 }
   ];
   var REGIONS = [
     { name: "바람 초원" },
@@ -13574,7 +13574,7 @@ void main() {
     for (const m of list) if (can(m) >= 1) return { m, n: can(m) };
     return null;
   }
-  var strikes = (S4) => 6 - stats(S4).hammer;
+  var strikes = (S4) => [10, 8, 6, 5, 4][stats(S4).hammer];
   var recipe = (S4, slot, tier) => {
     const s = SLOTS.find((x) => x.id === slot), t = stats(S4), cut = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, Math.ceil(n * (1 - t.savePart))])), ing = (n) => Math.ceil(n * (1 - t.save));
     if (tier === 6) return { ingot: ing(240), metal: 5, parts: cut({ a: 100, b: 100 }) };
@@ -13641,6 +13641,7 @@ void main() {
       S4.stone += sum;
       S4.refund = { stone: sum, old: !!(up || pick) };
     }
+    if (S4.forging && !S4.forging.hits) S4.forging = { slot: S4.forging.slot, tier: S4.forging.tier, hits: [], heat: 1, n: strikes(S4) };
     if (S4.hunt && !MON[S4.hunt.id]) S4.hunt = null;
     return S4;
   }
@@ -15455,7 +15456,7 @@ void main() {
         }
       };
     }
-    function plan() {
+    function plan2() {
       const live = alive();
       if (!live.length) return;
       const f = live.reduce((a, b) => Math.abs(a.x - hero.x) < Math.abs(b.x - hero.x) ? a : b), far = Math.abs(f.x - hero.x) > 38;
@@ -15741,7 +15742,7 @@ void main() {
           while (left > 0) {
             const d = Math.min(left, 1 / 60);
             left -= d;
-            if (!cur && !queue.length) plan();
+            if (!cur && !queue.length) plan2();
             run(d);
           }
           if (!alive().length) {
@@ -15996,6 +15997,675 @@ void main() {
     };
   }
 
+  // src/forge.js
+  var FW = 120;
+  var FH = 76;
+  var COLD = 0.3;
+  var COST = 0.125;
+  var hash = (x, y) => {
+    const v = Math.sin(x * 12.99 + y * 78.23) * 43758.5;
+    return v - Math.floor(v);
+  };
+  var clamp5 = (v, a, b) => v < a ? a : v > b ? b : v;
+  var rand2 = (a, b) => a + Math.random() * (b - a);
+  var inPoly = (p, x, y) => {
+    let c = false;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+    return c;
+  };
+  var mir = (p) => [...p, ...p.slice().reverse().map(([x, y]) => [120 - x, y])];
+  var disc = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 < r * r;
+  var HELM = mir([[60, 7], [48, 9], [38, 16], [32, 27], [31, 44], [35, 58], [44, 68], [54, 70], [57, 62], [57, 46], [42, 44], [40, 38], [60, 38]]);
+  var ARMOR = mir([[60, 19], [52, 17], [47, 9], [33, 6], [20, 11], [15, 24], [22, 33], [35, 32], [36, 47], [41, 60], [49, 68], [60, 73]]);
+  var SHAPES = {
+    sword: { at: [50, 38], has: (x, y) => inPoly([[6, 38], [17, 29], [80, 29], [80, 47], [17, 47]], x, y) || x > 79 && x < 86 && y > 19 && y < 57 && !(y < 21 && x < 81), tone: (x, y) => x > 79 ? null : Math.abs(y - 38) < 1.2 && x > 20 ? 1 : y < 38 ? 3 : 2, trim: [[(x, y) => x > 85 && x < 104 && y > 33 && y < 43, (x) => WOOD[x % 4 < 2 ? 1 : 2]], [(x, y) => disc(x, y, 107, 38, 6.4), (x, y) => disc(x, y, 105, 36, 2.4) ? GOLD[4] : GOLD[2]]] },
+    dawn: { at: [48, 38], has: (x, y) => inPoly([[3, 38], [15, 28], [70, 30], [78, 27], [78, 49], [70, 46], [15, 48]], x, y) || inPoly([[78, 32], [82, 20], [76, 9], [86, 14], [91, 26], [89, 38], [91, 50], [86, 62], [76, 67], [82, 56], [78, 44]], x, y), tone: (x, y) => x > 78 ? null : Math.abs(y - 38) < 1.6 && x > 16 ? 4 : y < 38 ? 3 : 2, trim: [[(x, y) => x > 89 && x < 106 && y > 33 && y < 43, (x) => GOLD[x % 4 < 2 ? 1 : 2]], [(x, y) => disc(x, y, 109, 38, 6.4), (x, y) => disc(x, y, 107, 36, 2.4) ? 16777215 : 9425151], [(x, y) => disc(x, y, 84, 38, 4.6), (x, y) => disc(x, y, 83, 37, 1.8) ? 16777215 : 9425151]] },
+    helm: { at: [60, 26], has: (x, y) => inPoly(HELM, x, y), tone: (x, y) => Math.abs(x - 59.5) < 1.6 && y < 37 ? 4 : disc(x, y, 47, 23, 7) ? 4 : x < 60 ? 3 : 2, trim: [[(x, y) => y > 31 && y < 36 && x > 32 && x < 87 && inPoly(HELM, x, y), (x, y) => y < 33 ? GOLD[4] : GOLD[2]]] },
+    armor: { at: [60, 40], has: (x, y) => inPoly(ARMOR, x, y), tone: (x, y) => {
+      const u = Math.abs(x - 59.5);
+      if (y < 34 && u > 22.5 && u < 24.5) return 0;
+      if (u > 24) return y > 22 && y < 24.5 ? 1 : y < 14 ? 4 : 3;
+      if (y > 54 && (y - 54) % 7 < 1.5) return 1;
+      if (y < 54 && x - y > 14 && x - y < 19 && x < 57) return 4;
+      return x < 60 ? 3 : 2;
+    }, trim: [[(x, y) => Math.abs(x - 59.5) < 2.6 && y > 25 && y < 50 || Math.abs(y - 34) < 2.6 && Math.abs(x - 59.5) < 9, (x, y) => Math.abs(x - 59.5) < 1.2 || Math.abs(y - 34) < 1 ? GOLD[4] : GOLD[2]]] },
+    charm: { at: [60, 60], has: (x, y) => disc(x, y, 59.5, 45, 25) && !disc(x, y, 59.5, 45, 9.5) || disc(x, y, 59.5, 14, 9.5) && !disc(x, y, 59.5, 13, 4.6), tone: (x, y) => {
+      const d = Math.hypot(x - 59.5, y - 45);
+      return y < 20 ? null : d > 18 && d < 19.6 ? 1 : x + y < 100 ? 3 : 2;
+    }, trim: [[(x, y) => disc(x, y, 59.5, 45, 9.5), (x, y) => disc(x, y, 56, 41, 3.2) ? 16777215 : disc(x, y, 58, 43, 6.4) ? 16751280 : 13647964]] }
+  };
+  var plans = /* @__PURE__ */ new Map();
+  function plan(slot, tier, n) {
+    const name = tier === 6 ? "dawn" : slot, key = `${name}${n}`;
+    const old = plans.get(key);
+    if (old) return old;
+    const M = SHAPES[name], N = FW * FH, zone = new Int16Array(N).fill(-1), cells = (
+      /** @type {number[]} */
+      []
+    );
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (M.has(x + 0.01, y + 0.01)) cells.push(y * FW + x);
+    const X = (c) => c % FW, Y = (c) => c / FW | 0, has = new Uint8Array(N);
+    for (const c of cells) has[c] = 1;
+    let at = [M.at];
+    while (at.length < n) {
+      let b = cells[0], d = -1;
+      for (const c of cells) {
+        let m = 1e9;
+        for (const [x, y] of at) m = Math.min(m, (x - X(c)) ** 2 + (y - Y(c)) ** 2);
+        if (m > d) {
+          d = m;
+          b = c;
+        }
+      }
+      at.push([X(b), Y(b)]);
+    }
+    for (let k = 0; k < 14; k++) {
+      const s = at.map(() => [0, 0, 0]);
+      for (const c of cells) {
+        let b = 0, d = 1e9;
+        at.forEach(([x, y], i) => {
+          const m = (x - X(c)) ** 2 + (y - Y(c)) ** 2;
+          if (m < d) {
+            d = m;
+            b = i;
+          }
+        });
+        zone[c] = b;
+        s[b][0] += X(c);
+        s[b][1] += Y(c);
+        s[b][2]++;
+      }
+      if (k < 13) at = s.map((v, i) => v[2] ? [v[0] / v[2], v[1] / v[2]] : at[i]);
+    }
+    at = at.map(([x, y], i) => {
+      let b = 0, d = 1e9;
+      for (const c of cells) if (zone[c] === i) {
+        const m = (x - X(c)) ** 2 + (y - Y(c)) ** 2;
+        if (m < d) {
+          d = m;
+          b = c;
+        }
+      }
+      return [X(b), Y(b)];
+    });
+    const near2 = at.map(() => /* @__PURE__ */ new Set()), link = (a, b) => {
+      if (a >= 0 && b >= 0 && a !== b) {
+        near2[a].add(b);
+        near2[b].add(a);
+      }
+    };
+    for (const c of cells) {
+      link(zone[c], X(c) < FW - 1 ? zone[c + 1] : -1);
+      link(zone[c], c + FW < N ? zone[c + FW] : -1);
+    }
+    const lump = new Uint8Array(N);
+    let first = 0, d0 = 1e9;
+    at.forEach(([x, y], i) => {
+      const m = (x - M.at[0]) ** 2 + (y - M.at[1]) ** 2;
+      if (m < d0) {
+        d0 = m;
+        first = i;
+      }
+    });
+    const [lx, ly] = at[first];
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (((x - lx) / 14) ** 2 + ((y - ly) / 9) ** 2 < 1 - hash(x >> 1, y >> 1) * 0.12) lump[y * FW + x] = 1;
+    const rim = [];
+    for (let y = 1; y < FH - 1; y++) for (let x = 1; x < FW - 1; x++) {
+      const c = y * FW + x;
+      if (!has[c]) {
+        const z = [c - 1, c + 1, c - FW, c + FW].map((q) => zone[q]).find((q) => q >= 0);
+        if (z !== void 0) rim.push([c, z]);
+      }
+    }
+    const tone3 = new Uint8Array(N);
+    for (const c of cells) {
+      const x = X(c), y = Y(c), no = (i, j) => !has[(y + j) * FW + x + i];
+      tone3[c] = no(-1, 0) || no(0, -1) ? 4 : no(1, 0) || no(0, 1) ? 1 : no(-2, 0) || no(0, -2) ? 3 : no(2, 0) || no(0, 2) ? 1 : M.tone(x, y) ?? 2;
+    }
+    const trim = [];
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) for (const [f, col] of M.trim) if (f(x, y)) trim.push([y * FW + x, col(x, y)]);
+    const inTrim = new Set(trim.map((t) => t[0])), ring2 = /* @__PURE__ */ new Set();
+    for (const [c] of trim) for (const q of [c - 1, c + 1, c - FW, c + FW]) if (!inTrim.has(q) && !has[q]) ring2.add(q);
+    for (const c of ring2) trim.push([c, INK]);
+    const P = { n, at, zone, has, near: near2, lump, first, rim, tone: tone3, trim, cells, reach: 11 * Math.sqrt(10 / n) };
+    plans.set(key, P);
+    return P;
+  }
+  var openZones = (P, hits) => {
+    const done = new Set(hits.map((h) => h.i));
+    if (!done.size) return [P.first];
+    return P.at.map((_, i) => i).filter((i) => !done.has(i) && [...P.near[i]].some((j) => done.has(j)));
+  };
+  var RAMPS = [[3806754, 6037290, 8662066, 11026234, 12999240], [8134694, 11546668, 14437424, 16021568, 16752736], [12601884, 15494180, 16555068, 16697448, 16772256], [15764016, 16562256, 16703624, 16774860, 16777215]];
+  var mixc = (a, b, k) => {
+    let o = 0;
+    for (const s of [16, 8, 0]) o |= Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * k) << s;
+    return o;
+  };
+  var hot = (h) => {
+    const v = clamp5(Math.round(h * 9) / 9, 0, 1) * 2.999, i = Math.floor(v);
+    return RAMPS[i].map((c, j) => mixc(c, RAMPS[i + 1][j], v - i));
+  };
+  var ab = (c) => 4278190080 | (c & 255) << 16 | c & 65280 | c >> 16;
+  function createForge2(G2, D2, sfx2, calm2) {
+    const S4 = G2.S, $3 = (s) => (
+      /** @type {HTMLElement} */
+      document.querySelector(s)
+    ), cv = (
+      /** @type {HTMLCanvasElement} */
+      $3("#forge")
+    ), box = $3("#f-box");
+    cv.width = FW;
+    cv.height = FH;
+    const g = cv.getContext("2d"), img = g.createImageData(FW, FH), px2 = new Uint32Array(img.data.buffer), base = new Uint32Array(FW * FH);
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) base[y * FW + x] = ab(y < 2 ? 9210540 : y > FH - 3 ? 2366262 : hash(x >> 2, y) > 0.965 ? 4736102 : hash(x, y >> 1) > 0.985 ? 3419980 : 3946584);
+    let J = (
+      /** @type {any} */
+      null
+    ), P = (
+      /** @type {any} */
+      null
+    ), born = new Float64Array(FW * FH), spill = /* @__PURE__ */ new Map(), bits2 = (
+      /** @type {any[]} */
+      []
+    ), waves = (
+      /** @type {any[]} */
+      []
+    ), now2 = 0, last2 = 0, lock = 0, heating = 0, jolt = 0, ham = (
+      /** @type {any} */
+      null
+    ), pos = 0, dir = 1, dip = -1, score = 0, cold = 0, size = "";
+    const set = (x, y, c) => {
+      x |= 0;
+      y |= 0;
+      if (x >= 0 && y >= 0 && x < FW && y < FH) px2[y * FW + x] = ab(c);
+    }, rect = (x, y, w, h, c) => {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c);
+    };
+    const bit2 = (x, y, vx, vy, c, life, o = {}) => {
+      if (bits2.length < 260 && !(calm2 && Math.random() < 0.6)) bits2.push({ x, y, vx, vy, c, t: 0, life, g: 260, s: 1, ...o });
+    };
+    function spread(h, t) {
+      const [ax, ay] = P.at[h.i], hx = ax + h.x, hy = ay + h.y;
+      for (const c of P.cells) if (P.zone[c] === h.i) born[c] = t ? t + Math.hypot(c % FW - hx, (c / FW | 0) - hy) * 6e-3 : 1e-9;
+      const w = Math.ceil((1 - h.s) * 5);
+      if (w < 2) return;
+      const L = Math.hypot(h.x, h.y) || 1;
+      for (const c of P.cells) if (P.zone[c] === h.i) for (let y = -w; y <= w; y++) for (let x = -w; x <= w; x++) {
+        const q = c + y * FW + x;
+        if (x * x + y * y > w * w || (x * h.x + y * h.y) / L < Math.hypot(x, y) * 0.5 || q < 0 || q >= FW * FH || P.has[q] || spill.has(q)) continue;
+        spill.set(q, t ? t + 0.1 : 1e-9);
+      }
+    }
+    function begin() {
+      J = S4.forging;
+      if (!J) {
+        P = null;
+        return;
+      }
+      P = plan(J.slot, J.tier, J.n);
+      born.fill(0);
+      spill = /* @__PURE__ */ new Map();
+      bits2 = [];
+      waves = [];
+      dip = -1;
+      heating = 0;
+      ham = null;
+      pos = 0;
+      lock = 0;
+      if (J.zone === void 0) J.zone = 0.34 + Math.random() * 0.32;
+      for (const h of J.hits) spread(h, 0);
+      if (J.q !== void 0) G2.forgeEnd();
+    }
+    const phase = () => !J ? "" : dip >= 0 ? "dip" : J.hits.length >= J.n ? "quench" : "shape";
+    const word = (text, x, y, cls = "") => {
+      for (const o of box.querySelectorAll(".word")) o.remove();
+      const e = document.createElement("div"), b = cv.getBoundingClientRect(), a = box.getBoundingClientRect();
+      e.className = `word ${cls}`;
+      e.textContent = text;
+      box.append(e);
+      const half = e.offsetWidth / 2 + 4;
+      e.style.bottom = "auto";
+      e.style.top = `${cls.startsWith("big") ? -14 : -6}px`;
+      void y;
+      e.style.left = `${clamp5(b.left - a.left + x / FW * b.width, half, a.width - half)}px`;
+      setTimeout(() => e.remove(), 900);
+    };
+    const next = () => {
+      const o = openZones(P, J.hits);
+      if (o.length < 2) return o[0];
+      const l = J.hits[J.hits.length - 1], [x, y] = l ? P.at[l.i] : P.at[P.first];
+      return o.reduce((a, b) => (P.at[a][0] - x) ** 2 + (P.at[a][1] - y) ** 2 <= (P.at[b][0] - x) ** 2 + (P.at[b][1] - y) ** 2 ? a : b);
+    };
+    function strike(x, y) {
+      if (lock > 0 || heating > 0) return;
+      if (J.heat < COLD) {
+        cold = 0.5;
+        lock = 0.25;
+        sfx2.play("miss");
+        word("쇠가 식었어요", x, y, "miss");
+        return;
+      }
+      const k = 1 + D2.stats(S4).tol, o = openZones(P, J.hits);
+      let i = o[0], d = 1e9;
+      for (const z of o) {
+        const m = Math.hypot(P.at[z][0] - x, P.at[z][1] - y);
+        if (m < d) {
+          d = m;
+          i = z;
+        }
+      }
+      ham = { x, y, t: 0 };
+      lock = 0.2;
+      if (d > P.reach * k + 5) {
+        sfx2.play("tap");
+        word("빛나는 곳을 두드리세요", x, y, "miss");
+        return;
+      }
+      const p = 2 * k * (P.reach / 11), s = clamp5(1 - Math.max(0, d - p) / (P.reach * 1.25 * k), 0, 1), h = { i, s: +s.toFixed(3), x: Math.round(x - P.at[i][0]), y: Math.round(y - P.at[i][1]) };
+      J.hits.push(h);
+      J.heat = Math.max(0, J.heat - COST);
+      const perfect = s > 0.96, at = now2 + 0.055;
+      spread(h, at);
+      setTimeout(() => {
+        sfx2.play("hammer", J ? J.hits.length : 0);
+        if (perfect) sfx2.play("shatter");
+        navigator.vibrate?.(perfect ? 25 : 12);
+        jolt = perfect ? 1 : 0.6;
+        waves.push({ x, y, t: 0, big: perfect });
+        for (let n = 0; n < (perfect ? 34 : 18); n++) {
+          const a = rand2(0, Math.PI * 2), v = rand2(30, perfect ? 170 : 110);
+          bit2(x, y, Math.cos(a) * v, Math.sin(a) * v - 40, FIRE[1 + (Math.random() * 4 | 0)], rand2(0.2, 0.55), { s: Math.random() < 0.3 ? 2 : 1 });
+        }
+        word(perfect ? "완벽한 타격!" : s > 0.72 ? "좋아요!" : "빗맞았어요", x, y, perfect ? "" : s > 0.72 ? "nice" : "miss");
+        G2.forgeFx(s);
+      }, 55);
+      if (J.hits.length >= J.n) {
+        pos = 0;
+        dir = 1;
+        lock = 0.7;
+      }
+      G2.save();
+    }
+    function heat() {
+      if (!J || phase() !== "shape" || heating > 0 || J.heat > 0.92) return;
+      heating = 0.7;
+      sfx2.play("bellows");
+    }
+    function quench() {
+      if (lock > 0 || phase() !== "quench") return;
+      const { p, w } = G2.forgeTol(), d = Math.abs(pos - J.zone), s = clamp5(1 - Math.max(0, d - p) / w, 0, 1);
+      dip = 0;
+      score = s;
+      const shape = J.hits.reduce((a, h) => a + h.s, 0) / J.hits.length;
+      G2.forgeScore(shape * 0.65 + s * 0.35);
+      sfx2.play("quench");
+      word(s > 0.96 ? "완벽한 담금질!" : s > 0.5 ? "치이익!" : "조금 어긋났어요", 60, 30, s > 0.5 ? "" : "miss");
+    }
+    const tap = (x, y) => {
+      G2.touch();
+      if (!J || !P) return;
+      const f = phase();
+      if (f === "shape") strike(x, y);
+      else if (f === "quench") quench();
+    };
+    cv.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const b = cv.getBoundingClientRect();
+      tap((e.clientX - b.left) / b.width * FW, (e.clientY - b.top) / b.height * FH);
+    });
+    $3("#f-btn").addEventListener("click", () => {
+      G2.touch();
+      if (phase() === "quench") quench();
+      else heat();
+    });
+    function fit() {
+      const w = box.clientWidth, side = $3("#side").clientHeight, free = side - $3("#coins").offsetHeight - $3("#tabs").offsetHeight - 122, key = `${w},${side}`;
+      if (key === size || !w) return;
+      size = key;
+      const d = devicePixelRatio || 1;
+      let m = Math.min(w * d / FW, Math.max(120, free) * d / FH, 5 * d);
+      if (m % 1 < 0.35 && m > 2) m = Math.floor(m);
+      cv.style.width = `${FW * m / d}px`;
+      cv.style.height = `${FH * m / d}px`;
+    }
+    function paint3(dt) {
+      px2.set(base);
+      const f = phase(), done = new Set(J.hits.map((h2) => h2.i)), t = now2, final = dip > 0.55, M = METAL[J.tier];
+      let oy = 0;
+      const h = f === "shape" ? J.heat : f === "quench" ? 0.12 + (1 - pos) * 0.88 : 0.12 + (1 - pos) * 0.88, R3 = final ? M : hot(h);
+      if (dip >= 0) oy = dip < 0.14 ? Math.round(dip / 0.14 * 60) : dip < 0.6 ? 60 : Math.round(60 * (1 - Math.min(1, (dip - 0.6) / 0.22)) ** 2);
+      const put = (c, col) => {
+        const q = c + oy * FW;
+        if (q < FW * FH) px2[q] = ab(col);
+      };
+      if (f === "shape") {
+        for (const c of P.cells) if (!done.has(P.zone[c]) && !P.lump[c]) {
+          const x = c % FW, y = c / FW | 0;
+          px2[c] = ab((x + y) % 4 === 0 ? 6314628 : 5130608);
+        }
+      }
+      for (const [c, z] of P.rim) {
+        const x = c % FW, y = c / FW | 0;
+        if (f !== "shape" || done.has(z)) put(c, INK);
+        else if (((x + y - Math.floor(t * 9)) % 7 + 7) % 7 < 5) px2[c] = ab(16768876);
+      }
+      const cell = (c, tone3, b) => {
+        const a = t - b;
+        if (a < 0) return;
+        put(c, a < 0.09 && b > 1e-6 ? 16777215 : R3[clamp5(tone3, 0, 4)]);
+      };
+      if (f === "shape") {
+        const [lx, ly] = P.at[P.first];
+        for (let c = 0; c < P.lump.length; c++) if (P.lump[c] && !born[c] && !(done.size && !P.has[c])) {
+          const x = c % FW, y = c / FW | 0, e = ((x - lx) / 14) ** 2 + ((y - ly) / 9) ** 2;
+          put(c, e > 0.8 ? INK : R3[clamp5(Math.round(3.6 - e * 1.6 - (x - lx + (y - ly) * 1.5) * 0.09), 0, 4)]);
+        }
+      }
+      if (!final) {
+        for (const [c, b] of spill) if (t > b) put(c, R3[1]);
+      }
+      for (const c of P.cells) {
+        const b = born[c];
+        if (b) cell(c, final ? P.tone[c] : clamp5(P.tone[c], 0, 3) + (hash(c % FW >> 1, c / FW >> 1) > 0.82 ? 1 : 0) - (hash(c % FW, c / FW | 0) > 0.93 ? 1 : 0), b);
+      }
+      if (final && dip > 0.86) {
+        const k = dip - 0.86;
+        for (const [c, col] of P.trim) put(c, k < 0.08 ? 16777215 : col);
+        for (const c of P.cells) {
+          const s = c % FW + (c / FW | 0) - (k - 0.1) * 330;
+          if (s > 0 && s < 7) put(c, 16777215);
+        }
+      }
+      if (f === "shape" && J.heat >= COLD && heating <= 0) {
+        const nx = next();
+        for (const z of openZones(P, J.hits)) {
+          const [x, y] = P.at[z], me = z === nx, r = me ? 5 + Math.round((Math.sin(t * 7) + 1) * 1.6) : 3, n = me ? 28 : 12;
+          for (let i = 0; i < n; i++) {
+            const a = i * Math.PI * 2 / n;
+            set(Math.round(x + Math.cos(a) * (r + 1)), Math.round(y + Math.sin(a) * (r + 1)), INK);
+          }
+          for (let i = 0; i < n; i++) {
+            const a = i * Math.PI * 2 / n;
+            set(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), me ? 7336191 : 13218559);
+          }
+          rect(x - 1, y - 1, 3, 3, INK);
+          rect(x, y - 1, 1, 3, me ? 7336191 : 13218559);
+          rect(x - 1, y, 3, 1, me ? 7336191 : 13218559);
+        }
+      }
+      if (heating > 0) for (let i = 0; i < 24; i++) {
+        const x = i * 5 + 2, hh = 10 + Math.sin(t * 16 + i * 1.7) * 5 + hash(i, 3) * 9;
+        for (let k = 0; k < hh; k++) rect(x - Math.round(3 * (1 - k / hh)), FH - 1 - k, 1 + 2 * Math.round(3 * (1 - k / hh)), 1, FIRE[clamp5(4 - Math.floor(k / hh * 4.5), 0, 4)]);
+      }
+      if (f === "quench" || f === "dip") {
+        const wy = 65, lift = f === "dip" && dip < 0.9;
+        for (let x = 0; x < FW; x++) {
+          const s = wy + Math.round(Math.sin(x * 0.3 + t * 4) * (lift ? 1.6 : 0.6)) + (dip > 0.95 ? Math.min(12, Math.round((dip - 0.95) * 60)) : 0);
+          for (let y = s; y < FH; y++) set(x, y, y === s ? 13496063 : y < s + 3 ? 6269152 : 3500188);
+        }
+        if (f === "quench") {
+          const X = 12, W3 = 96, Y = 2;
+          rect(X - 2, Y - 1, W3 + 4, 9, INK);
+          for (let i = 0; i < W3; i++) rect(X + i, Y, 1, 7, hot(0.12 + (1 - i / W3) * 0.88)[2]);
+          const { p, w } = G2.forgeTol(), a = Math.round(X + (J.zone - w * 0.45) * W3), b = Math.round(X + (J.zone + w * 0.45) * W3), c0 = Math.round(X + (J.zone - p) * W3), c1 = Math.max(c0 + 3, Math.round(X + (J.zone + p) * W3));
+          rect(a, Y, b - a, 7, 9425151);
+          rect(c0, Y, c1 - c0, 7, 16777215);
+          const m = Math.round(X + pos * (W3 - 1));
+          rect(m - 2, Y - 2, 5, 11, INK);
+          rect(m - 1, Y - 1, 3, 9, 16768876);
+        }
+      }
+      for (const w of waves) {
+        const k = w.t / (w.big ? 0.3 : 0.2), r = (w.big ? 26 : 15) * (1 - (1 - k) ** 3), n = w.big ? 60 : 34;
+        for (let i = 0; i < n; i++) {
+          const a = i * Math.PI * 2 / n;
+          if (hash(i, Math.floor(k * 6)) > k) set(Math.round(w.x + Math.cos(a) * r), Math.round(w.y + Math.sin(a) * r), w.big ? 16774072 : 16757850);
+        }
+      }
+      for (const b of bits2) {
+        const s = b.puff ? Math.max(1, Math.round(b.s * (0.5 + b.t / b.life) * (b.t > b.life * 0.7 ? 0.6 : 1))) : b.s;
+        if (b.puff) {
+          for (let j = -s; j <= s; j++) for (let i = -s; i <= s; i++) if (i * i + j * j <= s * s && !((i + j + Math.round(b.x)) % 2 && b.t > b.life * 0.45)) set(b.x + i, b.y + j, b.c);
+        } else rect(b.x, b.y, s, s, b.c);
+      }
+      if (ham) {
+        const k = ham.t < 0.055 ? ham.t / 0.055 : 1 - Math.min(1, (ham.t - 0.08) / 0.16), e = Math.max(0, 1 - k), x = Math.round(ham.x + e * 12), y = Math.round(ham.y - 4 - e * 20);
+        for (let i = 0; i < 20; i++) {
+          rect(x + 4 + i, y - 4 - Math.round(i * 0.55), 2, 4, INK);
+          rect(x + 4 + i, y - 3 - Math.round(i * 0.55), 1, 2, WOOD[i % 5 ? 2 : 1]);
+        }
+        rect(x - 8, y - 9, 15, 13, INK);
+        rect(x - 7, y - 8, 13, 11, 9210540);
+        rect(x - 7, y - 8, 13, 3, 14867946);
+        rect(x - 7, y, 13, 3, 6315136);
+      }
+      g.putImageData(img, 0, 0);
+      void dt;
+    }
+    let btn = "";
+    return {
+      begin,
+      heat,
+      plan: () => P,
+      phase,
+      fit: () => {
+        size = "";
+      },
+      /** 지금 두드릴 자리의 화면 좌표 (점검용) */
+      guide() {
+        const [x, y] = P.at[next()], b = cv.getBoundingClientRect();
+        return [b.left + (x + 0.5) / FW * b.width, b.top + (y + 0.5) / FH * b.height];
+      },
+      get pos() {
+        return pos;
+      },
+      set pos(v) {
+        pos = v;
+      },
+      /** 키보드와 위 화면 누르기: 표시 근처를 어림으로 두드립니다 */
+      auto() {
+        const f = phase();
+        if (f === "quench") quench();
+        else if (f === "shape") {
+          if (J.heat < COLD) heat();
+          else {
+            const [x, y] = P.at[next()], a = rand2(0, 6.28), r = rand2(1, 5);
+            strike(x + Math.cos(a) * r, y + Math.sin(a) * r);
+          }
+        }
+      },
+      frame(show) {
+        const n = performance.now() / 1e3, dt = Math.min(0.05, n - last2);
+        last2 = n;
+        if (S4.forging !== J) begin();
+        if (!J || !show) return;
+        now2 += dt;
+        fit();
+        lock = Math.max(0, lock - dt);
+        cold = Math.max(0, cold - dt);
+        const f = phase();
+        if (heating > 0) {
+          heating -= dt;
+          J.heat = Math.min(1, J.heat + dt * 1.6);
+          if (heating <= 0) J.heat = 1;
+        } else if (f === "shape") J.heat = Math.max(0, J.heat - dt / 40);
+        if (f === "quench" && lock <= 0) {
+          pos += dir * dt * 0.85;
+          if (pos > 1) {
+            pos = 1;
+            dir = -1;
+          } else if (pos < 0) {
+            pos = 0;
+            dir = 1;
+          }
+        }
+        if (f === "dip") {
+          const a = dip;
+          dip += dt;
+          if (a < 0.1 && dip >= 0.1) for (let i = 0; i < 26; i++) bit2(rand2(20, 100), 64, rand2(-50, 50), rand2(-150, -50), 9425151, rand2(0.3, 0.6));
+          if (dip > 0.1 && dip < 0.75) for (let i = 0; i < 3; i++) bit2(rand2(15, 105), rand2(50, 68), rand2(-8, 8), rand2(-60, -22), Math.random() < 0.5 ? 15987191 : 13222876, rand2(0.4, 0.8), { g: -20, puff: true, s: rand2(2, 5) });
+          if (a < 0.9 && dip >= 0.9) {
+            const q = J.q;
+            word(`${D2.QUALITY[q].name}!`, 60, 44, `big q${q}`);
+            G2.forgeReveal(q);
+            for (let i = 0; i < 14 + q * 16; i++) {
+              const an = rand2(0, 6.28), v = rand2(40, 130);
+              bit2(60, 38, Math.cos(an) * v, Math.sin(an) * v, [16777215, 16768876, 16774072][i % 3], rand2(0.4, 0.9), { g: 60, s: i % 3 ? 1 : 2 });
+            }
+          }
+          if (dip > 1.9) {
+            G2.forgeEnd();
+            J = null;
+            P = null;
+            return;
+          }
+        }
+        for (const b of bits2) {
+          b.t += dt;
+          b.vy += b.g * dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+        }
+        bits2 = bits2.filter((b) => b.t < b.life);
+        for (const w of waves) w.t += dt;
+        waves = waves.filter((w) => w.t < (w.big ? 0.3 : 0.2));
+        if (ham && (ham.t += dt) > 0.24) ham = null;
+        jolt = Math.max(0, jolt - dt * 7);
+        cv.style.transform = jolt > 0 && !calm2 ? `translate(${Math.round(Math.sin(n * 90) * jolt * 5)}px, ${Math.round(jolt * 7)}px)` : "";
+        paint3(dt);
+        const low = f === "shape" && J.heat < COLD, l = f === "shape" ? "화로에 달구기" : f === "quench" ? "담금질!" : "치이익...", key = `${l}${low}${heating > 0}${J.heat > 0.92}`;
+        if (key !== btn) {
+          btn = key;
+          const e = (
+            /** @type {HTMLButtonElement} */
+            $3("#f-btn")
+          );
+          e.textContent = l;
+          e.className = `btn ${low ? "gold call" : f === "quench" ? "gold" : ""}`;
+          e.disabled = f === "dip" || heating > 0 || f === "shape" && J.heat > 0.92;
+        }
+        $3("#f-heat").style.width = `${f === "shape" ? J.heat * 100 : 0}%`;
+        $3("#f-heat").parentElement.classList.toggle("low", low);
+      }
+    };
+  }
+
+  // src/sfx.js
+  var ac = null;
+  var out3 = null;
+  var noiseBuf = null;
+  var last = {};
+  var sfx = {
+    on: true,
+    wake() {
+      if (ac || !this.on) {
+        ac?.resume?.();
+        return;
+      }
+      try {
+        ac = new AudioContext();
+        out3 = ac.createDynamicsCompressor();
+        const g = ac.createGain();
+        g.gain.value = 0.5;
+        out3.connect(g).connect(ac.destination);
+        noiseBuf = ac.createBuffer(1, ac.sampleRate * 1.6, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      } catch {
+        ac = null;
+      }
+    },
+    set(v) {
+      this.on = v;
+      if (ac) v ? ac.resume() : ac.suspend();
+      else if (v) this.wake();
+    },
+    tone(f0, f1, dur, type = "square", vol = 0.12, at = 0) {
+      const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(8e-4, t + dur);
+      o.connect(g).connect(out3);
+      o.start(t);
+      o.stop(t + dur);
+    },
+    hiss(freq, dur, vol = 0.12, q = 1, at = 0) {
+      const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noiseBuf;
+      f.type = "bandpass";
+      f.frequency.value = freq;
+      f.Q.value = q;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(8e-4, t + dur);
+      s.connect(f).connect(g).connect(out3);
+      s.start(t, Math.random() * 0.2);
+      s.stop(t + dur);
+    },
+    play(n, a = 0) {
+      if (!ac || !this.on || ac.state !== "running") return;
+      const now2 = ac.currentTime;
+      if (now2 - (last[n] ?? -1) < 0.035) return;
+      last[n] = now2;
+      const T = this.tone.bind(this), H2 = this.hiss.bind(this), up = 2 ** (Math.min(12, a) / 12), v = 0.94 + Math.random() * 0.12;
+      if (n === "mine") {
+        T(520 * up, 190, 0.09, "triangle", 0.3);
+        H2(2600, 0.07, 0.25, 2);
+      } else if (n === "perfect") {
+        T(880 * up, 440, 0.12, "square", 0.1);
+        T(1760 * up, 1700, 0.22, "sine", 0.13, 0.02);
+        H2(3400, 0.1, 0.25, 2);
+      } else if (n === "crack") {
+        H2(1900 * v, 0.06, 0.3, 1.2);
+        T(230 * v, 80, 0.09, "triangle", 0.3);
+      } else if (n === "shatter") {
+        T(150, 45, 0.16, "triangle", 0.42);
+        H2(5200, 0.16, 0.32, 0.8);
+        H2(3100, 0.09, 0.3, 1.5);
+        [2637, 3520, 4186, 3136].forEach((f, i) => T(f * v, f * 0.96, 0.13, "sine", 0.06, 0.03 + i * 0.035));
+      } else if (n === "quench") {
+        H2(5200, 0.9, 0.4, 0.5);
+        H2(2600, 1.3, 0.25, 0.6, 0.08);
+        T(220, 70, 0.2, "triangle", 0.2);
+      } else if (n === "miss") {
+        T(170, 90, 0.14, "sawtooth", 0.1);
+      } else if (n === "break") {
+        H2(700, 0.32, 0.45, 0.7);
+        T(160, 50, 0.25, "triangle", 0.35);
+        [0, 4, 7, 12].forEach((s, i) => T(660 * 2 ** (s / 12), 640 * 2 ** (s / 12), 0.12, "square", 0.05, 0.06 + i * 0.05));
+      } else if (n === "spirit") T(740, 500, 0.06, "triangle", 0.08);
+      else if (n === "bellows") H2(420, 0.25, 0.3, 0.8);
+      else if (n === "pour") {
+        H2(1200, 0.6, 0.25, 0.5);
+        T(300, 700, 0.5, "sine", 0.12);
+      } else if (n === "hammer") {
+        T(1400 * up, 900, 0.25, "triangle", 0.22);
+        T(2210 * up, 2100, 0.3, "sine", 0.08);
+        H2(3e3, 0.05, 0.3, 2);
+      } else if (n === "slash") H2(2800 * v, 0.06, 0.05, 1.5);
+      else if (n === "hit") {
+        T(260 * v, 90, 0.06, "square", 0.045);
+        H2(1500, 0.05, 0.07, 1);
+      } else if (n === "crit") {
+        T(420 * v, 90, 0.1, "square", 0.08);
+        H2(2200, 0.09, 0.13, 1);
+      } else if (n === "slam") {
+        T(120, 40, 0.2, "triangle", 0.25);
+        H2(300, 0.15, 0.2, 0.7);
+      } else if (n === "kill") T(500 * v, 1100, 0.09, "square", 0.04);
+      else if (n === "hurt") T(200, 110, 0.1, "sawtooth", 0.07);
+      else if (n === "buy") {
+        T(520, 520, 0.07, "square", 0.08);
+        T(780, 780, 0.12, "square", 0.08, 0.07);
+      } else if (n === "level") [0, 4, 7, 12].forEach((s, i) => T(440 * 2 ** (s / 12), 440 * 2 ** (s / 12), 0.16, "triangle", 0.13, i * 0.07));
+      else if (n === "gift") [0, 7, 12, 16, 19].forEach((s, i) => T(392 * 2 ** (s / 12), 392 * 2 ** (s / 12), 0.3, "triangle", 0.14, i * 0.09));
+      else if (n === "won") [0, 4, 7, 12, 7, 12, 16, 24].forEach((s, i) => T(330 * 2 ** (s / 12), 330 * 2 ** (s / 12), 0.4, "triangle", 0.16, i * 0.14));
+      else if (n === "tap") T(600, 500, 0.04, "square", 0.04);
+    }
+  };
+
   // src/tree.js
   var $ = (s) => (
     /** @type {HTMLElement} */
@@ -16218,7 +16888,7 @@ void main() {
       ${D2.stats(S4).loader ? `<section class="row"><div class="grow"><h3>광석 수레</h3><p>${D2.MINES[S4.load].ore} 광석을 자동으로 넣습니다. 다른 광석을 직접 녹이면 그 광석으로 바뀝니다.</p></div><button ${esc("auto", false)} aria-pressed="${S4.autoLoad}">${S4.autoLoad ? "켜짐" : "꺼짐"}</button></section>` : ""}`;
       },
       craft() {
-        if (S4.gift) return "";
+        if (S4.gift || S4.forging) return "";
         const top = Math.min(6, S4.mineOpen + (S4.mineOpen === 6 ? 1 : 0) - 1);
         if (craftTier > top) craftTier = top;
         const chips = Array.from({ length: top + 1 }, (_, t) => `<button data-act="tier:${t}" data-key="tier:${t}" class="chip ${t === craftTier ? "on" : ""}" aria-pressed="${t === craftTier}">${t === 6 ? "성검" : D2.MINES[t].ore}</button>`).join("");
@@ -16248,7 +16918,7 @@ void main() {
       },
       bless: () => ""
     };
-    const tree = createTree(G2, D2), bar = createBarFx(calm2);
+    const tree = createTree(G2, D2), bar = createBarFx(calm2), forge = createForge2(G2, D2, sfx, calm2);
     const ACT2 = { unlock: tree.unlock, zin: () => tree.zoom(1), zout: () => tree.zoom(-1), open: G2.openMine, auto: () => {
       S4.autoLoad = !S4.autoLoad;
     }, give: () => {
@@ -16299,8 +16969,7 @@ void main() {
     const hitGauge = (e) => {
       e.preventDefault();
       G2.touch();
-      if (S4.forging && S4.tab === "craft") G2.forgeStrike();
-      else flash(G2.strike());
+      flash(G2.strike());
     };
     for (const [k, v] of Object.entries(holyBar())) $2("#gauge").style.setProperty(`--${k}`, v);
     $2("#gauge").addEventListener("pointerdown", hitGauge);
@@ -16369,7 +17038,9 @@ void main() {
       set("#snd", S4.sound ? "소리 켬" : "소리 끔");
       $2("#snd").setAttribute("aria-pressed", String(S4.sound));
       set("#hint", G2.advice());
-      show("#a-gauge", tab === "mine" || forging);
+      show("#a-gauge", tab === "mine");
+      show("#a-forge", forging);
+      show("#hint", !forging);
       show("#a-smelt", tab === "smelt");
       show("#a-gift", tab === "craft" && !!S4.gift);
       if (tab === "mine") {
@@ -16379,8 +17050,9 @@ void main() {
         $2("#g-side").classList.toggle("hot", c > 0);
       } else if (forging) {
         const J = S4.forging;
-        set("#g-name", `${D2.itemName(J.slot, J.tier)} 벼리기`);
-        set("#g-side", `망치질 ${J.got.length}/${J.n}`);
+        const ph = G2.ui.forge.phase();
+        set("#f-name", D2.itemName(J.slot, J.tier));
+        set("#f-side", ph === "shape" ? J.heat < 0.3 ? "쇠가 식었습니다. 다시 달구세요" : `빛나는 곳을 두드리세요 ${J.hits.length}/${J.n}` : ph === "quench" ? "하늘색 칸에서 담그세요" : "");
       }
       if (tab === "smelt") {
         const F = S4.furnace, full = G2.melted();
@@ -16434,14 +17106,13 @@ void main() {
       $2("#say").style.setProperty("--tail", `${Math.round(Math.max(10, Math.min(sayW - 10, half + x - X)))}px`);
     }
     function frame() {
-      const forging = S4.tab === "craft" && S4.forging;
-      if (S4.tab === "mine" || forging) {
-        const g = forging ? G2.forge : G2.gauge, tol = G2.forgeTol(), c = forging ? g.at : g.red, half = forging ? tol.w * 0.5 : g.half, core = forging ? tol.p : g.half * 0.36;
+      if (S4.tab === "mine") {
+        const g = G2.gauge, c = g.red, half = g.half, core = half * 0.36;
         put("#red", "left", `${(c - half) * 100}%`);
         put("#red", "width", `${half * 200}%`);
         put("#core", "left", `${(c - core) * 100}%`);
         put("#core", "width", `${core * 200}%`);
-        const len = forging ? 1 : D2.barLen(S4);
+        const len = D2.barLen(S4);
         if (len !== barL) {
           barL = len;
           barW = 0;
@@ -16449,13 +17120,14 @@ void main() {
         }
         if (!barW || acc % 30 === 0) barW = $2("#track").clientWidth;
         put("#line", "transform", `translateX(${(g.pos * barW).toFixed(1)}px)`);
-        put("#rockhp", "width", `${forging ? forging.got.length / forging.n * 100 : Math.max(0, G2.rock.hp / G2.rock.max) * 100}%`);
+        put("#rockhp", "width", `${Math.max(0, G2.rock.hp / G2.rock.max) * 100}%`);
       }
       if (sayT > 0) {
         if (--sayT <= 0) $2("#say").hidden = true;
         else follow();
       }
       bar.frame();
+      forge.frame(S4.tab === "craft" && !$2("#a-forge").hidden);
       if (++acc % 9 === 0) draw2(false);
       if (acc % 60 === 5) fit();
       requestAnimationFrame(frame);
@@ -16484,6 +17156,7 @@ void main() {
       fit,
       tree,
       bar,
+      forge,
       flash,
       veil(v, sky) {
         const e = $2("#veil");
@@ -16567,117 +17240,6 @@ void main() {
     return ui;
   }
 
-  // src/sfx.js
-  var ac = null;
-  var out3 = null;
-  var noiseBuf = null;
-  var last = {};
-  var sfx = {
-    on: true,
-    wake() {
-      if (ac || !this.on) {
-        ac?.resume?.();
-        return;
-      }
-      try {
-        ac = new AudioContext();
-        out3 = ac.createDynamicsCompressor();
-        const g = ac.createGain();
-        g.gain.value = 0.5;
-        out3.connect(g).connect(ac.destination);
-        noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
-        const d = noiseBuf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      } catch {
-        ac = null;
-      }
-    },
-    set(v) {
-      this.on = v;
-      if (ac) v ? ac.resume() : ac.suspend();
-      else if (v) this.wake();
-    },
-    tone(f0, f1, dur, type = "square", vol = 0.12, at = 0) {
-      const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-      g.gain.setValueAtTime(vol, t);
-      g.gain.exponentialRampToValueAtTime(8e-4, t + dur);
-      o.connect(g).connect(out3);
-      o.start(t);
-      o.stop(t + dur);
-    },
-    hiss(freq, dur, vol = 0.12, q = 1, at = 0) {
-      const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      s.buffer = noiseBuf;
-      f.type = "bandpass";
-      f.frequency.value = freq;
-      f.Q.value = q;
-      g.gain.setValueAtTime(vol, t);
-      g.gain.exponentialRampToValueAtTime(8e-4, t + dur);
-      s.connect(f).connect(g).connect(out3);
-      s.start(t, Math.random() * 0.2);
-      s.stop(t + dur);
-    },
-    play(n, a = 0) {
-      if (!ac || !this.on || ac.state !== "running") return;
-      const now2 = ac.currentTime;
-      if (now2 - (last[n] ?? -1) < 0.035) return;
-      last[n] = now2;
-      const T = this.tone.bind(this), H2 = this.hiss.bind(this), up = 2 ** (Math.min(12, a) / 12), v = 0.94 + Math.random() * 0.12;
-      if (n === "mine") {
-        T(520 * up, 190, 0.09, "triangle", 0.3);
-        H2(2600, 0.07, 0.25, 2);
-      } else if (n === "perfect") {
-        T(880 * up, 440, 0.12, "square", 0.1);
-        T(1760 * up, 1700, 0.22, "sine", 0.13, 0.02);
-        H2(3400, 0.1, 0.25, 2);
-      } else if (n === "crack") {
-        H2(1900 * v, 0.06, 0.3, 1.2);
-        T(230 * v, 80, 0.09, "triangle", 0.3);
-      } else if (n === "shatter") {
-        T(150, 45, 0.16, "triangle", 0.42);
-        H2(5200, 0.16, 0.32, 0.8);
-        H2(3100, 0.09, 0.3, 1.5);
-        [2637, 3520, 4186, 3136].forEach((f, i) => T(f * v, f * 0.96, 0.13, "sine", 0.06, 0.03 + i * 0.035));
-      } else if (n === "miss") {
-        T(170, 90, 0.14, "sawtooth", 0.1);
-      } else if (n === "break") {
-        H2(700, 0.32, 0.45, 0.7);
-        T(160, 50, 0.25, "triangle", 0.35);
-        [0, 4, 7, 12].forEach((s, i) => T(660 * 2 ** (s / 12), 640 * 2 ** (s / 12), 0.12, "square", 0.05, 0.06 + i * 0.05));
-      } else if (n === "spirit") T(740, 500, 0.06, "triangle", 0.08);
-      else if (n === "bellows") H2(420, 0.25, 0.3, 0.8);
-      else if (n === "pour") {
-        H2(1200, 0.6, 0.25, 0.5);
-        T(300, 700, 0.5, "sine", 0.12);
-      } else if (n === "hammer") {
-        T(1400 * up, 900, 0.25, "triangle", 0.22);
-        T(2210 * up, 2100, 0.3, "sine", 0.08);
-        H2(3e3, 0.05, 0.3, 2);
-      } else if (n === "slash") H2(2800 * v, 0.06, 0.05, 1.5);
-      else if (n === "hit") {
-        T(260 * v, 90, 0.06, "square", 0.045);
-        H2(1500, 0.05, 0.07, 1);
-      } else if (n === "crit") {
-        T(420 * v, 90, 0.1, "square", 0.08);
-        H2(2200, 0.09, 0.13, 1);
-      } else if (n === "slam") {
-        T(120, 40, 0.2, "triangle", 0.25);
-        H2(300, 0.15, 0.2, 0.7);
-      } else if (n === "kill") T(500 * v, 1100, 0.09, "square", 0.04);
-      else if (n === "hurt") T(200, 110, 0.1, "sawtooth", 0.07);
-      else if (n === "buy") {
-        T(520, 520, 0.07, "square", 0.08);
-        T(780, 780, 0.12, "square", 0.08, 0.07);
-      } else if (n === "level") [0, 4, 7, 12].forEach((s, i) => T(440 * 2 ** (s / 12), 440 * 2 ** (s / 12), 0.16, "triangle", 0.13, i * 0.07));
-      else if (n === "gift") [0, 7, 12, 16, 19].forEach((s, i) => T(392 * 2 ** (s / 12), 392 * 2 ** (s / 12), 0.3, "triangle", 0.14, i * 0.09));
-      else if (n === "won") [0, 4, 7, 12, 7, 12, 16, 24].forEach((s, i) => T(330 * 2 ** (s / 12), 330 * 2 ** (s / 12), 0.4, "triangle", 0.16, i * 0.14));
-      else if (n === "tap") T(600, 500, 0.04, "square", 0.04);
-    }
-  };
-
   // src/main.js
   var { VW: VW2, VH: VH2, GY: GY2, FY: FY2, roomX: roomX2 } = world_exports;
   var KEY3 = "demonlord-save-1";
@@ -16711,7 +17273,6 @@ void main() {
     S: S3,
     rock: { hp: rockHp(S3.mine), max: rockHp(S3.mine), seed: 1, born: 1, gold: false },
     gauge: { pos: 0, dir: 1, red: 0.5, half: 0.09, lock: 0, combo: 0 },
-    forge: { pos: 0, dir: 1, at: 0.6, lock: 0 },
     viewW: VW2,
     spirit: 0,
     autoP: 0,
@@ -16754,7 +17315,7 @@ void main() {
     const big = kind === "perfect" || kind === "crush";
     R3.hp -= d;
     V3.rock.v -= kind === "spirit" ? 2 : big ? 11 : 7;
-    num(roomX2(0) + 120 + rand2(-12, 12), FY2 - 42 - rand2(0, 8), dig(Math.max(1, d)), kind === "crush" ? 16756800 : big ? 16773288 : kind === "spirit" ? 14077924 : 16777215, big);
+    num(roomX2(0) + 120 + rand3(-12, 12), FY2 - 42 - rand3(0, 8), dig(Math.max(1, d)), kind === "crush" ? 16756800 : big ? 16773288 : kind === "spirit" ? 14077924 : 16777215, big);
     if (R3.hp <= 0) {
       const { ore, stone } = rockLoot(S3, S3.mine, R3.gold), n = Math.min(R3.gold ? 14 : 8, ore), hue = R3.gold ? GOLD : METAL[S3.mine];
       S3.ore[S3.mine] += ore;
@@ -16885,54 +17446,50 @@ void main() {
     const r = recipe(S3, slot, tier);
     S3.ingot[r.metal] -= r.ingot;
     for (const [k, n] of Object.entries(r.parts)) S3.parts[monOf(Math.min(tier, 6), k).id] -= n;
-    S3.forging = { slot, tier, got: [], n: strikes(S3) };
-    G.forge.pos = 0;
-    G.forge.at = 0.55;
+    S3.forging = { slot, tier, hits: [], heat: 1, n: strikes(S3) };
     sfx.play("buy");
     save();
   };
+  G.save = () => save();
   G.forgeTol = () => {
     const k = 1 + stats(S3).tol;
     return { p: 0.022 * k, w: 0.2 * k };
   };
-  G.forgeStrike = () => {
-    const f = G.forge, J = S3.forging;
-    if (!J || f.lock > 0) return;
-    const { p, w } = G.forgeTol(), d = Math.abs(f.pos - f.at), sc = Math.max(0, 1 - Math.max(0, d - p) / w);
-    J.got.push(sc);
-    V3.hammerT = 0;
-    f.lock = 0.4;
-    const word = sc >= 0.97 ? ["완벽!", "gold"] : sc >= 0.75 ? ["훌륭함", "good"] : sc >= 0.45 ? ["무난함", ""] : ["빗나감", "bad"], last2 = J.got.length >= J.n;
-    V3.later.push([0.1, () => {
-      sfx.play(sc > 0.3 ? "hammer" : "miss", J.got.length * 1.5);
-      V3.anvil.v -= 6 + sc * 6;
-      sparks(roomX2(2) + 120, FY2 - 29, 5 + Math.round(sc * 18), FIRE);
-      shake(1 + sc * 2);
-      G.ui.pop(word[0], 50, 58, word[1]);
-      f.at = 0.16 + Math.random() * 0.68;
-      if (last2) V3.later.push([0.35, finish]);
-    }]);
+  G.forgeFx = (sc) => {
+    V3.hammerT = 0.1;
+    V3.anvil.v -= 6 + sc * 6;
+    sparks(roomX2(2) + 120, FY2 - 29, 5 + Math.round(sc * 18), FIRE);
+    shake(1 + sc * 2);
   };
-  function finish() {
+  G.forgeScore = (avg) => {
     const J = S3.forging;
-    if (!J) return;
-    const avg = J.got.reduce((a, b) => a + b, 0) / J.got.length;
     let q = 0;
     QUALITY.forEach((x, i) => {
       if (avg >= x.from) q = i;
     });
     if (q < 4 && Math.random() < stats(S3).soul) {
       q++;
-      G.ui.pop("장인의 혼: 품질 상승!", 50, 50, "gold");
+      J.soul = true;
     }
-    S3.gift = { slot: J.slot, tier: J.tier, q };
-    S3.forging = null;
-    S3.crafted++;
+    J.q = q;
+    save();
+  };
+  G.forgeReveal = (q) => {
+    const J = S3.forging;
     sfx.play("level");
+    if (q > 2) sfx.play("gift");
+    if (J.soul) G.ui.pop("장인의 혼: 품질 상승!", 50, 50, "gold");
     ring(roomX2(2) + 120, FY2 - 36, 44, METAL[J.tier][4]);
     burst(roomX2(2) + 120, FY2 - 36, 16, METAL[J.tier].slice(2), 150);
+  };
+  G.forgeEnd = () => {
+    const J = S3.forging;
+    if (!J) return;
+    S3.gift = { slot: J.slot, tier: J.tier, q: J.q };
+    S3.forging = null;
+    S3.crafted++;
     save();
-  }
+  };
   G.give = () => {
     const g = S3.gift;
     if (!g) return;
@@ -17003,7 +17560,7 @@ void main() {
     else if (S3.tab === "smelt") {
       if (G.melted()) G.pour();
       else G.pump();
-    } else if (S3.tab === "craft" && S3.forging) G.forgeStrike();
+    } else if (S3.tab === "craft" && S3.forging) G.ui.forge.auto();
   };
   function offline(sec) {
     if (sec < 20) return;
@@ -17038,7 +17595,7 @@ void main() {
   };
   G.advice = () => {
     if (S3.gift) return "완성한 장비가 기다립니다. 제작 창에서 용사에게 하사하세요.";
-    if (S3.forging) return "제작 창에서 망치질을 마무리하세요.";
+    if (S3.forging) return "제작 창에서 만들던 장비를 마무리하세요.";
     if (S3.gear.sword?.tier === 6) return power(S3) >= MON.demon.need ? "이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 부탁하세요." : "성검을 얻었습니다. 남은 장비를 높여 마왕에게 도전할 전투력을 채우세요.";
     const all5 = SLOTS.every((s) => (S3.gear[s.id]?.tier ?? -1) >= 5);
     let slot = "sword", tier = 6;
@@ -17069,7 +17626,7 @@ void main() {
     }
     return `재료가 모였습니다. 제작 창에서 ${josa(name, "을", "를")} 만드세요.`;
   };
-  var rand2 = (a, b) => a + Math.random() * (b - a);
+  var rand3 = (a, b) => a + Math.random() * (b - a);
   var spring = (k = 420, c = 15) => ({ x: 0, v: 0, k, c });
   var step2 = (s, dt) => {
     s.v += (-s.k * s.x - s.c * s.v) * dt;
@@ -17149,28 +17706,28 @@ void main() {
     a.push(o);
   };
   function bit(x, y, vx, vy, c, o = {}) {
-    add2(bits, { x, y, vx, vy, c, t: 0, life: o.life ?? rand2(0.3, 0.6), g: o.g ?? 420, s: o.s ?? (Math.random() < 0.4 ? 2 : 1), glow: o.glow ?? 0, scr: o.scr ?? 0, floor: o.floor ?? 0 }, calm ? 70 : 260);
+    add2(bits, { x, y, vx, vy, c, t: 0, life: o.life ?? rand3(0.3, 0.6), g: o.g ?? 420, s: o.s ?? (Math.random() < 0.4 ? 2 : 1), glow: o.glow ?? 0, scr: o.scr ?? 0, floor: o.floor ?? 0 }, calm ? 70 : 260);
   }
   var pick1 = (a) => a[Math.floor(Math.random() * a.length)];
   function burst(x, y, n, ramp, sp, o = {}) {
     for (let i = 0; i < n; i++) {
-      const a = rand2(-Math.PI, 0.2), v = rand2(0.3, 1) * sp;
-      bit(x, y, Math.cos(a) * v, Math.sin(a) * v - 40, pick1(ramp), { ...o, s: Math.random() < 0.35 ? 3 : 2, life: rand2(0.35, 0.75) });
+      const a = rand3(-Math.PI, 0.2), v = rand3(0.3, 1) * sp;
+      bit(x, y, Math.cos(a) * v, Math.sin(a) * v - 40, pick1(ramp), { ...o, s: Math.random() < 0.35 ? 3 : 2, life: rand3(0.35, 0.75) });
     }
   }
   function sparks(x, y, n, ramp, o = {}) {
     for (let i = 0; i < n; i++) {
-      const a = rand2(-Math.PI, 0), v = rand2(60, 210);
-      bit(x, y, Math.cos(a) * v, Math.sin(a) * v, pick1(ramp.slice(-3)), { life: rand2(0.15, 0.42), glow: 1, ...o });
+      const a = rand3(-Math.PI, 0), v = rand3(60, 210);
+      bit(x, y, Math.cos(a) * v, Math.sin(a) * v, pick1(ramp.slice(-3)), { life: rand3(0.15, 0.42), glow: 1, ...o });
     }
   }
   function dust(x, y, n, scr = 0) {
-    for (let i = 0; i < n; i++) bit(x + rand2(-5, 5), y, rand2(-50, 50), rand2(-46, -8), 11904936, { life: rand2(0.2, 0.45), g: 60, s: 2, scr });
+    for (let i = 0; i < n; i++) bit(x + rand3(-5, 5), y, rand3(-50, 50), rand3(-46, -8), 11904936, { life: rand3(0.2, 0.45), g: 60, s: 2, scr });
   }
   var ring = (x, y, r, c, scr = 0) => add2(rings, { x, y, r, c, t: 0, scr }, 12);
   var dig = (n) => String(Math.floor(n));
-  var num = (x, y, text, c, big, scr = 0) => add2(nums, { x, y, text, c, big, t: 0, vx: rand2(-12, 12), scr }, 22);
-  var loot = (kind, tier, x, y, scr = 0) => add2(loots, { kind, tier, x, y, scr, vx: rand2(-70, 70), vy: rand2(-170, -110), t: 0, wait: rand2(0.42, 0.6), x0: 0, y0: 0 }, 26);
+  var num = (x, y, text, c, big, scr = 0) => add2(nums, { x, y, text, c, big, t: 0, vx: rand3(-12, 12), scr }, 22);
+  var loot = (kind, tier, x, y, scr = 0) => add2(loots, { kind, tier, x, y, scr, vx: rand3(-70, 70), vy: rand3(-170, -110), t: 0, wait: rand3(0.42, 0.6), x0: 0, y0: 0 }, 26);
   var hitFlash = () => {
     if (!calm) V3.stop = Math.max(V3.stop, 0.03);
   };
@@ -17197,9 +17754,9 @@ void main() {
       hitCount++;
       hitClock = 1.6;
       V3.combo = hitCount;
-      num(e.x + rand2(-8, 8), y - mr - 4 - hitCount % 4 * 8, dig(Math.max(1, e.d)), e.crit ? 16768876 : 16777215, e.crit, 1);
+      num(e.x + rand3(-8, 8), y - mr - 4 - hitCount % 4 * 8, dig(Math.max(1, e.d)), e.crit ? 16768876 : 16777215, e.crit, 1);
       sparks(e.x, y, e.crit ? 11 : 6, bladeRamp(), { scr: 1 });
-      add2(arcs, { kind: "cut", x: e.x, y, a: rand2(-0.9, 0.9) + (e.face < 0 ? Math.PI : 0), r: e.crit ? 24 : 16, t: 0, life: 0.11 }, 24);
+      add2(arcs, { kind: "cut", x: e.x, y, a: rand3(-0.9, 0.9) + (e.face < 0 ? Math.PI : 0), r: e.crit ? 24 : 16, t: 0, life: 0.11 }, 24);
       if (e.crit) {
         shake(2.4);
         V3.stop = calm ? 0 : 0.055;
@@ -17337,9 +17894,6 @@ void main() {
     const g = G.gauge;
     if (g.lock > 0) g.lock -= dt;
     else sweep(g, dt, 0.72 * (1 + 0.05 * S3.mine) * (1 - stats(S3).slow) / barLen(S3));
-    const f = G.forge;
-    if (f.lock > 0) f.lock -= dt;
-    else if (S3.forging) sweep(f, dt, 0.75 + 0.09 * S3.forging.got.length);
     for (let i = V3.later.length - 1; i >= 0; i--) {
       const l = V3.later[i];
       l[0] -= dt;
@@ -17461,8 +18015,8 @@ void main() {
     const to = roomX2(G.room()), d = to - cam.x;
     cam.x = calm || Math.abs(d) < 0.6 ? to : cam.x + d * (1 - Math.exp(-9 * dt));
     V3.shake = Math.max(0, V3.shake - dt * 16);
-    cam.shakeX = V3.shake > 0.3 ? Math.round(rand2(-V3.shake, V3.shake)) : 0;
-    cam.shakeY = V3.shake > 0.3 ? Math.round(rand2(-V3.shake, V3.shake) * 0.7) : 0;
+    cam.shakeX = V3.shake > 0.3 ? Math.round(rand3(-V3.shake, V3.shake)) : 0;
+    cam.shakeY = V3.shake > 0.3 ? Math.round(rand3(-V3.shake, V3.shake) * 0.7) : 0;
     eye.x = cam.x + OFF;
     eye.shakeX = cam.shakeX;
     eye.shakeY = cam.shakeY;
@@ -17619,10 +18173,10 @@ void main() {
         batch.style(ST.glow);
         if (u < 0.6) batch.rect(c + 57, FY2 - 34 + Math.max(0, u - 0.4) * 130, 3, Math.min(29, u * 150) * (u > 0.4 ? 1 - (u - 0.4) * 4 : 1), FIRE[4]);
         batch.style(ST.bit);
-        const hot2 = u < 0.7;
+        const hot3 = u < 0.7;
         batch.poly([c + 46, FY2, c + 71, FY2, c + 67, FY2 - 9, c + 50, FY2 - 9], INK);
-        batch.poly([c + 48, FY2 - 1, c + 69, FY2 - 1, c + 66, FY2 - 8, c + 51, FY2 - 8], hot2 ? FIRE[2] : m[2]);
-        batch.rect(c + 51, FY2 - 8, 14, 2, hot2 ? FIRE[4] : m[4]);
+        batch.poly([c + 48, FY2 - 1, c + 69, FY2 - 1, c + 66, FY2 - 8, c + 51, FY2 - 8], hot3 ? FIRE[2] : m[2]);
+        batch.rect(c + 51, FY2 - 8, 14, 2, hot3 ? FIRE[4] : m[4]);
       }
     }
     if (seen(2)) {
@@ -17643,7 +18197,7 @@ void main() {
       ink.anvil.draw(batch, c, FY2 - 13);
       const J = S3.forging ?? S3.gift;
       if (J) {
-        const m = METAL[J.tier], k2 = S3.gift ? 1 : J.got.length / J.n, y = FY2 - 30 + Math.round(V3.anvil.x * 5) - (S3.gift ? 13 + Math.round(Math.sin(t * 3) * 2) : 0);
+        const m = METAL[J.tier], k2 = S3.gift ? 1 : J.hits.length / J.n, y = FY2 - 30 + Math.round(V3.anvil.x * 5) - (S3.gift ? 13 + Math.round(Math.sin(t * 3) * 2) : 0);
         if (S3.gift) {
           fx.style(FL2.back);
           for (let i = 0; i < 8; i++) {
@@ -17953,12 +18507,12 @@ void main() {
     });
     addEventListener("pagehide", save);
   }
-  var hot = (
+  var hot2 = (
     /** @type {any} */
     window.claude?.hot
   );
-  hot?.snapshot?.(() => ({ save: { ...S3, at: Date.now() } }));
-  if (hot?.ready) hot.ready((d) => {
+  hot2?.snapshot?.(() => ({ save: { ...S3, at: Date.now() } }));
+  if (hot2?.ready) hot2.ready((d) => {
     if (d?.save?.v === 1 && d.save.at > S3.at) {
       Object.assign(S3, restore(d.save));
       V3.pickFig = createPick(pickLook());

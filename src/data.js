@@ -15,8 +15,8 @@ export const SLOTS = [
   { id: 'charm', name: '부적', share: 0.15, ingot: 4, parts: (n) => ({ a: 4 + 5 * n, b: 4 + 5 * n }) },
 ];
 export const QUALITY = [
-  { name: '일반', mul: 1, from: 0 }, { name: '고급', mul: 1.15, from: 0.45 }, { name: '희귀', mul: 1.35, from: 0.68 },
-  { name: '걸작', mul: 1.6, from: 0.86 }, { name: '신화', mul: 2, from: 0.965 },
+  { name: '일반', mul: 1, from: 0 }, { name: '고급', mul: 1.15, from: 0.5 }, { name: '희귀', mul: 1.35, from: 0.72 },
+  { name: '걸작', mul: 1.6, from: 0.88 }, { name: '신화', mul: 2, from: 0.97 },
 ];
 export const REGIONS = [
   { name: '바람 초원' }, { name: '속삭이는 숲' }, { name: '잊힌 묘지' }, { name: '용암 협곡' }, { name: '서리 봉우리' }, { name: '마왕성 외곽' }, { name: '마왕의 옥좌' },
@@ -76,7 +76,8 @@ export function autoLoad(S) {
 }
 
 // ---- 제작 ----
-export const strikes = (S) => 6 - stats(S).hammer;
+/** 모양을 다 펴는 데 드는 망치질 */
+export const strikes = (S) => [10, 8, 6, 5, 4][stats(S).hammer];
 export const recipe = (S, slot, tier) => {
   const s = SLOTS.find((x) => x.id === slot), t = stats(S), cut = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, Math.ceil(n * (1 - t.savePart))])), ing = (n) => Math.ceil(n * (1 - t.save));
   if (tier === 6) return { ingot: ing(240), metal: 5, parts: cut({ a: 100, b: 100 }) };
@@ -116,6 +117,7 @@ export function restore(o) {
     S.furnace = { ...S.furnace, heat: 0 };
   }
   if (st || fa) { const sum = Math.round(st + fa * (1 + S.mineOpen)); S.stone += sum; S.refund = { stone: sum, old: !!(up || pick) }; }   // 신앙은 신성석으로 바꿔 드립니다
+  if (S.forging && !S.forging.hits) S.forging = { slot: S.forging.slot, tier: S.forging.tier, hits: [], heat: 1, n: strikes(S) };   // 예전 방식으로 만들던 장비는 처음부터
   if (S.hunt && !MON[S.hunt.id]) S.hunt = null;
   return S;
 }

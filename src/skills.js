@@ -56,17 +56,17 @@ add('smelt', 'yield2', -9, 1, 'auto1', depthCost(8.6), ['ingot', 5], '연금술'
 add('smelt', 'auto2', -10, 0, 'auto1', depthCost(9.2), ['furnace', 0], '영원의 용광로', '정령이 1초마다 풀무질하고, 고른 광석이 없으면 다른 광석을 찾아 녹입니다', { auto: 1 });
 
 // ---- 제작 (오른쪽으로): 망치질은 끝까지 신의 몫입니다 ----
-add('craft', 'ham1', 1, 0, '', depthCost(0.6), ['hammer', 0], '무거운 망치', '망치질이 6번에서 5번으로 줄어듭니다', { hammer: 1 });
-add('craft', 'sense1', 2, 0, 'ham1', depthCost(1.8), ['eye', 0], '장인의 감각', '망치질 판정이 25% 너그러워집니다', { tol: 0.25 });
+add('craft', 'ham1', 1, 0, '', depthCost(0.6), ['hammer', 0], '무거운 망치', '쇠가 더 넓게 펴져 망치질이 10번에서 8번으로 줄어듭니다', { hammer: 1 });
+add('craft', 'sense1', 2, 0, 'ham1', depthCost(1.8), ['eye', 0], '장인의 감각', '망치질과 담금질 판정이 25% 너그러워집니다', { tol: 0.25 });
 add('craft', 'offer', 2, 1, 'sense1', depthCost(2.2), ['mold', 0], '타오르는 제단', '녹인 장비에서 나오는 신성석이 2배가 됩니다', { offer: 1 });
-add('craft', 'ham2', 3, 0, 'sense1', depthCost(3.2), ['hammer', 0], '거인의 망치', '망치질이 4번으로 줄어듭니다', { hammer: 1 });
+add('craft', 'ham2', 3, 0, 'sense1', depthCost(3.2), ['hammer', 0], '거인의 망치', '쇠가 더 넓게 펴져 망치질이 6번으로 줄어듭니다', { hammer: 1 });
 add('craft', 'save1', 4, 0, 'ham2', depthCost(4.4), ['ingot', 1], '알뜰한 벼리기', '제작에 드는 주괴가 20% 줄어듭니다', { save: 0.2 });
 add('craft', 'save2', 4, 1, 'save1', depthCost(5), ['skeleton', 0], '남김없이 쓰기', '제작에 드는 부산물이 20% 줄어듭니다', { savePart: 0.2 });
 add('craft', 'soul1', 5, 0, 'save1', depthCost(5.6), ['sword', 2], '장인의 혼', '25% 확률로 품질이 한 단계 오릅니다', { soul: 0.25 });
-add('craft', 'ham3', 6, 0, 'soul1', depthCost(6.8), ['hammer', 0], '번개 망치', '망치질이 3번으로 줄어듭니다', { hammer: 1 });
-add('craft', 'sense2', 6, 1, 'ham3', depthCost(7.2), ['eye', 0], '신의 감각', '망치질 판정이 50% 더 너그러워집니다', { tol: 0.5 });
+add('craft', 'ham3', 6, 0, 'soul1', depthCost(6.8), ['hammer', 0], '번개 망치', '쇠가 더 넓게 펴져 망치질이 5번으로 줄어듭니다', { hammer: 1 });
+add('craft', 'sense2', 6, 1, 'ham3', depthCost(7.2), ['eye', 0], '신의 감각', '망치질과 담금질 판정이 50% 더 너그러워집니다', { tol: 0.5 });
 add('craft', 'soul2', 7, 0, 'ham3', depthCost(8), ['sword', 5], '명장의 혼', '품질이 오를 확률이 60%가 됩니다', { soul: 0.35 });
-add('craft', 'ham4', 8, 0, 'soul2', depthCost(9), ['hammer', 0], '창세의 망치', '망치질 두 번이면 장비가 완성됩니다', { hammer: 1 });
+add('craft', 'ham4', 8, 0, 'soul2', depthCost(9), ['hammer', 0], '창세의 망치', '망치질 4번이면 모양이 완성됩니다', { hammer: 1 });
 
 // ---- 용사 (아래로) ----
 add('hero', 'pow1', 0, 1, '', depthCost(0.2), ['sword', 0], '검의 축복', '검이 주는 전투력이 20% 오릅니다', { b_sword: 0.2 });

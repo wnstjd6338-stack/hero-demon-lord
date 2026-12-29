@@ -27,7 +27,7 @@ function play(seed, verbose, acc = 0.75) {
     else if (!F.n) { S.load = S.mine; const a = D.autoLoad(S), n = a ? a.n : 0; if (n >= 2 && rc && S.ingot[rc.metal] < rc.ingot && a.m === rc.metal) { S.ore[a.m] -= n * 2; Object.assign(F, { metal: a.m, n, heat: 0 }); } }
     if (rc && S.ingot[rc.metal] >= rc.ingot && Object.entries(rc.parts).every(([k, n]) => (S.parts[D.monOf(Math.min(tier, 6), k).id] ?? 0) >= n)) {
       S.ingot[rc.metal] -= rc.ingot; for (const [k, n] of Object.entries(rc.parts)) S.parts[D.monOf(Math.min(tier, 6), k).id] -= n;
-      const r = rnd(); let q = r < 0.15 ? 0 : r < 0.5 ? 1 : r < 0.85 ? 2 : r < 0.98 ? 3 : 4; if (q < 4 && rnd() < st.soul) q++; S.gear[slot] = { tier, q }; craft = 2 + D.strikes(S); if (slot === 'charm' || tier === 6) log.push([T, `${tier + 1}단계 장비 완성, 전투력 ${D.fmt(D.power(S))}`]);
+      const r = rnd(); let q = r < 0.1 ? 0 : r < 0.35 ? 1 : r < 0.75 ? 2 : r < 0.95 ? 3 : 4; if (q < 4 && rnd() < st.soul) q++; S.gear[slot] = { tier, q }; craft = 4 + 0.55 * D.strikes(S) + (D.strikes(S) > 5 ? 1.2 : 0); if (slot === 'charm' || tier === 6) log.push([T, `${tier + 1}단계 장비 완성, 전투력 ${D.fmt(D.power(S))}`]);
     }
     { const l = D.NODES.filter((n) => D.reachable(S, n)).sort((a, b) => a.cost - b.cost)[0]; if (l && S.stone >= l.cost) { S.stone -= l.cost; S.tree[l.id] = 1; got.push([T, l]); } }
   }

@@ -5,7 +5,7 @@
 <title>용사의 마왕 토벌기</title>
 <meta name="claude:search" content="신이 되어 광석을 캐고 녹여 장비를 벼리고, 용사에게 하사해 마왕을 토벌하는 픽셀 도트 인크리멘탈 게임. 채광 타이밍, 재련소, 대장간, 자동 전투, 부산물 요청, 신전 부활.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="style.css?v=3210074301">
+<link rel="stylesheet" href="style.css?v=3969681544">
 </head>
 <body>
 <div id="app">
@@ -21,6 +21,7 @@
     <div id="act">
       <div id="a-gauge" hidden><div class="cap"><span id="g-name"></span><span id="g-side"></span></div><div class="thin"><i id="rockhp"></i></div><button id="gauge" aria-label="타이밍 막대. 세로줄이 붉은 곳에 올 때 누르세요"><span id="bar"><span id="track"><i id="red"></i><i id="core"></i><i id="line"></i></span></span></button><canvas id="barfx" aria-hidden="true"></canvas></div>
       <div id="a-smelt" hidden><div class="cap"><span id="s-name"></span><span id="s-side"></span></div><div class="heat"><i id="heat"></i></div><div class="two"><button id="b-pump" class="btn" data-act="pump">풀무질</button><button id="b-pour" class="btn gold" data-act="pour">쇳물 붓기</button></div></div>
+      <div id="a-forge" hidden><div class="cap"><span id="f-name"></span><span id="f-side"></span></div><div class="heat fh"><i id="f-heat"></i></div><div id="f-box"><canvas id="forge" aria-label="모루. 점선 모양을 따라 빛나는 곳을 두드리세요"></canvas></div><button id="f-btn" class="btn"></button></div>
       <div id="a-gift" hidden></div>
     </div>
     <div id="scroll"><div id="panel"></div></div>
@@ -41,7 +42,7 @@
     const say = (t) => { const d = document.getElementById('trouble'); if (!document.querySelector('#loading[hidden]') && d.hidden) { d.textContent = t; d.hidden = false; } };
     addEventListener('error', (e) => say('게임을 불러오지 못했습니다. ' + (e.message || '파일이 빠졌거나 막혔습니다.')), true);
     const s = document.createElement('script');
-    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) s.src = 'play.js?v=3210074301'; else { s.type = 'module'; s.src = 'src/main.js'; }
+    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) s.src = 'play.js?v=3969681544'; else { s.type = 'module'; s.src = 'src/main.js'; }
     document.body.append(s);
   }
 </script>
