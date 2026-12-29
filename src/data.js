@@ -35,7 +35,7 @@ export const MONSTERS = [
   { id: 'yeti', name: '설인', region: 5, side: 'b', need: 2300, part: '설인 털가죽' },
   { id: 'knight', name: '흑기사', region: 6, side: 'a', need: 3900, part: '어둠의 갑주 조각' },
   { id: 'wyvern', name: '와이번', region: 6, side: 'b', need: 8000, part: '와이번 역린' },
-  { id: 'demon', name: '마왕', region: 7, side: 'boss', need: 27000, part: '마왕의 왕관' },
+  { id: 'demon', name: '마왕', region: 7, side: 'boss', need: 27000, part: '마왕의 뿔' },
 ];
 export const MON = Object.fromEntries(MONSTERS.map((m) => [m.id, m]));
 export const monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);

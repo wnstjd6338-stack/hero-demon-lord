@@ -41,13 +41,13 @@ rabbit: ['.##.....##.', '#43#...#32#', '#443###332#', '.#4433332#.', '..#43332#.
   yeti: ['.##.#.#.##.', '#4343434#3#', '#44334332#.', '.#4333322#.', '#43333232#.', '.#3323222#.', '#433222212#', '.#2#2#2#2#.', '..#.#.#.#..'],
   knight: ['#########..', '#4433222#..', '#4332222#..', '#4332#22#..', '#333#.#2#..', '.#332#.#...', '.#3322#....', '..#321#....', '...#2#.....', '....#......'],
   wyvern: ['....###....', '..##433##..', '.#4433322#.', '#443332221#', '#433332221#', '#433322211#', '.#3322211#.', '..#32211#..', '...#211#...', '....###....'],
-  demon: ['...........', '#4#.#4#.#4#', '#3#.#4#.#3#', '#33#443#32#', '#334443322#', '#333443322#', '#433333322#', '#22#11#122#', '###########'],
+  demon: ['........##.', '.......#4#.', '......#43#.', '.....#443#.', '....#443#..', '..##4332#..', '.#443322#..', '#4433221#..', '#3322211#..', '#222111#...', '.######....'],
 };
 const R5 = (r) => (r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]));
 const NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, spirit: HOLY, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
 const cache = new Map(), hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 export function rampOf(kind, tier) {
-  if (NEW[kind]) return NEW[kind]; if (kind === 'stone') return HOLY; if (kind === 'faith' || kind === 'demon') return GOLD; if (kind === 'goblin') return GOLD; if (kind === 'golem') return FIRE;
+  if (NEW[kind]) return NEW[kind]; if (kind === 'stone') return HOLY; if (kind === 'faith') return GOLD; if (kind === 'demon') return MON_RAMPS.demon[0]; if (kind === 'goblin') return GOLD; if (kind === 'golem') return FIRE;
   if (kind === 'hound' || kind === 'rabbit') return MON_RAMPS.skeleton[0]; if (kind === 'spider') return STONE;
   if (MON_RAMPS[kind]) return MON_RAMPS[kind][0];
   return tier === -1 ? (kind === 'sword' ? WOOD : IRON) : METAL[tier ?? 0];

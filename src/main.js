@@ -4,6 +4,7 @@ import { createLoop, bakeScene, layerStack, buildPalette, makeStyle, setFrame, f
 import * as D from './data.js';
 import * as W from './world.js';
 import * as A from './actors.js';
+import { DUMMY, DEMON, DEMON_FLAME, CAMP_ART, FLAG, FIRE_ART, stamp as dots } from './art.js';
 import { createBattle, CAMP } from './battle.js';
 import { createUi } from './ui.js';
 import { rampOf } from './icons.js';
@@ -194,7 +195,8 @@ function bakeNow() {
   const region = place, same = V.mine === S.mine; V.biome = region - 1; V.mine = S.mine;
   const b = W.BIOMES[V.biome], mons = D.MONSTERS.filter((m) => m.region === region).flatMap((m) => A.MON_RAMPS[m.id]);
   const loose = [W.INK, 0xffffff, 0xfff6c0, 0xffb040, 0xfffbe0, 0xfff3b0, 0xe9f5c0, 0xf4ead8, 0xd8c8c0, 0xffd070, 0xf5a03c, 0xf4f4ee, 0xf07a78, 0xe04444, 0x9c1e30, 0x1c0a20, 0xf08a34, 0xffc85a, 0xf08a84, 0xc04468];
-  const colors = buildPalette({ colors: loose, ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
+  const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};   // 받은 그림의 색은 그대로 나오게
+  const colors = buildPalette({ colors: [...loose, ...Object.values(own)], ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
   const baked = bakeScene({ layers: stack.layers, stages: W.stages(V.biome, S.mine), size: [W.WW, VH], view: [app.width, VH], seed: 3 });
   app.setScene(baked.layers, colors);
   if (!same) { G.newRock(); V.breaking = 0; }              // 용사만 오갈 때는 캐던 광석을 그대로 둡니다
@@ -284,7 +286,7 @@ function render(r) {
   // 야영지
   if (B.camp) drawCamp(r, bx, t);
   // 전장
-  for (const f of B.foes) { if (f.act === 'die' && f.gone >= 1) continue; const M = V.monFig, s = rig(f), lift = M.lift(f, t), y = GY - f.y - lift; const it = foeInk(f.id).shape(beat(f.id), M.fig, () => M.build(f, t, s.x)); batch.style(ST.shadow); batch.ellipse(bx + f.x, GY + 1, M.r * (1 - Math.min(0.5, (f.y + lift) / 90)), 1.6, 0, W.INK); batch.style(ST.foe); it.draw(batch, bx + Math.round(f.x), Math.round(y)); if (f.flash > 0.45) { fx.style(FL.alpha); it.draw(over(r, 0xffffff, 0.55), bx + Math.round(f.x), Math.round(y)); } }
+  for (const f of B.foes) { if (f.act === 'die' && f.gone >= 1) continue; const M = V.monFig, s = rig(f), lift = M.lift(f, t), y = GY - f.y - lift; if (M.aura) { fx.style(FL.back); fx.glow(bx + f.x, y - 32, 56 + Math.sin(t * 3) * 4, 0x9a3cc8, 0.5); fx.glow(bx + f.x - f.face * -26, y - 42, 20, 0xb060e0, 0.4); } const it = foeInk(f.id).shape(beat(f.id), M.fig, () => M.build(f, t, s.x)); batch.style(ST.shadow); batch.ellipse(bx + f.x, GY + 1, M.r * (1 - Math.min(0.5, (f.y + lift) / 90)), 1.6, 0, W.INK); batch.style(ST.foe); it.draw(batch, bx + Math.round(f.x), Math.round(y)); if (f.flash > 0.45) { fx.style(FL.alpha); it.draw(over(r, 0xffffff, M.aura ? 0.25 : 0.55), bx + Math.round(f.x), Math.round(y)); } }
   {
     const hy = H.y, y = GY - Math.round(hy), x = bx + Math.round(H.x); batch.style(ST.shadow); batch.ellipse(x, GY + 1, 11 * (1 - Math.min(0.5, hy / 80)), 1.6, 0, W.INK);
     const him = ink.hero.shape(beat(), V.heroFig.fig, () => V.heroFig.build(H, t, V.hero.x, V.trail));
@@ -307,13 +309,14 @@ function render(r) {
   if (V.gift) { const u = V.gift.t / 0.95, e = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, x = bx + V.gift.x0 + (H.x - V.gift.x0) * e, y = FY - 43 + (GY - 20 - FY + 43) * e, m = W.METAL[V.gift.tier]; fx.style(FL.add); fx.glow(x, y, 24, m[3], 0.6); product(batch, V.gift.slot, x, y, 1, m); if (Math.random() < 0.6) sparks(x, y, 1, m); }
   if (V.warn > 0) { fx.style(FL.alpha); const a = quant(Math.abs(Math.sin(V.warn * 6)) * 0.3, 5); fx.rect(bx - 8, -8, VW + 16, GY + 8, 0x7a1730, a); }
 }
-/** 용사의 야영지: 천막, 모닥불, 수련용 허수아비 */
+/** 용사의 야영지와 허수아비: 받은 그림. 깃발, 모닥불, 등불, 맞은 허수아비만 움직입니다 */
 function drawCamp({ batch: b, fx }, bx, t) {
-  const P = (c, ...a) => b.poly(a.map((v, i) => (i % 2 ? GY - v : v)), c), y = GY; b.style(ST.prop);
-  { const x = bx + 34; P(W.INK, x - 27, 0, x - 3, 39, x + 3, 39, x + 26, 0); P(0x4a6fb0, x - 25, 1, x - 2, 37, x + 1, 37, x - 5, 1); P(0x6d93d0, x - 5, 1, x + 1, 37, x + 3, 36, x + 24, 1); P(W.INK, x - 1, 1, x + 5, 25, x + 13, 1); P(0x2b2140, x + 1, 1, x + 5, 21, x + 11, 1); b.rect(x - 1, y - 45, 2, 8, W.WOOD[2]); b.poly([x + 1, y - 45, x + 9, y - 42 + Math.sin(t * 5), x + 1, y - 39], W.GOLD[2]); }
-  { const x = bx + CAMP.fire; b.poly([x - 9, y, x + 6, y - 5, x + 9, y - 3, x - 6, y + 1], W.INK); b.poly([x + 9, y, x - 6, y - 5, x - 9, y - 3, x + 6, y + 1], W.INK); b.poly([x - 7, y, x + 6, y - 4, x + 8, y - 3, x - 5, y + 1], W.WOOD[1]); b.poly([x + 7, y, x - 6, y - 4, x - 8, y - 3, x + 5, y + 1], W.WOOD[3]); b.style(ST.fire); for (let i = 0; i < 4; i++) { const h = 9 + Math.sin(t * 9 + i * 2) * 3 + (i % 2) * 3, u = x - 5 + i * 3.3; b.tri(u - 3, y - 3, u + 3, y - 3, u + Math.sin(t * 7 + i) * 2, y - 3 - h, W.FIRE[1]); b.tri(u - 1.6, y - 3, u + 1.6, y - 3, u, y - 3 - h * 0.6, W.FIRE[3]); } fx.style(FL.back); fx.circle(x, y - 6, 20 + Math.round(Math.sin(t * 8)), 0xff9a3a, 0.08); b.style(ST.prop); }
-  { const x = bx + CAMP.seat; b.rect(x - 9, y - 6, 20, 7, W.INK); b.rect(x - 8, y - 5, 18, 5, W.WOOD[1]); b.rect(x - 8, y - 5, 18, 2, W.WOOD[3]); }
-  { const x = bx + CAMP.dummy, k = V.dummy.x * 26, p = (v) => x + k * v / 34; b.poly([x - 2, y, p(30) - 2, y - 30, p(30) + 2, y - 30, x + 2, y], W.INK); b.poly([x - 1, y, p(30) - 1, y - 30, p(30) + 1, y - 30, x + 1, y], W.WOOD[2]); b.poly([p(24) - 15, y - 24, p(24) + 15, y - 24, p(20) + 15, y - 20, p(20) - 15, y - 20], W.INK); b.poly([p(23) - 14, y - 23, p(23) + 14, y - 23, p(21) + 14, y - 21, p(21) - 14, y - 21], W.WOOD[3]); b.ellipse(p(19), y - 18, 9, 11, 0, W.INK); b.ellipse(p(19), y - 18, 7.6, 9.6, 0, W.GOLD[1]); b.ellipse(p(20) - 2, y - 20, 4, 6, 0, W.GOLD[2]); b.rect(p(17) - 8, y - 17, 16, 2, W.WOOD[1]); b.ellipse(p(34), y - 34, 7, 7, 0, W.INK); b.ellipse(p(34), y - 34, 5.6, 5.6, 0, W.GOLD[2]); b.rect(p(34) - 4, y - 36, 2, 2, W.INK); b.rect(p(34) + 1, y - 36, 2, 2, W.INK); }
+  const y = GY, L = bx + CAMP.left, T = y - 45, fl = Math.sin(t * 9) * Math.sin(t * 5.3); b.style(ST.prop);
+  dots(b, CAMP_ART, L, T); dots(b, FLAG, L + 37, T + 2, { dy: (i) => Math.round(Math.sin(t * 5 - i * 0.7) * i * 0.13) });
+  b.style(ST.tool); dots(b, FIRE_ART, L + 27, T + 31, { dx: (j) => Math.round(Math.sin(t * 9 - j * 0.8) * Math.max(0, 7 - j) * 0.24), dy: (i) => (i > 1 && i < 7 ? Math.round(Math.sin(t * 11 + i * 1.9) * 0.8) : 0) });
+  for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i / 3) % 1; b.rect(Math.round(L + 31 + Math.sin(i * 5 + t * 2) * 5), Math.round(T + 34 - u * 22), 1, 1, u < 0.5 ? 0xfcca4e : 0xfb5a3d); }
+  fx.style(FL.back); fx.circle(L + 31, T + 38, 19 + Math.round(fl * 1.5), 0xff9a3a, 0.09); fx.circle(L + 20, T + 21, 8, 0xffd46a, 0.12);
+  b.style(ST.prop); const k = V.dummy.x * 24; dots(b, DUMMY, bx + CAMP.dummy - 16, y - 36, { dx: (j) => Math.round(k * Math.max(0, 31 - j) / 31) });
   if (B.state === 'home' && B.hero.act === 'sit') { const u = (t * 0.45) % 1; b.style(ST.bit); const x = Math.round(bx + CAMP.seat + 9 + u * 7), z = Math.round(y - 42 - u * 14), n = u > 0.5 ? 5 : 4; b.rect(x, z, n, 1, 0xffffff); b.rect(x + 1, z + 2, 2, 1, 0xffffff); b.rect(x + 2, z + 1, 2, 1, 0xffffff); b.rect(x, z + 3, n, 1, 0xffffff); }
 }
 /** 좁힌 화면에서도 전장의 좌표를 그대로 쓰게 하는 붓 */

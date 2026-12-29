@@ -4,7 +4,7 @@
 import { MON, power, monHp, xpNeed, xpOf, trainXp, stats } from './data.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const HOME = 58, CAMP = { fire: 66, seat: 88, dummy: 176 };
+export const HOME = 58, CAMP = { left: 8, fire: 39, seat: 72, dummy: 176 };
 const SAFE = { dash: 1, blink: 1, rise: 1, slam: 1 };
 const DMG = 0.62;                                  // 기본 타격 하나의 세기 (전투력 배율)
 

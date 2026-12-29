@@ -5483,19 +5483,19 @@ void main() {
     const lr = new Float32Array(N), lg = new Float32Array(N), lb = new Float32Array(N), hit = new Uint8Array(N), touched = new Int32Array(N);
     let nt = 0;
     let layers = [], bgKey = "", ox = 0;
-    let pal = [], palLab = new Float32Array(0), exact = /* @__PURE__ */ new Map();
+    let pal2 = [], palLab = new Float32Array(0), exact = /* @__PURE__ */ new Map();
     const lut = new Uint32Array(SIDE ** 3);
     const nearest2 = (r, g, b) => {
       const [L, A2, B2] = lab(r, g, b);
       let best = 0, d = 1e9;
-      for (let i = 0; i < pal.length; i++) {
+      for (let i = 0; i < pal2.length; i++) {
         const x = L - palLab[i * 3], y = A2 - palLab[i * 3 + 1], z = B2 - palLab[i * 3 + 2], e = x * x + y * y + z * z;
         if (e < d) {
           d = e;
           best = i;
         }
       }
-      return pal[best];
+      return pal2[best];
     };
     const snap = (c) => {
       let v = exact.get(c);
@@ -5799,9 +5799,9 @@ void main() {
       ui,
       /** 배경과 그 팔레트: 층마다 색을 미리 팔레트에 맞춰 둡니다 (뒤에서 앞으로) */
       setScene(baked, colors) {
-        pal = [...new Set(colors)].map(abgr);
-        palLab = new Float32Array(pal.length * 3);
-        pal.forEach((c, i) => palLab.set(lab(LIN[c & 255], LIN[c >> 8 & 255], LIN[c >> 16 & 255]), i * 3));
+        pal2 = [...new Set(colors)].map(abgr);
+        palLab = new Float32Array(pal2.length * 3);
+        pal2.forEach((c, i) => palLab.set(lab(LIN[c & 255], LIN[c >> 8 & 255], LIN[c >> 16 & 255]), i * 3));
         exact = /* @__PURE__ */ new Map();
         lut.fill(0);
         bgKey = "";
@@ -13538,7 +13538,7 @@ void main() {
     { id: "yeti", name: "설인", region: 5, side: "b", need: 2300, part: "설인 털가죽" },
     { id: "knight", name: "흑기사", region: 6, side: "a", need: 3900, part: "어둠의 갑주 조각" },
     { id: "wyvern", name: "와이번", region: 6, side: "b", need: 8e3, part: "와이번 역린" },
-    { id: "demon", name: "마왕", region: 7, side: "boss", need: 27e3, part: "마왕의 왕관" }
+    { id: "demon", name: "마왕", region: 7, side: "boss", need: 27e3, part: "마왕의 뿔" }
   ];
   var MON = Object.fromEntries(MONSTERS.map((m) => [m.id, m]));
   var monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);
@@ -14133,6 +14133,241 @@ void main() {
     return [sky, far, under, rooms];
   }
 
+  // src/art.js
+  var pal = (o) => ({ k: INK, ...o });
+  var DUMMY = { pal: pal({ a: 13406323, b: 4532783, c: 11614782, d: 7904355, e: 15515282, f: 7817796, g: 11038298, h: 9657423, i: 14987654, j: 12276298, l: 12486500, m: 5386805, n: 9466206, o: 14263159 }), rows: [
+    ".............kkkkkkk............",
+    ".............kaaaagk............",
+    "............kfgggghmk...........",
+    "............kfgggghmk...........",
+    "..........kkkkmmmmbkkkk.........",
+    "..........koieeeeeeealk.........",
+    "..........kkieeeeeeeakk.........",
+    "...........keeneeekelk..........",
+    "...........keeneeekelk..........",
+    "...........keeneeekelk..........",
+    "...........keeeeeeeilk..........",
+    "..kkkk..kkkkkoioioilkkkkk..kkkk.",
+    ".kiiikkkkeekkkmgggkkkkeekkkkiiik",
+    ".kiiimiibeegeeeeeeeeoheebiibiiik",
+    ".kgggmhhboooeeccccceeloobhhmgggk",
+    ".kgggkkkklloecceeeccelllkkkkgggk",
+    "..kkkk..kkkocceeceecjlkkk..kkkk.",
+    "..........kojcecccecjlk.........",
+    "..........koiceeceecilk.........",
+    "..........koecceeeccelk.........",
+    "..........kkoecccccelkk.........",
+    "...........koeeeeeeolk..........",
+    "...........klllllllllk..........",
+    "............klllllllk...........",
+    "............kkkkkkkkk...........",
+    "..............khhk..............",
+    "..............khhk..............",
+    "..............kahk..............",
+    "..............kahk..............",
+    "..............kahk..............",
+    "..............klhkk.............",
+    ".......dd...kkkmmkkk...dd.......",
+    ".......dd.kkklllllgkkkkdd.......",
+    "......ddddkggbhhhhhbggkd.d......",
+    "......dddkfggbhhhhhbggkkdd......",
+    ".......ddkhhhkkkkkkkhhhkd.......",
+    ".........kkkkk.....kkkkk........"
+  ] };
+  var CAMP_ART = { pal: pal({ a: 14262647, b: 3219758, c: 16645372, d: 6123429, e: 9328718, g: 16472637, h: 13089724, i: 8691552, j: 16566862, l: 4152148, m: 11783786, n: 10062994, o: 7890294, p: 11234906, q: 5189172, r: 16575698, s: 7506626, t: 6591078, u: 4937348, v: 14988940, y: 7230300, z: 3027781, A: 5205330, C: 7094850, D: 13607828, E: 4602175, F: 13678718, G: 12419430, H: 16044475, I: 9546850 }), rows: [
+    ".............................................................................",
+    ".................................kkk........................kkkkk............",
+    ".................................kakk......................kkmmmmkk..........",
+    ".................................keks...................kkkmmmmmmmmkk........",
+    ".................................keks..................kmmmmmmmmmmmItk.......",
+    ".................................keks..................kmmmmmmmmmmmmtkkkk....",
+    ".................................keks.................kkmmmmmmmmmmmtttkkk....",
+    ".................................kekk................kkktmmmmmmmmmittttAk....",
+    ".................................kek................kAmmmtmmmmtmmmtttttAkk...",
+    "................................kkbk...............kmmmmmtttttttttttttllllk..",
+    "...............................kErDDEk.............kmmmmmtlttttttttttlllllk..",
+    "...............................krrDHDk............kkmmmmmtAtttttlltlllllllk..",
+    "..............kkkk............krrrDHHHkk........kktttmmmtttttmmtllllltttlllk.",
+    ".............kaaakkkkkk......kkrrDrDHHHokk.....kkttttttttttmmmmmttltttttlllk.",
+    ".............kGGGCaaaakk....kDrrrDrDHHHHHk.....kkttltttttttmmmmmtttttttlllllk",
+    ".............keeeCppbebk...khrrrrDrhDvHHHEkk...kkAAlttttttttmmmttttttttlllllk",
+    "..............keekkkykkk..kkrrrrHDrrDDHHHHkk...kklllltttltttmmmttttltttlllllk",
+    "..............kpek.kok...kbrrrrrDrrrrDHHHHHkk...kkllllllllttttttttlllllllllkk",
+    ".............kkpk.kbEEk.krrrrrrHDrrrrrDHHHHHHkk..kzzlllllllllllttllllllllllk.",
+    ".............kppkkCCCCCkHrrrrrHkkyrrrrrDHHHHHHk..kkkblklllllkllllllllllllkkk.",
+    ".............kppk.kjjjkHrrrrrHHkrkrrrrrHDHHHHHHkk...kkkklllkklllllkllllllkk..",
+    ".............kpek.kjcjkrrHHrrHkkrkkrrrrrHDHHHHHHnkk....kkkkkkkkkllkklllkk....",
+    ".............kpek.kjcjbrrHrrrHkkrkkbrrrrrDDHHHHHHHkkk...kkk.kCCkkkkkkzzk.....",
+    ".............kpek.keeekrrrrrHkkHnkDkHrrrrrDHHHHHHHCCk......kCCCCCkk.kkk......",
+    ".............kpek..kkkrrrrrHkoDHkkDDkkrrrrrDHHHHHHHHkkkk...kCeCCqk...........",
+    ".............kpek..bHrrrrrbkkvHHkkkDDkkrrrrrDHHHHHHHHHHkk..kepCkkk...........",
+    "..........kkkkpek.kkrrrrrrkDDHHkkkkHDDDkkrrrrDHkHHHDDDkCCk.kppCkk............",
+    "..........kGGGpekkkrrrrrrkDDHHHkkkkkHHDDEkrrrDDkHHDDDkGkekkCpeCkk..kkk.......",
+    ".......kkkkqqqkkkkrrrrrokDDHHHkkkkkkHHHDDDkrrrDkkDDDkkkkkkkkpeCkk..kaak......",
+    ".....kkEGGGGGGGGGkkkkpkkkDHHHbkkkkkkEHHHDDkkkkkGkDDkkepppppekqqkkkkkppk......",
+    ".....kaaaaaaaaaaCk..kGkekHHHHkkkkkkkkHHHHDkekDkvkDDkpGeeeeeakaaaaaaCppk.kkk..",
+    ".....kGGGGGGGGGCqk..bkkGkHHHDkkkkkkkkHHHHHkGkDbGvkDkCpaaaaaeqCpppppCppkkkakk.",
+    ".....kCCqqCCCCCqCk.kakkGkHHHkkkkkkkkkkHHHHkGkDDkvkEkyCyyyyyEEkkkkkkkppbGkpbk.",
+    ".....kGGqGGGCGGqCkkbGkkGkHHykkkkkkkkkknHHHkGkDDkevkkppaaaaaeCkkiiiikppkpCpbk.",
+    "...l.kGGqGGGCGGqqkCakikGkHHkkkkkkkkkkkkHHHkGkDDDkvakCpaaaaaeEliiiiikeekkCekk.",
+    "..EmkkGGqCCCCGGqCkekkikEkkkkkkkkkkkkkiikkkkekkkkkkvkCCyyyyyEqtkkkiikeekikebk.",
+    ".AImikpqkkGGCGGqCkbkiiiiiiiikkkkkkkkkiiiiikkkiiiikEakkaaaakkkkksskikeektkekk.",
+    ".AmmmkkkmkkpCGGqkkkbFFvFvFmkqkkkkkkkkkkkFvIiiiiiiikvCkyyCbssssudddkmiiIItkkiA",
+    "..mmmmimmIkkkkkkiiimvvvvkkkkqkkkkkkkgbnkkvvvvvvvmmIkkkppksssdsszudkmmmmmmmmt.",
+    "..tmmmmkttkmmmmmmFFFvvvvkhhhbkkkqkkkbbhhkkvvvvvvvFFmmkkkksdddddzudkmmmiImmmt.",
+    "..ImmmmmmmiiimmImvvvvvvDynhnEbbbqkbbbnhhokvvvvvvFmmkkAmmkssszddzdukmimmmmii..",
+    "...ImmImmkhhhkmmmvvvvvvDyooobhhhbbhhhboookvvvvvEkmkmmkmmmkbbkbbkkkmmImmIi....",
+    "....IImmknhhhnbmmmFFmmvvbookonhhokohookkkvvvmmmkmkmmkkEmmmmmmmmmmmmmmiii.....",
+    ".....ImmknnnookImimmmvvvbkkkoooookooEkkvvvvvvmmmAItmAIkmmmmmmmmmmmmi.........",
+    "......IImmnnoimmmmmmmmvvvvvkkooobkkkavvvvvvvFmmmmmmmmmmmmmmmmmmiiii..........",
+    "........IIiImmmmmmmmmImvvvvvvkkkkvvvvvvvvvIIImmmmmmmmmmmmmmmiiii.............",
+    "............IIIIImmmIIIvvmmmFvvvvvvvFmmmvvFmmmmmmmmimmmmiiii.................",
+    "................IiII...IIIImmFvvvvvFmmIIvvmmmmmmmmIIiiii.....................",
+    "...........................IIIImmmmIII..iiiiiiiiiii.........................."
+  ] };
+  var FLAG = { pal: pal({ s: 7506626, z: 3027781 }), rows: [
+    "k.........",
+    "skkkk.....",
+    "sssskkkkk.",
+    "ssssssssk.",
+    "sssssszkk.",
+    "ksssskk...",
+    ".kkkk....."
+  ] };
+  var FIRE_ART = { pal: pal({ f: 16641946, g: 16472637, j: 16566862, w: 13518907, x: 16556627, B: 16546368 }), rows: [
+    ".....g...",
+    "....wg...",
+    "....ggg..",
+    "....gjg..",
+    "...ggjggg",
+    "..ggxfxBg",
+    "..ggfffjg",
+    "..gjfffjg",
+    "..gjj.jjw",
+    "......w.."
+  ] };
+  var DEMON = { pal: pal({ a: 3877191, b: 16641256, c: 9931154, d: 10892370, f: 6241648, g: 14069141, i: 8004935, j: 15123660, l: 11361902, m: 12621703, n: 7097696, o: 9334379, p: 5324381, r: 12364462, s: 8012683, t: 3351613, v: 4529200, x: 9337216, y: 4863314, z: 15783641, A: 9382988, C: 7217732, D: 10506594, E: 7690355 }), rows: [
+    "..................kkk............................kkk...................",
+    "..................kak............................ksk...................",
+    ".................kkak.........kkkk.kkk...........kfkk..................",
+    ".................ksak.........kkkkkkkkk.........kkffk..................",
+    "...............kkssak.....kkkkpppppppkkk.......kkssskkk................",
+    ".............kkksffkk.....kkpppptttppppkkk.....kksssskk................",
+    "...........kkfffsffk....kkkppppttttttpppkkkk..kkkfssskk................",
+    "..........kkkfffffkk.kkkkpppppttypppatppkkkk..kkfffffkkkk..............",
+    "..........kfsssfffk..kypppppppttpppppppppppkk.kkfffsssssk..............",
+    ".........kkfsssffkk..kpppppppyppppppppppapppkkkkkffssssskk.............",
+    ".........kfssffffkkkkkpppttpptppptpppppptpppktffkkfffffssk.............",
+    ".........kffffffsfpkkpppptppptpppptpppppptppkaffkkkffffssk.............",
+    ".........kyfffffffkkppptttpppttpppttpppptttkkaffffkkkffffk.............",
+    ".........kyyypffkkkpppattppptttpppptypppaaakkaaffffykpffpk.............",
+    ".........kkyyattkkppppttpppptttppppttypppppkkaaffppykkyyyk.............",
+    ".........kkayatkkppptppkpppppttpppppttppppppkttafaaaakpyyk.............",
+    "..........kkyatkkppptppkppppptttpppppkapppppktaaaaaaakkkk..............",
+    "...........kkkkkpptttpakEEEppttttpppppkkkppppkktataaak.................",
+    ".............kappyttaptkEEEEEttttattpppykkpppykkkatkkk.................",
+    ".............kkkkkkkpptkfppEEttkkkykapppkkkkktppkkkkk..................",
+    ".............kkkkkpppptkkppppttkkyypkkkkppppytypkkk....................",
+    "................kkpptppkkppppptkjkkppptttyppytttttkk...................",
+    "..............kkkkpptppkkkpppptkjkkyypaaatpppkttttkk...................",
+    "..............kkypptkppkjkpppptkzrkktpppppkppakkttkkk..................",
+    "................kkpkkppkbkkppptkbbbkkpppppkkppykkkk....................",
+    ".................kpkkppakkkkpppkbkkkkkkkpppkkpak.......................",
+    ".................kykkpkkzEkkkpykbbkkkzzkpppkkkptk......................",
+    ".................kk.kpkkbkkzkkkkbbkkkbbkpypzkkkkkk.....................",
+    ".................kk.kkkkbkkbbxkkbbkkkbbktkbbkk.........................",
+    ".....................kkkbkkzbbbbbbkkkbbkkbbbkkkkkkkkk..................",
+    "...................kkCikbbbbbbbbbbbbbbbkbbbkkkvdddddkkk................",
+    ".................kkkddikkEbbbbbbbbbbbkkkkkkkkkddddkkkkk................",
+    ".................kkdddiCCkkkkkkkkkkkkktfffdddddddkkkk..................",
+    "...................kCddCiCCkkkkkjjkkkkfffffdddddkkk......kk............",
+    "...................kkdddiikkkkyyyyaakkffffddddkkk........kkk...........",
+    "....................kkkddikkyyygyypatpfykkkkkkk..........kfk...........",
+    "..................kkkkkkddCkypygypykppkkkgkaakkk........kkfkk..........",
+    "....kkkkk...kk....kkkkgkkkikkygAgokkpkkkgdgktaakk.......kffkkk.........",
+    ".....kkkkkkktk...kkkkgdgkmkkggddigggmkkgddlgkyppkk....kkkffffkkk.......",
+    "......kkkbkkbkkk.kaakgDokgkkkgldDmkkgkkkgdgkappptkkkkkkffffffffk.......",
+    "......kkjbkbbkkkkmmyakgkgtkpttgigvkkgttkkgkaakkkkfkkkkffffffafffk......",
+    "......kkjbkbbbkgkmmmaakygkkpptkgkkkkggaakkffffffffkkkkffffaaafffk......",
+    "......kkjjbbbbkgkkkggpagkkyppaagatkkkgaaaattffffftkkaaafffaaaffffk.....",
+    "......kkkjbbbbkgakkkkgggkkypppaayyakkggtapyyykkkkkkkaaaaaaaaayfffk.....",
+    ".......kkkkkkkkgakatkkkkkkkkkamkkkykkygyaggggnntktttkkaaaaaaaaafffkk...",
+    "........kkkkkkkgtkaakkkkkkkkktgkkkypkkgggkkkkggaapppkkaaaaaaaaafffkk...",
+    ".....kk...kkkgggkkaakkCCkknnnpgpEEEnkkkkkkttkkkgaaaakkaaaaaaaaaafffkk..",
+    "....kkk...kkkgkkkkkkkCCCkkymkkokyyyyykkkkkyyykkkggpyykkaaaaaiiiaaafkk..",
+    "....kak....kkkkkCCCkkCCkkgygkkkknEEkkkkkkknnnkkkkkmyytkaaaaaiiiiaafkk..",
+    "...kkakk..kkkkkCCCCCCCCkkgggkkgppnEntkkkkgggggkkkkgpytkiiaaaiiiiiaaak..",
+    "...kaaakkkkakkCCCCCCCCkkggkkkkggppappykkkkkkkkkkkkggyyykiiCaiiiiiaaak..",
+    "..kkaaaaaaaakkCCCCCCkkkppakkkkkgpppappakkannnnpkkkkgppykiiiiiiiiiiCakk.",
+    "..kaaaaaaaaadACCCCCkkkkppgkkkkkggppatapykyEEnppkkkkgggpkkviiikkkkiiaak.",
+    ".kaaaaaaaaCddACCCCCkkkkpggkkkkkkgpppatypkbbbkaEkCCkkggyykvikkk...kkiyk.",
+    ".kaaaaiiaCdddACCCCkkkkppggkkkkkkgpppptyykkbbbEEkCCCkggyykvik......kkikk",
+    "kkaaaaiiaiddddCCiCkkkkppgykaaakkogppppppkkbbbckkCCCkgggykkkk.......kCyk",
+    "kaiaiiiiiiddddddiCiikppggykaaakkogggppataykkkkvCCCCkgggpykk........kkCk",
+    "kaiCkkkviidkkkkdiiiCkpEgkkaattkkkgggpppatyakkkAiCCCCkkggpkk.........kik",
+    "kaikkkkkiikk..kdCiCkkpggkkkkkkktkkkggppggynkkkAAACCCkkggpkkk........kCk",
+    "kaCkk..kkik...kkiCkkkggkkgggkkaaaakggggkkggmnkkAACCCCkkgpppk........kkk",
+    "kkkk....kk.....kkCkskkkkppygggkaaakkkkaykkkkkkkAACCkkkkggppkk.......kk.",
+    ".kkk.............kkfkkkkpyygggkaaakkkannnkkkkkkkkCCk..kkgfffk..........",
+    ".kkk.............kksskkknnnpkkkaaakkkpnpppkk....kkkk..kkgfffk..........",
+    ".kkk.............kkskkkkkyyakkkkaakkkkkppykk.....kk....kgxffk..........",
+    ".kkk.............kskk..kkyyakk.kkkk.kkkppykkk..........kkofk...........",
+    ".................kfkk.kknnnpkk.kkkk.kkynnnnkk..........kkEkk...........",
+    "................kkk..kkppppykk......kkppppptk..........kkfkk...........",
+    "................kk...kfffppykk.......kppffffkk..........kk.............",
+    ".....................kkkkkkkkk.......kkkkkkkkk........................."
+  ] };
+  var DEMON_FLAME = { pal: pal({ e: 13600733, h: 9454240, q: 15050732, s: 8012683, u: 16568827, w: 11307698, B: 10117796 }), rows: [
+    "........kk.....",
+    "........kk.....",
+    ".......kkk.....",
+    "......kkk......",
+    "......kkk......",
+    "......kkhkkk...",
+    ".....kkkhhkk...",
+    "...kkkkhhhkk...",
+    "..kkkkhhhkkkk..",
+    ".kkkhhhhhkhkkk.",
+    "kkkkhhhhhshkkk.",
+    "kkhhhheehhhhhkk",
+    "kkhhqqeeeehhhkk",
+    "kkhhqqeeeehhkk.",
+    ".kkhqquueekkkk.",
+    ".kkkkquueekkk..",
+    "..kkkBwwskkkk.."
+  ] };
+  function stamp(b, art2, x, y, o = {}) {
+    const { rows, pal: P } = art2, w = rows[0].length, k = o.k ?? 1;
+    if (k !== 1) {
+      const W3 = Math.round(w * k), H2 = Math.round(rows.length * k);
+      for (let j = 0; j < H2; j++) for (let i = 0; i < W3; i++) {
+        const c = P[rows[Math.floor(j / k)][Math.floor(i / k)]];
+        if (c !== void 0) b.rect(x + (o.flip ? W3 - 1 - i : i) + (o.dx?.(j / k) ?? 0), y + j, 1, 1, c);
+      }
+      return;
+    }
+    for (let j = 0; j < rows.length; j++) {
+      const r = rows[j], dx = o.dx?.(j) ?? 0;
+      for (let i = 0; i < w; ) {
+        const ch = r[i];
+        if (ch === ".") {
+          i++;
+          continue;
+        }
+        let n = i + 1;
+        const d = o.dy?.(i, j) ?? 0;
+        if (o.keep) {
+          if (!o.keep(i, j)) {
+            i++;
+            continue;
+          }
+        } else while (n < w && r[n] === ch && (o.dy?.(n, j) ?? 0) === d) n++;
+        b.rect(x + dx + (o.flip ? w - n : i), y + j + d, n - i, 1, P[ch]);
+        i = n;
+      }
+    }
+  }
+
   // src/hero.js
   var HC = { K: INK, H: 16703146, h: 16438428, m: 15185552, b: 12421495, F: 16639971, W: 15987191, w: 14867946, v: 11973071, B: 6453452, D: 4413608, P: 5065855 };
   var HERO_RAMPS = [[HC.b, HC.m, HC.h, HC.H], [HC.F], [HC.v, HC.w, HC.W], [HC.P, HC.D, HC.B]];
@@ -14490,12 +14725,11 @@ void main() {
     dark: R42(3156556, 5261434, 8156328, 11841748),
     wyv: R42(2912364, 5022852, 8966300, 13693112),
     wing: R42(8663116, 12604516, 15502468),
-    demon: R42(9184324, 13124692, 15760496, 16758936),
-    robe: R42(2890828, 4994168, 7887016, 11309272),
+    demon: R42(4861786, 8012683, 10117796, 13600733),
     eye: [16774848],
     glow: [16756800]
   };
-  var MON_RAMPS = { slime: [C.slime], rabbit: [C.fur, C.pink], goblin: [C.gob, C.rag], spider: [C.web, C.pink], bat: [C.bat, C.pink], skeleton: [C.bone, C.rag], hound: [C.hound], golem: [C.magma], wisp: [C.ice], yeti: [C.yeti, C.ice, C.pink], knight: [C.dark, C.wing], wyvern: [C.wyv, C.wing], demon: [C.demon, C.robe, C.wing] };
+  var MON_RAMPS = { slime: [C.slime], rabbit: [C.fur, C.pink], goblin: [C.gob, C.rag], spider: [C.web, C.pink], bat: [C.bat, C.pink], skeleton: [C.bone, C.rag], hound: [C.hound], golem: [C.magma], wisp: [C.ice], yeti: [C.yeti, C.ice, C.pink], knight: [C.dark, C.wing], wyvern: [C.wyv, C.wing], demon: [C.demon, C.wing] };
   var flat = (ramp, base, o = {}) => ({ ramp, flat: true, base, ...o });
   var EYES = { ink: flat([INK], 0, { outline: false }), eye: flat(C.eye, 0, { outline: false }), glow: flat(C.glow, 0, { outline: false }), red: flat(BLOOD, 3, { outline: false }), blush: flat(C.pink, 1, { outline: false }) };
   var bright = (parts) => Object.fromEntries(Object.entries(parts).map(([k, p]) => [k, p.flat || p.base !== void 0 || p.ramp.length !== 4 ? p : { ...p, base: 2 }]));
@@ -14751,50 +14985,47 @@ void main() {
         f.line(19 + n, 26, 19 + n, 26, P.ink);
         w(P.wn, -1);
       } };
-    },
-    demon() {
-      const f = make([190, 124], { wf: { ramp: C.wing, dim: 1 }, cape: { ramp: C.robe, dim: 1 }, wn: { ramp: C.wing }, far: { ramp: C.robe }, body: { ramp: C.robe }, trim: flat(GOLD, 3, { outline: false }), near: { ramp: C.robe }, horn: { ramp: C.bone }, hair: { ramp: C.dark }, head: { ramp: C.demon }, crown: { ramp: GOLD, base: 3 }, blade: { ramp: C.demon, base: 2 }, core: flat(C.glow, 0, { outline: false }), fang: flat(C.bone, 3, { outline: false }), ...EYES }, [95, 114]), P = f.part;
-      return { f, r: 28, draw(t, o) {
-        const b = sin2(t * 2.4) * 4, w = (p, d) => f.poly([[-8, 34], [-20 + d, 58 + b], [-52 + d, 56 + b * 1.6], [-46 + d, 42 + b], [-37 + d, 40 + b * 0.6], [-31 + d, 27 + b * 0.5], [-20 + d, 29], [-12, 18]], p);
-        w(P.wf, 14);
-        w(P.wn, 0);
-        f.poly([[6, 34], [-14, 34], [-27 + sin2(t * 2) * 3, 2], [-6, 3]], P.cape);
-        const c = t * 5, st = sin2(c) * 3 * o.walk, A2 = o.wind ? 2 : o.lunge ? mix2(2, -0.6, out2(o.lunge)) : -0.6 + sin2(t * 2.4) * 0.1;
-        f.capsule(-15, 29, -21, 20, 4.4, 5, P.far);
-        f.ellipse(-8 - st, 4, 6, 4.4, P.far);
-        f.ellipse(9 + st, 4, 6.4, 4.6, P.near);
-        f.poly([[-14, 34], [16, 34], [15, 16], [19, 6], [-17, 6], [-12, 16]], P.body);
-        f.line(-12, 17, 14, 17, P.trim);
-        f.line(-12, 16, 14, 16, P.trim);
-        f.ellipse(2, 26, 3.4, 4, P.core);
-        f.ellipse(-15, 33, 6.4, 5, P.body);
-        f.capsule(-12, 58, -21, 64, 4.4, 3, P.horn);
-        f.capsule(-21, 64, -19, 74, 3, 1, P.horn);
-        f.capsule(18, 58, 27, 64, 4.4, 3, P.horn);
-        f.capsule(27, 64, 25, 74, 3, 1, P.horn);
-        f.ellipse(1, 51, 19, 16, P.hair);
-        f.ellipse(4, 48, 17, 13.5, P.head);
-        f.poly([[-14, 54], [-8, 62], [2, 56], [6, 63], [12, 56], [19, 60], [20, 53], [12, 57], [4, 53], [-6, 57]], P.hair);
-        f.poly([[-9, 63], [-11, 74], [-4, 69], [3, 77], [10, 69], [17, 74], [15, 63]], P.crown);
-        f.poly([[2, 44], [5, 44], [5, 51], [2, 51]], P.eye);
-        f.poly([[13, 44], [16, 44], [16, 51], [13, 51]], P.eye);
-        f.line(4, 45, 4, 50, P.ink);
-        f.line(15, 45, 15, 50, P.ink);
-        f.line(0, 53, 5, 51, P.ink);
-        f.line(18, 53, 13, 51, P.ink);
-        f.line(6, 39, 13, 39, P.ink);
-        f.line(7, 38, 7, 38, P.fang);
-        f.line(12, 38, 12, 38, P.fang);
-        const L = 9 + Math.max(0, sin2(A2)) * 9, x = 15 + cos2(A2) * L, y = 29 + sin2(A2) * L, a = A2 + 0.55, u = cos2(a), s = sin2(a);
-        f.capsule(x - u * 6, y - s * 6, x + u * 6, y + s * 6, 1.8, 1.8, P.trim);
-        f.capsule(x + u * 7, y + s * 7, x + u * 40, y + s * 40, 5, 2.6, P.blade);
-        f.line(x + u * 9, y + s * 9, x + u * 36, y + s * 36, P.core);
-        f.capsule(x + u * 7 - s * 8, y + s * 7 + u * 8, x + u * 7 + s * 8, y + s * 7 - u * 8, 2.2, 2.2, P.trim);
-        f.capsule(15, 29, x, y, 4.6, 5.2, P.near);
-      } };
     }
   };
+  function createDemon() {
+    let s = (
+      /** @type {any} */
+      null
+    );
+    const CX = 33, H2 = DEMON.rows.length, w = DEMON.rows[0].length, fw = DEMON_FLAME.rows[0].length;
+    const hash = (i, j) => {
+      const v = sin2(i * 12.99 + j * 78.23) * 43758.5;
+      return v - Math.floor(v);
+    };
+    const draw2 = (b, x, y) => {
+      const { t, f, sq } = s, flip = f.face > 0, dir = flip ? 1 : -1, X = x - (flip ? w - 1 - CX : CX), Y = y - H2 + 1;
+      if (s.portrait) {
+        stamp(b, DEMON, X, Y, { flip, keep: (i, j) => j < 36 && i > 7 && i < 58 && !(i < 15 && j > 18) });
+        return;
+      }
+      const wind = f.act === "wind" ? out2(Math.min(1, f.t / 0.3)) : 0, lunge = f.act === "lunge" ? out2(Math.min(1, f.t / 0.2)) : 0, lean = (lunge * 8 - wind * 4) * dir;
+      const breath = Math.max(0, Math.min(3, Math.round(0.5 + sin2(t * 2.4) * 0.5 + Math.max(0, -sq) * 8 + wind * 1.5))), dx = (j) => Math.round(lean * (1 - j / H2) ** 1.3);
+      const wing = (i, j) => {
+        const d = i < 17 && j > 41 ? 17 - i : i > 53 && j > 33 ? i - 53 : 0;
+        return Math.round(sin2(t * 3.2 - d * 0.22) * d * 0.13 - wind * d * 0.25 + lunge * d * 0.15);
+      };
+      const keep = f.act === "die" ? (i, j) => hash(i, j) > f.gone * 1.1 : void 0, part2 = (a, c, v) => stamp(b, { pal: DEMON.pal, rows: DEMON.rows.slice(a, c) }, X, Y + a + v, { flip, dx: (j) => dx(j + a), dy: (i, j) => wing(i, j + a), keep: keep && ((i, j) => keep(i, j + a)) });
+      part2(46, H2, 0);
+      part2(0, 47, breath);
+      if (f.act === "die") return;
+      const k = 1 + wind * 0.55, fly = lunge * 34, W3 = Math.round(fw * k), fx = x + dir * (CX - 7 + fly) - (W3 >> 1) + dx(28), fy = Y + 36 - Math.round(DEMON_FLAME.rows.length * k) + breath + Math.round(sin2(t * 3) * 1.4) + Math.round(lunge * 14);
+      if (lunge < 0.96) stamp(b, DEMON_FLAME, fx, fy, { flip, k: k > 1.04 ? k : 1, dx: (j) => Math.round(sin2(t * 10 + j * 0.6) * (1 - j / 17) * 1.6) });
+      for (let i = 0; i < 5; i++) {
+        const u = (t * 0.55 + i / 5) % 1, q = i * 2.4;
+        b.rect(Math.round(x + dir * (CX - 6 + sin2(q + t) * 9)), Math.round(Y + 38 - u * 34), u < 0.5 ? 2 : 1, u < 0.7 ? 2 : 1, u < 0.5 ? 9454240 : 8012683);
+      }
+    };
+    return { fig: { draw: draw2 }, r: 30, fly: 3, hop: 0, aura: true, build(f, t, sq) {
+      s = { f, t: t + f.seed, sq, portrait: f.portrait };
+    }, lift: (f, t) => 2 + Math.round(sin2((t + f.seed) * 2) * 1.5) };
+  }
   function createMonster(id) {
+    if (id === "demon") return createDemon();
     const d = DEF[id](), pose = { sy: 1, sx: 1, shear: 0, rot: 0, turn: -1 }, o = { walk: 0, wind: false, lunge: 0 };
     return {
       fig: d.f,
@@ -14913,7 +15144,7 @@ void main() {
   // src/battle.js
   var clamp4 = (v, a, b) => v < a ? a : v > b ? b : v;
   var HOME = 58;
-  var CAMP = { fire: 66, seat: 88, dummy: 176 };
+  var CAMP = { left: 8, fire: 39, seat: 72, dummy: 176 };
   var SAFE = { dash: 1, blink: 1, rise: 1, slam: 1 };
   var DMG = 0.62;
   function createBattle(S4, on, rnd = Math.random) {
@@ -15471,7 +15702,7 @@ void main() {
     yeti: [".##.#.#.##.", "#4343434#3#", "#44334332#.", ".#4333322#.", "#43333232#.", ".#3323222#.", "#433222212#", ".#2#2#2#2#.", "..#.#.#.#.."],
     knight: ["#########..", "#4433222#..", "#4332222#..", "#4332#22#..", "#333#.#2#..", ".#332#.#...", ".#3322#....", "..#321#....", "...#2#.....", "....#......"],
     wyvern: ["....###....", "..##433##..", ".#4433322#.", "#443332221#", "#433332221#", "#433322211#", ".#3322211#.", "..#32211#..", "...#211#...", "....###...."],
-    demon: ["...........", "#4#.#4#.#4#", "#3#.#4#.#3#", "#33#443#32#", "#334443322#", "#333443322#", "#433333322#", "#22#11#122#", "###########"]
+    demon: ["........##.", ".......#4#.", "......#43#.", ".....#443#.", "....#443#..", "..##4332#..", ".#443322#..", "#4433221#..", "#3322211#..", "#222111#...", ".######...."]
   };
   var R5 = (r) => r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]);
   var NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, spirit: HOLY, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
@@ -15480,7 +15711,8 @@ void main() {
   function rampOf(kind, tier) {
     if (NEW[kind]) return NEW[kind];
     if (kind === "stone") return HOLY;
-    if (kind === "faith" || kind === "demon") return GOLD;
+    if (kind === "faith") return GOLD;
+    if (kind === "demon") return MON_RAMPS.demon[0];
     if (kind === "goblin") return GOLD;
     if (kind === "golem") return FIRE;
     if (kind === "hound" || kind === "rabbit") return MON_RAMPS.skeleton[0];
@@ -15717,7 +15949,7 @@ void main() {
       let u = faces.get(id);
       if (!u) {
         const m = createMonster(id);
-        m.build({ act: "idle", t: 0, x: 0, y: 0, face: 1, seed: 0.55, gone: 0 }, 0, 0);
+        m.build({ act: "idle", t: 0, x: 0, y: 0, face: 1, seed: 0.55, gone: 0, portrait: true }, 0, 0);
         let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
         m.fig.draw({ rect: (x, y, w, h) => {
           a = Math.min(a, x);
@@ -16065,7 +16297,7 @@ void main() {
         $2("#sheet").querySelector("button")?.focus();
       },
       ending() {
-        ui.modal(`${face("demon")}<h1>마왕을 토벌했습니다</h1><p>당신이 벼린 장비를 두른 용사가 마왕의 왕관을 바쳤습니다. 세상에 여명이 찾아옵니다.</p><p class="log">${Math.floor(S4.play / 60)}분 동안 몬스터 ${f(S4.total)}마리를 토벌하고 장비 ${f(S4.crafted)}개를 만들었습니다.</p><button class="btn gold" data-act="close">계속 다스리기</button>`);
+        ui.modal(`${face("demon")}<h1>마왕을 토벌했습니다</h1><p>당신이 벼린 장비를 두른 용사가 마왕의 뿔을 바쳤습니다. 세상에 여명이 찾아옵니다.</p><p class="log">${Math.floor(S4.play / 60)}분 동안 몬스터 ${f(S4.total)}마리를 토벌하고 장비 ${f(S4.crafted)}개를 만들었습니다.</p><button class="btn gold" data-act="close">계속 다스리기</button>`);
       },
       /** 화면 위쪽의 알림: 빈 글이면 지웁니다. reload면 새로고침 단추를 답니다 */
       trouble(text, reload = false) {
@@ -16825,7 +17057,8 @@ void main() {
     V3.mine = S3.mine;
     const b = BIOMES[V3.biome], mons = MONSTERS.filter((m) => m.region === region).flatMap((m) => MON_RAMPS[m.id]);
     const loose = [INK, 16777215, 16774848, 16756800, 16776160, 16774064, 15332800, 16050904, 14207168, 16765040, 16097340, 16053486, 15759992, 14697540, 10231344, 1837600, 15764020, 16762970, 15764100, 12600424];
-    const colors = buildPalette({ colors: loose, ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
+    const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};
+    const colors = buildPalette({ colors: [...loose, ...Object.values(own)], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
     const baked = bakeScene({ layers: stack.layers, stages: stages(V3.biome, S3.mine), size: [WW, VH2], view: [app.width, VH2], seed: 3 });
     app.setScene(baked.layers, colors);
     if (!same2) {
@@ -17003,7 +17236,7 @@ void main() {
   }
   var ST = { foe: makeStyle({ z: 0.37 }), hero: makeStyle({ z: Z.HERO }), prop: makeStyle({ z: 0.44 }), tool: makeStyle({ z: 0.4 }), ore: makeStyle({ z: 0.39 }), bit: makeStyle({ z: 0.34 }), glow: makeStyle({ z: 0.33, emis: 110 }), fire: makeStyle({ z: 0.442, emis: 120 }), shadow: makeStyle({ z: 0.405 }) };
   var FL2 = { add: { blend: "add", lit: false, z: 0.32, gain: 1 }, alpha: { blend: "alpha", lit: false, z: 0.33, gain: 1 }, back: { blend: "add", lit: false, z: 0.5, gain: 1 } };
-  var stamp = () => {
+  var stamp2 = () => {
     const a = (
       /** @type {number[]} */
       []
@@ -17026,12 +17259,12 @@ void main() {
       for (let i = 0; i < a.length; i += 5) b.rect(x + a[i], y + a[i + 1], a[i + 2], a[i + 3], a[i + 4]);
     } };
   };
-  var ink = { hero: stamp(), rock: stamp(), pick: stamp(), bel: stamp(), anvil: stamp(), hammer: stamp(), foe: /* @__PURE__ */ new Map() };
+  var ink = { hero: stamp2(), rock: stamp2(), pick: stamp2(), bel: stamp2(), anvil: stamp2(), hammer: stamp2(), foe: /* @__PURE__ */ new Map() };
   var foeInk = (id) => {
     let m = ink.foe.get(id);
     if (!m) {
       if (ink.foe.size > 40) ink.foe.clear();
-      ink.foe.set(id, m = stamp());
+      ink.foe.set(id, m = stamp2());
     }
     return m;
   };
@@ -17220,6 +17453,11 @@ void main() {
     for (const f of B.foes) {
       if (f.act === "die" && f.gone >= 1) continue;
       const M = V3.monFig, s = rig(f), lift = M.lift(f, t), y = GY2 - f.y - lift;
+      if (M.aura) {
+        fx.style(FL2.back);
+        fx.glow(bx + f.x, y - 32, 56 + Math.sin(t * 3) * 4, 10108104, 0.5);
+        fx.glow(bx + f.x - f.face * -26, y - 42, 20, 11559136, 0.4);
+      }
       const it = foeInk(f.id).shape(beat(f.id), M.fig, () => M.build(f, t, s.x));
       batch.style(ST.shadow);
       batch.ellipse(bx + f.x, GY2 + 1, M.r * (1 - Math.min(0.5, (f.y + lift) / 90)), 1.6, 0, INK);
@@ -17227,7 +17465,7 @@ void main() {
       it.draw(batch, bx + Math.round(f.x), Math.round(y));
       if (f.flash > 0.45) {
         fx.style(FL2.alpha);
-        it.draw(over(r, 16777215, 0.55), bx + Math.round(f.x), Math.round(y));
+        it.draw(over(r, 16777215, M.aura ? 0.25 : 0.55), bx + Math.round(f.x), Math.round(y));
       }
     }
     {
@@ -17322,55 +17560,22 @@ void main() {
     }
   }
   function drawCamp({ batch: b, fx }, bx, t) {
-    const P = (c, ...a) => b.poly(a.map((v, i) => i % 2 ? GY2 - v : v), c), y = GY2;
+    const y = GY2, L = bx + CAMP.left, T = y - 45, fl2 = Math.sin(t * 9) * Math.sin(t * 5.3);
     b.style(ST.prop);
-    {
-      const x = bx + 34;
-      P(INK, x - 27, 0, x - 3, 39, x + 3, 39, x + 26, 0);
-      P(4878256, x - 25, 1, x - 2, 37, x + 1, 37, x - 5, 1);
-      P(7181264, x - 5, 1, x + 1, 37, x + 3, 36, x + 24, 1);
-      P(INK, x - 1, 1, x + 5, 25, x + 13, 1);
-      P(2826560, x + 1, 1, x + 5, 21, x + 11, 1);
-      b.rect(x - 1, y - 45, 2, 8, WOOD[2]);
-      b.poly([x + 1, y - 45, x + 9, y - 42 + Math.sin(t * 5), x + 1, y - 39], GOLD[2]);
+    stamp(b, CAMP_ART, L, T);
+    stamp(b, FLAG, L + 37, T + 2, { dy: (i) => Math.round(Math.sin(t * 5 - i * 0.7) * i * 0.13) });
+    b.style(ST.tool);
+    stamp(b, FIRE_ART, L + 27, T + 31, { dx: (j) => Math.round(Math.sin(t * 9 - j * 0.8) * Math.max(0, 7 - j) * 0.24), dy: (i) => i > 1 && i < 7 ? Math.round(Math.sin(t * 11 + i * 1.9) * 0.8) : 0 });
+    for (let i = 0; i < 3; i++) {
+      const u = (t * 0.7 + i / 3) % 1;
+      b.rect(Math.round(L + 31 + Math.sin(i * 5 + t * 2) * 5), Math.round(T + 34 - u * 22), 1, 1, u < 0.5 ? 16566862 : 16472637);
     }
-    {
-      const x = bx + CAMP.fire;
-      b.poly([x - 9, y, x + 6, y - 5, x + 9, y - 3, x - 6, y + 1], INK);
-      b.poly([x + 9, y, x - 6, y - 5, x - 9, y - 3, x + 6, y + 1], INK);
-      b.poly([x - 7, y, x + 6, y - 4, x + 8, y - 3, x - 5, y + 1], WOOD[1]);
-      b.poly([x + 7, y, x - 6, y - 4, x - 8, y - 3, x + 5, y + 1], WOOD[3]);
-      b.style(ST.fire);
-      for (let i = 0; i < 4; i++) {
-        const h = 9 + Math.sin(t * 9 + i * 2) * 3 + i % 2 * 3, u = x - 5 + i * 3.3;
-        b.tri(u - 3, y - 3, u + 3, y - 3, u + Math.sin(t * 7 + i) * 2, y - 3 - h, FIRE[1]);
-        b.tri(u - 1.6, y - 3, u + 1.6, y - 3, u, y - 3 - h * 0.6, FIRE[3]);
-      }
-      fx.style(FL2.back);
-      fx.circle(x, y - 6, 20 + Math.round(Math.sin(t * 8)), 16751162, 0.08);
-      b.style(ST.prop);
-    }
-    {
-      const x = bx + CAMP.seat;
-      b.rect(x - 9, y - 6, 20, 7, INK);
-      b.rect(x - 8, y - 5, 18, 5, WOOD[1]);
-      b.rect(x - 8, y - 5, 18, 2, WOOD[3]);
-    }
-    {
-      const x = bx + CAMP.dummy, k = V3.dummy.x * 26, p = (v) => x + k * v / 34;
-      b.poly([x - 2, y, p(30) - 2, y - 30, p(30) + 2, y - 30, x + 2, y], INK);
-      b.poly([x - 1, y, p(30) - 1, y - 30, p(30) + 1, y - 30, x + 1, y], WOOD[2]);
-      b.poly([p(24) - 15, y - 24, p(24) + 15, y - 24, p(20) + 15, y - 20, p(20) - 15, y - 20], INK);
-      b.poly([p(23) - 14, y - 23, p(23) + 14, y - 23, p(21) + 14, y - 21, p(21) - 14, y - 21], WOOD[3]);
-      b.ellipse(p(19), y - 18, 9, 11, 0, INK);
-      b.ellipse(p(19), y - 18, 7.6, 9.6, 0, GOLD[1]);
-      b.ellipse(p(20) - 2, y - 20, 4, 6, 0, GOLD[2]);
-      b.rect(p(17) - 8, y - 17, 16, 2, WOOD[1]);
-      b.ellipse(p(34), y - 34, 7, 7, 0, INK);
-      b.ellipse(p(34), y - 34, 5.6, 5.6, 0, GOLD[2]);
-      b.rect(p(34) - 4, y - 36, 2, 2, INK);
-      b.rect(p(34) + 1, y - 36, 2, 2, INK);
-    }
+    fx.style(FL2.back);
+    fx.circle(L + 31, T + 38, 19 + Math.round(fl2 * 1.5), 16751162, 0.09);
+    fx.circle(L + 20, T + 21, 8, 16766058, 0.12);
+    b.style(ST.prop);
+    const k = V3.dummy.x * 24;
+    stamp(b, DUMMY, bx + CAMP.dummy - 16, y - 36, { dx: (j) => Math.round(k * Math.max(0, 31 - j) / 31) });
     if (B.state === "home" && B.hero.act === "sit") {
       const u = t * 0.45 % 1;
       b.style(ST.bit);
