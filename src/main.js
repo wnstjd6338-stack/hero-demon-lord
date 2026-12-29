@@ -48,18 +48,20 @@ function damageRock(d, kind) {
 /** 채굴 막대를 눌렀을 때 */
 G.strike = () => {
   const g = G.gauge; if (g.lock > 0 || V.breaking > 0 || G.rock.hp <= 0) return null;
-  const d = Math.abs(g.pos - g.red); V.pickT = 0;
+  const d = Math.abs(g.pos - g.red), z = { pos: g.pos, red: g.red, half: g.half }; V.pickT = 0;
   if (d <= g.half + 0.006) {
-    const perfect = d <= g.half * 0.36, combo = ++g.combo, { hits, crush, smash } = D.strikeOf(S, combo, perfect);
+    const perfect = d <= g.half * 0.36, combo = ++g.combo, { hits, crush, smash } = D.strikeOf(S, combo, perfect), hold = perfect || crush ? 0.17 : 0.12;
+    G.ui.bar.hit(crush || smash ? 'crush' : perfect ? 'perfect' : 'hit', z, hold); sfx.play(perfect || crush ? 'shatter' : 'crack');
+    { const word = smash ? '신의 일격!' : crush ? '파쇄 일격!' : perfect ? '완벽한 타격!' : ''; if (word) G.ui.bar.word(word, z, crush || smash ? 'crush' : ''); }
     hits.forEach((dmg, i) => V.later.push([0.085 + i * 0.15, () => {
       if (G.rock.hp <= 0) return; if (i) V.pickT = 0.085; const kind = i === 0 && (crush || smash) ? 'crush' : perfect ? 'perfect' : 'hit';
-      damageRock(i === 0 && smash ? Math.max(dmg, G.rock.hp) : dmg, kind); sfx.play(perfect ? 'perfect' : 'mine', combo + i * 3); sparks(roomX(0) + 133, FY - 26, perfect ? 16 : 8, W.METAL[S.mine]); shake(kind === 'crush' ? 4 : perfect ? 2.6 : 1.4);
+      damageRock(i === 0 && smash ? Math.max(dmg, G.rock.hp) : dmg, kind); sfx.play(perfect ? 'perfect' : 'mine', combo + i * 3); sparks(roomX(0) + 133, FY - 26, perfect ? 16 : 8, W.METAL[S.mine]); shake(kind === 'crush' ? 5 : perfect ? 4 : 2);
       if (kind !== 'hit' && !i) ring(roomX(0) + 133, FY - 26, kind === 'crush' ? 40 : 26, kind === 'crush' ? 0xffb040 : 0xfff0a8);
-      const word = i === 1 ? (hits.length > 2 ? '삼중 타격!' : '이중 타격!') : i ? '' : smash ? '신의 일격!' : crush ? '파쇄 일격!' : perfect ? '완벽한 타격!' : ''; if (word && V.breaking <= 0) G.ui.pop(word, 50, 57, 'gold');
+      if (i === 1) G.ui.bar.word(hits.length > 2 ? '삼중 타격!' : '이중 타격!', z);
     }]));
-    newRed(); g.lock = 0.12; return perfect ? 'perfect' : 'hit';
+    newRed(); g.lock = hold; return perfect ? 'perfect' : 'hit';
   }
-  g.combo = D.missCombo(S, g.combo); g.lock = 0.42; V.later.push([0.085, () => { sfx.play('miss'); dust(roomX(0) + 132, FY - 22, 4); V.pickShake = 1; }]); return 'miss';
+  G.ui.bar.hit('miss', z, 0); G.ui.bar.word('빗나감', z, 'miss'); g.combo = D.missCombo(S, g.combo); g.lock = 0.42; V.later.push([0.085, () => { sfx.play('miss'); dust(roomX(0) + 132, FY - 22, 4); V.pickShake = 1; }]); return 'miss';
 };
 /** 능력 해금 */
 G.unlock = (id) => {

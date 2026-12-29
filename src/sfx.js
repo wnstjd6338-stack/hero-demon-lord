@@ -10,6 +10,8 @@ export const sfx = {
     if (!ac || !this.on || ac.state !== 'running') return; const now = ac.currentTime; if (now - (last[n] ?? -1) < 0.035) return; last[n] = now;
     const T = this.tone.bind(this), H = this.hiss.bind(this), up = 2 ** (Math.min(12, a) / 12), v = 0.94 + Math.random() * 0.12;
     if (n === 'mine') { T(520 * up, 190, 0.09, 'triangle', 0.3); H(2600, 0.07, 0.25, 2); } else if (n === 'perfect') { T(880 * up, 440, 0.12, 'square', 0.1); T(1760 * up, 1700, 0.22, 'sine', 0.13, 0.02); H(3400, 0.1, 0.25, 2); }
+    else if (n === 'crack') { H(1900 * v, 0.06, 0.3, 1.2); T(230 * v, 80, 0.09, 'triangle', 0.3); }
+    else if (n === 'shatter') { T(150, 45, 0.16, 'triangle', 0.42); H(5200, 0.16, 0.32, 0.8); H(3100, 0.09, 0.3, 1.5); [2637, 3520, 4186, 3136].forEach((f, i) => T(f * v, f * 0.96, 0.13, 'sine', 0.06, 0.03 + i * 0.035)); }
     else if (n === 'miss') { T(170, 90, 0.14, 'sawtooth', 0.1); } else if (n === 'break') { H(700, 0.32, 0.45, 0.7); T(160, 50, 0.25, 'triangle', 0.35); [0, 4, 7, 12].forEach((s, i) => T(660 * 2 ** (s / 12), 640 * 2 ** (s / 12), 0.12, 'square', 0.05, 0.06 + i * 0.05)); }
     else if (n === 'spirit') T(740, 500, 0.06, 'triangle', 0.08); else if (n === 'bellows') H(420, 0.25, 0.3, 0.8); else if (n === 'pour') { H(1200, 0.6, 0.25, 0.5); T(300, 700, 0.5, 'sine', 0.12); }
     else if (n === 'hammer') { T(1400 * up, 900, 0.25, 'triangle', 0.22); T(2210 * up, 2100, 0.3, 'sine', 0.08); H(3000, 0.05, 0.3, 2); } else if (n === 'slash') H(2800 * v, 0.06, 0.05, 1.5);

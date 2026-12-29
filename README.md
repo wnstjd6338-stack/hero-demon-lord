@@ -30,6 +30,7 @@ https://wnstjd6338-stack.github.io/hero-demon-lord/
 - `src/skills.js` 능력 나무(효과와 비용), `src/tree.js` 능력 나무 화면
 - `src/data.js` 수치, `src/battle.js` 전투 규칙, `src/main.js` 상태와 화면
 - `src/hero.js` 용사, `src/actors.js` 몬스터와 도구, `src/world.js` 맵
+- `src/barfx.js` 채굴 막대의 타격 연출(칸이 깨지는 조각, 글자, 흔들림)
 - `src/art.js` 받은 그림을 옮긴 도트(허수아비, 야영지, 마왕)
 - `src/soft.js` 240x200 도트 전용 렌더러
 - `src/ui.js` 창과 버튼, `src/icons.js` 아이콘, `src/sfx.js` 소리

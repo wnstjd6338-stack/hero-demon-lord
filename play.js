@@ -15765,6 +15765,130 @@ void main() {
     wing: art(["..kk.......", ".kWWk......", ".kWWWkk....", "kkwWWWWk...", "kWkwWWWWk..", "kWWkwWWWWk.", "kwWWkwWWWWk", ".kvwWkwWWWk", "..kvwWkwW4k", "..kkvwWkw3k", ".kWkkvwWk3k", ".kwWWkvwW2k", "..kkwWWkv2k", "....kkvwk1k", "......kkvk.", "........k.."])
   });
 
+  // src/barfx.js
+  var DOT2 = 3;
+  var GOLD2 = ["#ffffff", "#fff3b8", "#ffd45c", "#c98a2c"];
+  var RED = ["#ffc2ac", "#ee5a4c", "#c93444", "#86182f"];
+  var rand = (a, b) => a + Math.random() * (b - a);
+  function createBarFx(calm2) {
+    const $3 = (s) => (
+      /** @type {HTMLElement} */
+      document.querySelector(s)
+    ), cv = (
+      /** @type {HTMLCanvasElement} */
+      $3("#barfx")
+    ), g = cv.getContext("2d"), box = $3("#a-gauge"), bar = $3("#bar"), track = $3("#track");
+    let bits2 = [];
+    let waves = [];
+    let last2 = 0, dirty = false, back = 0;
+    const shake2 = (name) => {
+      if (calm2) return;
+      bar.classList.remove("hit1", "hit2", "hit0");
+      void bar.offsetWidth;
+      bar.classList.add(name);
+    };
+    return {
+      /** kind: miss | hit | perfect | crush. z: 맞은 순간의 { pos, red, half } (막대 길이에 대한 비율), hold: 새 칸이 나타날 때까지의 초 */
+      hit(kind, z, hold) {
+        const c = cv.getBoundingClientRect(), t = track.getBoundingClientRect(), W3 = Math.round(c.width / DOT2), H2 = Math.round(c.height / DOT2);
+        if (!W3) return;
+        if (cv.width !== W3 || cv.height !== H2) {
+          cv.width = W3;
+          cv.height = H2;
+        }
+        const x0 = (t.left - c.left) / DOT2, y0 = Math.round((t.top - c.top) / DOT2), h = Math.round(t.height / DOT2), w = t.width / DOT2, hx = x0 + z.pos * w;
+        last2 = performance.now();
+        if (kind === "miss") {
+          shake2("hit0");
+          for (let i = 0; i < 5; i++) bits2.push({ x: hx, y: y0 + h - 1, vx: rand(-26, 26), vy: rand(-40, -14), s: 1, c: "#a9b8b0", t: 0, life: rand(0.2, 0.35) });
+          return;
+        }
+        const big = kind !== "hit", core = z.half * 0.36 * w, half = z.half * w, mid = x0 + z.red * w;
+        for (let y = 0; y < h; y += 2) for (let x = Math.round(mid - half); x < mid + half; x += 2) {
+          const gold = Math.abs(x + 1 - mid) <= core;
+          if (!gold && Math.random() < (big ? 0.45 : 0.3) || calm2 && Math.random() < 0.7) continue;
+          const dx = x + 1 - hx, dy = y + 1 - h * 0.6, d = Math.hypot(dx, dy) + 1, v = gold ? big ? rand(70, 150) : rand(20, 50) : big ? rand(30, 80) : rand(24, 64);
+          bits2.push({ x, y: y0 + y, vx: dx / d * v + rand(-12, 12), vy: dy / d * v * 0.8 - (gold && big ? rand(40, 95) : rand(14, 46)), s: Math.random() < 0.72 ? 2 : 1, c: (gold ? GOLD2 : RED)[Math.min(3, Math.floor(y / h * 4))], t: big ? -0.06 : -0.03, life: gold && big ? rand(0.45, 0.8) : rand(0.25, 0.5) });
+        }
+        for (let i = 0; i < (big ? 18 : 7); i++) {
+          const a = rand(-Math.PI, 0), v = rand(60, big ? 190 : 110);
+          bits2.push({ x: hx, y: y0 + h / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 1, c: big ? "#fffbe0" : "#ffd0b0", t: 0, life: rand(0.15, 0.4) });
+        }
+        waves.push({ x: hx, y: y0 + h / 2, r: big ? 30 : 13, c: kind === "crush" ? "#ffb040" : big ? "#fff3b8" : "#ffb59a", t: 0, life: big ? 0.3 : 0.18, y0, h, big });
+        if (bits2.length > 420) bits2 = bits2.slice(-420);
+        track.classList.remove("back");
+        track.classList.add("gone");
+        clearTimeout(back);
+        back = setTimeout(() => {
+          track.classList.remove("gone");
+          track.classList.add("back");
+        }, hold * 1e3);
+        shake2(big ? "hit2" : "hit1");
+        navigator.vibrate?.(big ? 28 : 10);
+      },
+      /** 막대 위의 글자 */
+      word(text, z, cls = "") {
+        const b = box.getBoundingClientRect(), t = track.getBoundingClientRect();
+        if (!b.width) return;
+        for (const o of box.querySelectorAll(".word")) o.remove();
+        const e = document.createElement("div");
+        e.className = `word ${cls}`;
+        e.textContent = text;
+        box.append(e);
+        const half = e.offsetWidth / 2 + 4;
+        e.style.left = `${Math.round(Math.max(half, Math.min(b.width - half, t.left - b.left + z.pos * t.width)))}px`;
+        setTimeout(() => e.remove(), 900);
+      },
+      /** 매 프레임. 그릴 것이 없으면 아무 일도 하지 않습니다 */
+      frame() {
+        if (!bits2.length && !waves.length) {
+          if (dirty) {
+            g.clearRect(0, 0, cv.width, cv.height);
+            dirty = false;
+          }
+          return;
+        }
+        const now2 = performance.now(), dt = Math.min(0.05, (now2 - last2) / 1e3);
+        last2 = now2;
+        dirty = true;
+        g.clearRect(0, 0, cv.width, cv.height);
+        for (const w of waves) {
+          w.t += dt;
+          const k = w.t / w.life;
+          if (k >= 1) continue;
+          g.globalAlpha = 1 - k;
+          g.fillStyle = w.c;
+          if (w.big && k < 0.4) {
+            g.fillRect(Math.round(w.x) - 2, w.y0 - 14, 4, w.h + 20);
+            g.fillRect(Math.round(w.x) - 1, w.y0 - 24, 2, w.h + 40);
+          }
+          const r = w.r * (1 - (1 - k) ** 3), n = w.big ? 40 : 22;
+          for (let i = 0; i < n; i++) {
+            const a = i * Math.PI * 2 / n;
+            g.fillRect(Math.round(w.x + Math.cos(a) * r), Math.round(w.y + Math.sin(a) * r * 0.7), k < 0.4 ? 2 : 1, k < 0.4 ? 2 : 1);
+          }
+        }
+        g.globalAlpha = 1;
+        for (const b of bits2) {
+          b.t += dt;
+          if (b.t < 0) {
+            g.fillStyle = "#ffffff";
+            g.fillRect(Math.round(b.x), Math.round(b.y), b.s, b.s);
+            continue;
+          }
+          b.vy += 330 * dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          g.fillStyle = b.c;
+          const s = b.t > b.life * 0.7 ? 1 : b.s;
+          g.fillRect(Math.round(b.x), Math.round(b.y), s, s);
+        }
+        bits2 = bits2.filter((b) => b.t < b.life && b.y < cv.height + 2);
+        waves = waves.filter((w) => w.t < w.life);
+      }
+    };
+  }
+
   // src/tree.js
   var $ = (s) => (
     /** @type {HTMLElement} */
@@ -16017,7 +16141,7 @@ void main() {
       },
       bless: () => ""
     };
-    const tree = createTree(G2, D2);
+    const tree = createTree(G2, D2), bar = createBarFx(calm2);
     const ACT = { unlock: tree.unlock, zin: () => tree.zoom(1), zout: () => tree.zoom(-1), open: G2.openMine, auto: () => {
       S4.autoLoad = !S4.autoLoad;
     }, give: () => {
@@ -16226,6 +16350,7 @@ void main() {
         if (--sayT <= 0) $2("#say").hidden = true;
         else follow();
       }
+      bar.frame();
       if (++acc % 9 === 0) draw2(false);
       if (acc % 60 === 5) fit();
       requestAnimationFrame(frame);
@@ -16253,6 +16378,7 @@ void main() {
     const ui = {
       fit,
       tree,
+      bar,
       flash,
       veil(v, sky) {
         const e = $2("#veil");
@@ -16402,6 +16528,14 @@ void main() {
         T(880 * up, 440, 0.12, "square", 0.1);
         T(1760 * up, 1700, 0.22, "sine", 0.13, 0.02);
         H2(3400, 0.1, 0.25, 2);
+      } else if (n === "crack") {
+        H2(1900 * v, 0.06, 0.3, 1.2);
+        T(230 * v, 80, 0.09, "triangle", 0.3);
+      } else if (n === "shatter") {
+        T(150, 45, 0.16, "triangle", 0.42);
+        H2(5200, 0.16, 0.32, 0.8);
+        H2(3100, 0.09, 0.3, 1.5);
+        [2637, 3520, 4186, 3136].forEach((f, i) => T(f * v, f * 0.96, 0.13, "sine", 0.06, 0.03 + i * 0.035));
       } else if (n === "miss") {
         T(170, 90, 0.14, "sawtooth", 0.1);
       } else if (n === "break") {
@@ -16515,7 +16649,7 @@ void main() {
     const big = kind === "perfect" || kind === "crush";
     R3.hp -= d;
     V3.rock.v -= kind === "spirit" ? 2 : big ? 11 : 7;
-    num(roomX2(0) + 120 + rand(-12, 12), FY2 - 42 - rand(0, 8), dig(Math.max(1, d)), kind === "crush" ? 16756800 : big ? 16773288 : kind === "spirit" ? 14077924 : 16777215, big);
+    num(roomX2(0) + 120 + rand2(-12, 12), FY2 - 42 - rand2(0, 8), dig(Math.max(1, d)), kind === "crush" ? 16756800 : big ? 16773288 : kind === "spirit" ? 14077924 : 16777215, big);
     if (R3.hp <= 0) {
       const { ore, stone } = rockLoot(S3, S3.mine, R3.gold), n = Math.min(R3.gold ? 14 : 8, ore), hue = R3.gold ? GOLD : METAL[S3.mine];
       S3.ore[S3.mine] += ore;
@@ -16533,10 +16667,16 @@ void main() {
   G.strike = () => {
     const g = G.gauge;
     if (g.lock > 0 || V3.breaking > 0 || G.rock.hp <= 0) return null;
-    const d = Math.abs(g.pos - g.red);
+    const d = Math.abs(g.pos - g.red), z = { pos: g.pos, red: g.red, half: g.half };
     V3.pickT = 0;
     if (d <= g.half + 6e-3) {
-      const perfect = d <= g.half * 0.36, combo = ++g.combo, { hits, crush, smash } = strikeOf(S3, combo, perfect);
+      const perfect = d <= g.half * 0.36, combo = ++g.combo, { hits, crush, smash } = strikeOf(S3, combo, perfect), hold = perfect || crush ? 0.17 : 0.12;
+      G.ui.bar.hit(crush || smash ? "crush" : perfect ? "perfect" : "hit", z, hold);
+      sfx.play(perfect || crush ? "shatter" : "crack");
+      {
+        const word = smash ? "신의 일격!" : crush ? "파쇄 일격!" : perfect ? "완벽한 타격!" : "";
+        if (word) G.ui.bar.word(word, z, crush || smash ? "crush" : "");
+      }
       hits.forEach((dmg, i) => V3.later.push([0.085 + i * 0.15, () => {
         if (G.rock.hp <= 0) return;
         if (i) V3.pickT = 0.085;
@@ -16544,15 +16684,16 @@ void main() {
         damageRock(i === 0 && smash ? Math.max(dmg, G.rock.hp) : dmg, kind);
         sfx.play(perfect ? "perfect" : "mine", combo + i * 3);
         sparks(roomX2(0) + 133, FY2 - 26, perfect ? 16 : 8, METAL[S3.mine]);
-        shake(kind === "crush" ? 4 : perfect ? 2.6 : 1.4);
+        shake(kind === "crush" ? 5 : perfect ? 4 : 2);
         if (kind !== "hit" && !i) ring(roomX2(0) + 133, FY2 - 26, kind === "crush" ? 40 : 26, kind === "crush" ? 16756800 : 16773288);
-        const word = i === 1 ? hits.length > 2 ? "삼중 타격!" : "이중 타격!" : i ? "" : smash ? "신의 일격!" : crush ? "파쇄 일격!" : perfect ? "완벽한 타격!" : "";
-        if (word && V3.breaking <= 0) G.ui.pop(word, 50, 57, "gold");
+        if (i === 1) G.ui.bar.word(hits.length > 2 ? "삼중 타격!" : "이중 타격!", z);
       }]));
       newRed();
-      g.lock = 0.12;
+      g.lock = hold;
       return perfect ? "perfect" : "hit";
     }
+    G.ui.bar.hit("miss", z, 0);
+    G.ui.bar.word("빗나감", z, "miss");
     g.combo = missCombo(S3, g.combo);
     g.lock = 0.42;
     V3.later.push([0.085, () => {
@@ -16829,7 +16970,7 @@ void main() {
     }
     return `재료가 모였습니다. 제작 창에서 ${josa(name, "을", "를")} 만드세요.`;
   };
-  var rand = (a, b) => a + Math.random() * (b - a);
+  var rand2 = (a, b) => a + Math.random() * (b - a);
   var spring = (k = 420, c = 15) => ({ x: 0, v: 0, k, c });
   var step = (s, dt) => {
     s.v += (-s.k * s.x - s.c * s.v) * dt;
@@ -16909,28 +17050,28 @@ void main() {
     a.push(o);
   };
   function bit(x, y, vx, vy, c, o = {}) {
-    add2(bits, { x, y, vx, vy, c, t: 0, life: o.life ?? rand(0.3, 0.6), g: o.g ?? 420, s: o.s ?? (Math.random() < 0.4 ? 2 : 1), glow: o.glow ?? 0, scr: o.scr ?? 0, floor: o.floor ?? 0 }, calm ? 70 : 260);
+    add2(bits, { x, y, vx, vy, c, t: 0, life: o.life ?? rand2(0.3, 0.6), g: o.g ?? 420, s: o.s ?? (Math.random() < 0.4 ? 2 : 1), glow: o.glow ?? 0, scr: o.scr ?? 0, floor: o.floor ?? 0 }, calm ? 70 : 260);
   }
   var pick1 = (a) => a[Math.floor(Math.random() * a.length)];
   function burst(x, y, n, ramp, sp, o = {}) {
     for (let i = 0; i < n; i++) {
-      const a = rand(-Math.PI, 0.2), v = rand(0.3, 1) * sp;
-      bit(x, y, Math.cos(a) * v, Math.sin(a) * v - 40, pick1(ramp), { ...o, s: Math.random() < 0.35 ? 3 : 2, life: rand(0.35, 0.75) });
+      const a = rand2(-Math.PI, 0.2), v = rand2(0.3, 1) * sp;
+      bit(x, y, Math.cos(a) * v, Math.sin(a) * v - 40, pick1(ramp), { ...o, s: Math.random() < 0.35 ? 3 : 2, life: rand2(0.35, 0.75) });
     }
   }
   function sparks(x, y, n, ramp, o = {}) {
     for (let i = 0; i < n; i++) {
-      const a = rand(-Math.PI, 0), v = rand(60, 210);
-      bit(x, y, Math.cos(a) * v, Math.sin(a) * v, pick1(ramp.slice(-3)), { life: rand(0.15, 0.42), glow: 1, ...o });
+      const a = rand2(-Math.PI, 0), v = rand2(60, 210);
+      bit(x, y, Math.cos(a) * v, Math.sin(a) * v, pick1(ramp.slice(-3)), { life: rand2(0.15, 0.42), glow: 1, ...o });
     }
   }
   function dust(x, y, n, scr = 0) {
-    for (let i = 0; i < n; i++) bit(x + rand(-5, 5), y, rand(-50, 50), rand(-46, -8), 11904936, { life: rand(0.2, 0.45), g: 60, s: 2, scr });
+    for (let i = 0; i < n; i++) bit(x + rand2(-5, 5), y, rand2(-50, 50), rand2(-46, -8), 11904936, { life: rand2(0.2, 0.45), g: 60, s: 2, scr });
   }
   var ring = (x, y, r, c, scr = 0) => add2(rings, { x, y, r, c, t: 0, scr }, 12);
   var dig = (n) => String(Math.floor(n));
-  var num = (x, y, text, c, big, scr = 0) => add2(nums, { x, y, text, c, big, t: 0, vx: rand(-12, 12), scr }, 22);
-  var loot = (kind, tier, x, y, scr = 0) => add2(loots, { kind, tier, x, y, scr, vx: rand(-70, 70), vy: rand(-170, -110), t: 0, wait: rand(0.42, 0.6), x0: 0, y0: 0 }, 26);
+  var num = (x, y, text, c, big, scr = 0) => add2(nums, { x, y, text, c, big, t: 0, vx: rand2(-12, 12), scr }, 22);
+  var loot = (kind, tier, x, y, scr = 0) => add2(loots, { kind, tier, x, y, scr, vx: rand2(-70, 70), vy: rand2(-170, -110), t: 0, wait: rand2(0.42, 0.6), x0: 0, y0: 0 }, 26);
   var hitFlash = () => {
     if (!calm) V3.stop = Math.max(V3.stop, 0.03);
   };
@@ -16957,9 +17098,9 @@ void main() {
       hitCount++;
       hitClock = 1.6;
       V3.combo = hitCount;
-      num(e.x + rand(-8, 8), y - mr - 4 - hitCount % 4 * 8, dig(Math.max(1, e.d)), e.crit ? 16768876 : 16777215, e.crit, 1);
+      num(e.x + rand2(-8, 8), y - mr - 4 - hitCount % 4 * 8, dig(Math.max(1, e.d)), e.crit ? 16768876 : 16777215, e.crit, 1);
       sparks(e.x, y, e.crit ? 11 : 6, bladeRamp(), { scr: 1 });
-      add2(arcs, { kind: "cut", x: e.x, y, a: rand(-0.9, 0.9) + (e.face < 0 ? Math.PI : 0), r: e.crit ? 24 : 16, t: 0, life: 0.11 }, 24);
+      add2(arcs, { kind: "cut", x: e.x, y, a: rand2(-0.9, 0.9) + (e.face < 0 ? Math.PI : 0), r: e.crit ? 24 : 16, t: 0, life: 0.11 }, 24);
       if (e.crit) {
         shake(2.4);
         V3.stop = calm ? 0 : 0.055;
@@ -17224,8 +17365,8 @@ void main() {
     const to = roomX2(G.room()), d = to - cam.x;
     cam.x = calm || Math.abs(d) < 0.6 ? to : cam.x + d * (1 - Math.exp(-9 * dt));
     V3.shake = Math.max(0, V3.shake - dt * 16);
-    cam.shakeX = V3.shake > 0.3 ? Math.round(rand(-V3.shake, V3.shake)) : 0;
-    cam.shakeY = V3.shake > 0.3 ? Math.round(rand(-V3.shake, V3.shake) * 0.7) : 0;
+    cam.shakeX = V3.shake > 0.3 ? Math.round(rand2(-V3.shake, V3.shake)) : 0;
+    cam.shakeY = V3.shake > 0.3 ? Math.round(rand2(-V3.shake, V3.shake) * 0.7) : 0;
     eye.x = cam.x + OFF;
     eye.shakeX = cam.shakeX;
     eye.shakeY = cam.shakeY;

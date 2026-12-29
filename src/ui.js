@@ -1,6 +1,7 @@
 // 창: 채광 / 재련 / 제작 / 용사 / 축복. 규칙은 main.js의 G에 있고, 여기서는 보여 주고 누름을 전합니다.
 import { icon, holyBar } from './icons.js';
 import { createMonster } from './actors.js';
+import { createBarFx } from './barfx.js';
 import { createTree } from './tree.js';
 
 const $ = (s) => /** @type {HTMLElement} */ (document.querySelector(s));
@@ -40,7 +41,7 @@ export function createUi(G, D) {
     },
     bless: () => '',
   };
-  const tree = createTree(G, D);
+  const tree = createTree(G, D), bar = createBarFx(calm);
   const ACT = { unlock: tree.unlock, zin: () => tree.zoom(1), zout: () => tree.zoom(-1), open: G.openMine, auto: () => { S.autoLoad = !S.autoLoad; }, give: () => { G.give(); craftTier = Math.min(craftTier, 6); }, offer: G.offer, pump: () => G.pump(), pour: () => G.pour(), reset: () => { asked = true; }, keep: () => { asked = false; }, wipe: G.wipe, sound: () => G.setSound(!S.sound), close: () => { $('#modal').hidden = true; } };
   const ACT1 = { mine: (v) => G.setMine(+v), load: (v) => G.loadFurnace(+v), tier: (v) => { craftTier = +v; }, craft: (v) => { G.startCraft(v, craftTier); $('#scroll').scrollTop = 0; }, ask: (v) => { const [id, n] = v.split('/'); G.request(id, +(n ?? 1)); }, node: tree.pick, branch: tree.jump, tab: (v) => { G.setTab(v); asked = false; } };
   document.addEventListener('click', (e) => { const b = /** @type {HTMLElement} */ (e.target).closest?.('[data-act]'); if (!b || /** @type {any} */ (b).disabled) return; G.touch(); const [a, v] = b.dataset.act.split(':'); if (v !== undefined) ACT1[a]?.(v); else ACT[a]?.(); down = false; draw(true); });
@@ -81,7 +82,7 @@ export function createUi(G, D) {
     const forging = S.tab === 'craft' && S.forging;
     if (S.tab === 'mine' || forging) { const g = forging ? G.forge : G.gauge, tol = G.forgeTol(), c = forging ? g.at : g.red, half = forging ? tol.w * 0.5 : g.half, core = forging ? tol.p : g.half * 0.36; put('#red', 'left', `${(c - half) * 100}%`); put('#red', 'width', `${half * 200}%`); put('#core', 'left', `${(c - core) * 100}%`); put('#core', 'width', `${core * 200}%`); const len = forging ? 1 : D.barLen(S); if (len !== barL) { barL = len; barW = 0; $('#bar').style.width = `calc((100% - 84px) * ${len} + 24px)`; } if (!barW || acc % 30 === 0) barW = $('#track').clientWidth; put('#line', 'transform', `translateX(${(g.pos * barW).toFixed(1)}px)`); put('#rockhp', 'width', `${forging ? forging.got.length / forging.n * 100 : Math.max(0, G.rock.hp / G.rock.max) * 100}%`); }
     if (sayT > 0) { if (--sayT <= 0) $('#say').hidden = true; else follow(); }
-    if (++acc % 9 === 0) draw(false); if (acc % 60 === 5) fit(); requestAnimationFrame(frame);
+    bar.frame(); if (++acc % 9 === 0) draw(false); if (acc % 60 === 5) fit(); requestAnimationFrame(frame);
   }
   // 화면의 도트 하나가 기기 픽셀 몇 개인지 정수로 정하고, 글자판을 그림 안쪽에 맞춥니다
   const fit = () => {
@@ -92,7 +93,7 @@ export function createUi(G, D) {
   };
   new ResizeObserver(() => fit()).observe($('#stage'));
   const ui = {
-    fit, tree,
+    fit, tree, bar,
     flash, veil(v, sky) { const e = $('#veil'); e.classList.toggle('sky', !!sky); e.classList.toggle('on', v); },
     hush() { sayT = 0; $('#say').hidden = true; },
     /** 용사의 말풍선. 용사를 따라다닙니다 */
