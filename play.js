@@ -295,10 +295,10 @@
     oklab(srgbToLinear(hex2 >> 16 & 255), srgbToLinear(hex2 >> 8 & 255), srgbToLinear(hex2 & 255));
     return [lab2[0], lab2[1], lab2[2]];
   }
-  function oklabToHex(L, A2, B2) {
-    const l = (L + 0.3963377774 * A2 + 0.2158037573 * B2) ** 3;
-    const m = (L - 0.1055613458 * A2 - 0.0638541728 * B2) ** 3;
-    const s = (L - 0.0894841775 * A2 - 1.291485548 * B2) ** 3;
+  function oklabToHex(L, A3, B2) {
+    const l = (L + 0.3963377774 * A3 + 0.2158037573 * B2) ** 3;
+    const m = (L - 0.1055613458 * A3 - 0.0638541728 * B2) ** 3;
+    const s = (L - 0.0894841775 * A3 - 1.291485548 * B2) ** 3;
     const enc = (v) => {
       const c = v <= 31308e-7 ? v * 12.92 : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055;
       return Math.max(0, Math.min(255, Math.round(c * 255)));
@@ -311,13 +311,13 @@
     const n = Math.max(1, steps | 0);
     const pts = anchors.map(hexToOklab);
     if (pts.length === 1) {
-      const [L, A2, B2] = pts[0], sp = o.spread ?? 0.3;
+      const [L, A3, B2] = pts[0], sp = o.spread ?? 0.3;
       const lo = Math.max(0.04, L - sp), hi = Math.min(0.98, L + sp);
       const out5 = [];
       for (let i = 0; i < n; i++) {
         const t = n === 1 ? 0.5 : i / (n - 1), l = lo + (hi - lo) * t;
         const k = 1 - Math.min(1, Math.abs(l - L) / Math.max(1e-3, sp)) * 0.6;
-        out5.push(oklabToHex(l, A2 * k, B2 * k));
+        out5.push(oklabToHex(l, A3 * k, B2 * k));
       }
       return out5;
     }
@@ -2278,7 +2278,7 @@ void main() {
          */
         computeNormals(x, y, w, h, radius = 2, depthGap = 10) {
           const x0 = Math.max(0, x | 0), y0 = Math.max(0, y | 0), x1 = Math.min(this.w, x + w | 0), y1 = Math.min(this.h, y + h | 0);
-          const u = this.aux, W3 = this.w, H2 = this.h;
+          const u = this.aux, W3 = this.w, H3 = this.h;
           for (let j = y0; j < y1; j++) {
             for (let i = x0; i < x1; i++) {
               const k = (j * W3 + i) * 4;
@@ -2290,7 +2290,7 @@ void main() {
                   if (dx === 0 && dy === 0) continue;
                   const xx = i + dx, yy = j + dy;
                   let open2 = true;
-                  if (xx >= 0 && yy >= 0 && xx < W3 && yy < H2) {
+                  if (xx >= 0 && yy >= 0 && xx < W3 && yy < H3) {
                     const nz = u[(yy * W3 + xx) * 4];
                     open2 = nz === 0 || nz > z + depthGap;
                   }
@@ -5477,8 +5477,8 @@ void main() {
   var GLOW = 4;
   var LINE = 5;
   var REC = 12;
-  function createSoft(canvas, W3, H2) {
-    const g2 = canvas.getContext("2d", { alpha: false }), img = g2.createImageData(W3, H2), out4 = new Uint32Array(img.data.buffer), N = W3 * H2;
+  function createSoft(canvas, W3, H3) {
+    const g2 = canvas.getContext("2d", { alpha: false }), img = g2.createImageData(W3, H3), out4 = new Uint32Array(img.data.buffer), N = W3 * H3;
     const col = new Uint32Array(N), zb = new Uint8Array(N), bgC = new Uint32Array(N), bgZ = new Uint8Array(N);
     const lr = new Float32Array(N), lg = new Float32Array(N), lb = new Float32Array(N), hit = new Uint8Array(N), touched = new Int32Array(N);
     let nt = 0;
@@ -5486,10 +5486,10 @@ void main() {
     let pal2 = [], palLab = new Float32Array(0), exact = /* @__PURE__ */ new Map();
     const lut = new Uint32Array(SIDE ** 3);
     const nearest2 = (r, g, b) => {
-      const [L, A2, B2] = lab(r, g, b);
+      const [L, A3, B2] = lab(r, g, b);
       let best = 0, d = 1e9;
       for (let i = 0; i < pal2.length; i++) {
-        const x = L - palLab[i * 3], y = A2 - palLab[i * 3 + 1], z = B2 - palLab[i * 3 + 2], e = x * x + y * y + z * z;
+        const x = L - palLab[i * 3], y = A3 - palLab[i * 3 + 1], z = B2 - palLab[i * 3 + 2], e = x * x + y * y + z * z;
         if (e < d) {
           d = e;
           best = i;
@@ -5512,7 +5512,7 @@ void main() {
     };
     let Z2 = 0, style = null;
     const span2 = (y, x0, x1, c) => {
-      if (y < 0 || y >= H2) return;
+      if (y < 0 || y >= H3) return;
       if (x0 < 0) x0 = 0;
       if (x1 > W3) x1 = W3;
       for (let i = y * W3 + x0, e = y * W3 + x1; i < e; i++) if (Z2 <= zb[i]) {
@@ -5528,7 +5528,7 @@ void main() {
         if (y < lo) lo = y;
         if (y > hi) hi = y;
       }
-      const y0 = Math.max(0, Math.ceil(lo - 0.502)), y1 = Math.min(H2 - 1, Math.floor(hi - 0.501));
+      const y0 = Math.max(0, Math.ceil(lo - 0.502)), y1 = Math.min(H3 - 1, Math.floor(hi - 0.501));
       for (let y = y0; y <= y1; y++) {
         const yc = y + 0.5 + 1 / 512;
         let a = 1e9, b = -1e9;
@@ -5685,7 +5685,7 @@ void main() {
       lb[i] = lb[i] * m + cb * k;
     };
     const soft = (y, x0, x1) => {
-      if (y < 0 || y >= H2) return;
+      if (y < 0 || y >= H3) return;
       if (x0 < 0) x0 = 0;
       if (x1 > W3) x1 = W3;
       for (let i = y * W3 + x0, e = y * W3 + x1; i < e; i++) dot(i, 1);
@@ -5721,7 +5721,7 @@ void main() {
             } else soft(y, x0, x1);
           }
         } else if (t === GLOW) {
-          const y1 = Math.min(H2 - 1, Math.floor(b + c)), xa = Math.max(0, Math.ceil(a - c - 0.5)), xb = Math.min(W3 - 1, Math.floor(a + c - 0.5));
+          const y1 = Math.min(H3 - 1, Math.floor(b + c)), xa = Math.max(0, Math.ceil(a - c - 0.5)), xb = Math.min(W3 - 1, Math.floor(a + c - 0.5));
           for (let y = Math.max(0, Math.ceil(b - c - 0.5)); y <= y1; y++) for (let x = xa; x <= xb; x++) {
             const r = 1 - Math.hypot(x + 0.5 - a, y + 0.5 - b) / c;
             if (r > 0) dot(y * W3 + x, r * r);
@@ -5730,7 +5730,7 @@ void main() {
           const n = Math.max(1, Math.round(Math.max(Math.abs(c - a), Math.abs(d - b))));
           for (let j = 0; j < n; j++) {
             const u = (j + 0.5) / n, x = Math.floor(a + (c - a) * u), y = Math.floor(b + (d - b) * u);
-            if (x >= 0 && x < W3 && y >= 0 && y < H2) dot(y * W3 + x, 1);
+            if (x >= 0 && x < W3 && y >= 0 && y < H3) dot(y * W3 + x, 1);
           }
         }
       }
@@ -5753,16 +5753,16 @@ void main() {
     };
     const ui = {
       width: W3,
-      height: H2,
+      height: H3,
       rect(x, y, w, h, c, a = 1) {
-        const x0 = Math.max(0, Math.round(x)), x1 = Math.min(W3, Math.round(x) + Math.round(w)), y1 = Math.min(H2, Math.round(y) + Math.round(h));
+        const x0 = Math.max(0, Math.round(x)), x1 = Math.min(W3, Math.round(x) + Math.round(w)), y1 = Math.min(H3, Math.round(y) + Math.round(h));
         for (let j = Math.max(0, Math.round(y)); j < y1; j++) for (let i = x0; i < x1; i++) over2(j * W3 + i, c, a);
         return ui;
       },
       bitmap(bits2, w, h, x, y, c, a = 1) {
         x = Math.round(x);
         y = Math.round(y);
-        for (let j = 0; j < h; j++) if (y + j >= 0 && y + j < H2) {
+        for (let j = 0; j < h; j++) if (y + j >= 0 && y + j < H3) {
           for (let i = 0; i < w; i++) if (bits2[j * w + i] && x + i >= 0 && x + i < W3) over2((y + j) * W3 + x + i, c, a);
         }
         return ui;
@@ -5776,7 +5776,7 @@ void main() {
       bgZ.fill(255);
       layers.forEach((l, q) => {
         const s = at[q], all = l.solid;
-        for (let y = 0; y < Math.min(H2, l.h); y++) {
+        for (let y = 0; y < Math.min(H3, l.h); y++) {
           const a = y * l.w + s, b = y * W3;
           if (all) {
             bgC.set(l.c.subarray(a, a + W3), b);
@@ -5793,7 +5793,7 @@ void main() {
     }
     return {
       width: W3,
-      height: H2,
+      height: H3,
       batch,
       fx,
       ui,
@@ -5829,8 +5829,8 @@ void main() {
       /** 반투명 붓을 풀고, 흔들어서, 글자를 얹어 올립니다 */
       end(sx, sy, drawUi2) {
         flush();
-        if (sx || sy) for (let y = 0; y < H2; y++) {
-          const r = Math.max(0, Math.min(H2 - 1, y - sy)) * W3;
+        if (sx || sy) for (let y = 0; y < H3; y++) {
+          const r = Math.max(0, Math.min(H3 - 1, y - sy)) * W3;
           for (let x = 0; x < W3; x++) out4[y * W3 + x] = col[r + Math.max(0, Math.min(W3 - 1, x - sx))];
         }
         else out4.set(col);
@@ -6593,21 +6593,21 @@ void main() {
     const view = opts.view ?? [amb.w, amb.h];
     const grid2 = opts.grid ?? null;
     const W3 = grid2 ? grid2.pxW : (opts.size ?? view)[0];
-    const H2 = grid2 ? grid2.pxH : (opts.size ?? view)[1];
+    const H3 = grid2 ? grid2.pxH : (opts.size ?? view)[1];
     const seed = (opts.seed ?? (grid2 ? grid2.seed : 1)) >>> 0;
     const root = makeRng(seed);
     const budget = opts.budgetMs ?? 0;
     let sliceStart = now();
     const warnings = [];
     const lights = [], dynamic = [];
-    const keepMask = new Uint8Array(W3 * H2);
+    const keepMask = new Uint8Array(W3 * H3);
     const layers = {};
     const defs = {};
     for (const L of opts.layers) {
       if (layers[L.name]) throw new Error(`bakeScene: duplicate layer "${L.name}"`);
       const px2 = Array.isArray(L.parallax) ? L.parallax[0] : L.parallax;
       const py = Array.isArray(L.parallax) ? L.parallax[1] : L.parallax;
-      const [lw, lh] = L.size ?? (px2 === 1 && py === 1 ? [W3, H2] : layerSize(W3, H2, px2, py, view[0], view[1]));
+      const [lw, lh] = L.size ?? (px2 === 1 && py === 1 ? [W3, H3] : layerSize(W3, H3, px2, py, view[0], view[1]));
       const pb = new PixelBuf(lw, lh);
       pb.view = view;
       const b = L.brush ?? {};
@@ -6634,7 +6634,7 @@ void main() {
         layers[k].quiet = quietField(own ? own[k] : (
           /** @type {any} */
           opts.quiet
-        ), { unit: view, toX: (x) => seenIn(d.px, x, view[0], W3), toY: (y) => seenIn(d.py, y, view[1], H2) });
+        ), { unit: view, toX: (x) => seenIn(d.px, x, view[0], W3), toY: (y) => seenIn(d.py, y, view[1], H3) });
       }
     }
     const def = (name) => {
@@ -6650,7 +6650,7 @@ void main() {
       fork: (salt) => root.fork(typeof salt === "string" ? hashString(salt) : salt),
       view,
       width: W3,
-      height: H2,
+      height: H3,
       grid: grid2,
       surface: null,
       layers,
@@ -6665,7 +6665,7 @@ void main() {
       keep: (x, y) => {
         x |= 0;
         y |= 0;
-        if (x >= 0 && y >= 0 && x < W3 && y < H2) keepMask[y * W3 + x] = 1;
+        if (x >= 0 && y >= 0 && x < W3 && y < H3) keepMask[y * W3 + x] = 1;
       },
       addLight: (l) => {
         lights.push(l);
@@ -6730,7 +6730,7 @@ void main() {
       if (!L.finish) continue;
       const f = L.finish === true ? {} : L.finish;
       const pb = layers[L.name];
-      const sameAsPlay = pb.w === W3 && pb.h === H2;
+      const sameAsPlay = pb.w === W3 && pb.h === H3;
       const keep = sameAsPlay ? keepMask : null;
       if (f.join !== false) {
         joined += joinDabs(pb, keep);
@@ -6777,7 +6777,7 @@ void main() {
     let total = 0;
     for (const k in ms) total += ms[k];
     ms.total = total;
-    const screens = W3 * H2 / (view[0] * view[1]);
+    const screens = W3 * H3 / (view[0] * view[1]);
     void t0;
     return {
       layers: out4,
@@ -6823,27 +6823,27 @@ void main() {
   }
   var PAINT_BLOCKOUT_OPTIONS = takes("paintBlockout", "z backZ");
   var EDGE_SOLID = Object.freeze({ top: true, bottom: true, left: true, right: true });
-  function* pixelFieldSteps(solid, W3, H2, due, edge) {
-    const N = W3 * H2;
+  function* pixelFieldSteps(solid, W3, H3, due, edge) {
+    const N = W3 * H3;
     const up = new Uint8Array(N), dn = new Uint8Array(N);
     if (due()) yield;
     const lf = new Uint8Array(N), rt = new Uint8Array(N);
     if (due()) yield;
-    const colStep = H2 > 512 ? 31 : 63;
+    const colStep = H3 > 512 ? 31 : 63;
     for (let x = 0; x < W3; x++) {
       let run = edge.top ? 200 : 0;
-      for (let y = 0, i = x; y < H2; y++, i += W3) {
+      for (let y = 0, i = x; y < H3; y++, i += W3) {
         run = solid[i] ? run < 255 ? run + 1 : 255 : 0;
         up[i] = run;
       }
       run = edge.bottom ? 200 : 0;
-      for (let y = H2 - 1, i = (H2 - 1) * W3 + x; y >= 0; y--, i -= W3) {
+      for (let y = H3 - 1, i = (H3 - 1) * W3 + x; y >= 0; y--, i -= W3) {
         run = solid[i] ? run < 255 ? run + 1 : 255 : 0;
         dn[i] = run;
       }
       if ((x & colStep) === colStep && due()) yield;
     }
-    for (let y = 0; y < H2; y++) {
+    for (let y = 0; y < H3; y++) {
       let run = edge.left ? 200 : 0;
       for (let x = 0, i = y * W3; x < W3; x++, i++) {
         run = solid[i] ? run < 255 ? run + 1 : 255 : 0;
@@ -6857,10 +6857,10 @@ void main() {
       if ((y & 31) === 31 && due()) yield;
     }
     if (due()) yield;
-    const PW2 = W3 + 2, PH = H2 + 2;
+    const PW2 = W3 + 2, PH = H3 + 2;
     const d = new Uint16Array(PW2 * PH);
     const chamfer = function* () {
-      for (let y = 1; y <= H2; y++) {
+      for (let y = 1; y <= H3; y++) {
         if ((y & 31) === 0 && due()) yield;
         for (let x = 1, i = y * PW2 + 1; x <= W3; x++, i++) {
           let v = d[i];
@@ -6876,7 +6876,7 @@ void main() {
           d[i] = v;
         }
       }
-      for (let y = H2; y >= 1; y--) {
+      for (let y = H3; y >= 1; y--) {
         if ((y & 31) === 0 && due()) yield;
         for (let x = W3, i = y * PW2 + W3; x >= 1; x--, i--) {
           let v = d[i];
@@ -6902,14 +6902,14 @@ void main() {
       if (!edge.left) d[y * PW2] = 0;
       if (!edge.right) d[y * PW2 + PW2 - 1] = 0;
     }
-    for (let y = 0; y < H2; y++) {
+    for (let y = 0; y < H3; y++) {
       for (let x = 0, i = y * W3, j = (y + 1) * PW2 + 1; x < W3; x++, i++, j++) d[j] = solid[i] ? 6e4 : 0;
       if ((y & 127) === 127 && due()) yield;
     }
     if (due()) yield;
     yield* chamfer();
     if (due()) yield;
-    for (let y = 0; y < H2; y++) {
+    for (let y = 0; y < H3; y++) {
       for (let x = 0, i = y * W3, j = (y + 1) * PW2 + 1; x < W3; x++, i++, j++) {
         const v = (d[j] + 1) / 3 | 0;
         dist[i] = v > 255 ? 255 : v;
@@ -6918,14 +6918,14 @@ void main() {
     }
     if (due()) yield;
     d.fill(6e4);
-    for (let y = 0; y < H2; y++) {
+    for (let y = 0; y < H3; y++) {
       for (let x = 0, i = y * W3, j = (y + 1) * PW2 + 1; x < W3; x++, i++, j++) d[j] = solid[i] ? 0 : 6e4;
       if ((y & 127) === 127 && due()) yield;
     }
     if (due()) yield;
     yield* chamfer();
     if (due()) yield;
-    for (let y = 0; y < H2; y++) {
+    for (let y = 0; y < H3; y++) {
       for (let x = 0, i = y * W3, j = (y + 1) * PW2 + 1; x < W3; x++, i++, j++) {
         const v = (d[j] + 1) / 3 | 0;
         distOut[i] = v > 255 ? 255 : v;
@@ -6936,7 +6936,7 @@ void main() {
     return { up, dn, lf, rt, dist, distOut };
   }
   function* buildSurfaceSteps(grid2, due) {
-    const T = TILE_SIZE, tw = grid2.w, th = grid2.h, W3 = grid2.pxW, H2 = grid2.pxH, N = W3 * H2;
+    const T = TILE_SIZE, tw = grid2.w, th = grid2.h, W3 = grid2.pxW, H3 = grid2.pxH, N = W3 * H3;
     const kinds = grid2.kinds, mats = grid2.mats;
     const solid = new Uint8Array(N), back = new Uint8Array(N);
     const backTile = new Uint8Array(tw * th);
@@ -6989,7 +6989,7 @@ void main() {
       }
     }
     if (due()) yield;
-    const { up, dn, lf, rt, dist, distOut } = yield* pixelFieldSteps(solid, W3, H2, due, EDGE_SOLID);
+    const { up, dn, lf, rt, dist, distOut } = yield* pixelFieldSteps(solid, W3, H3, due, EDGE_SOLID);
     const K2 = (tx, ty) => tx < 0 || ty < 0 || tx >= tw || ty >= th ? TILE.SOLID : kinds[ty * tw + tx];
     const M = (tx, ty) => tx < 0 || ty < 0 || tx >= tw || ty >= th ? 0 : mats[ty * tw + tx] || 1;
     const sol = (tx, ty) => isSolidKind(K2(tx, ty));
@@ -7134,7 +7134,7 @@ void main() {
     }
     return {
       w: W3,
-      h: H2,
+      h: H3,
       tw,
       th,
       solid,
@@ -7159,17 +7159,17 @@ void main() {
       ladders,
       corners,
       sky: (x, y) => skyOfTile(x >> 3, y >> 3),
-      solidAt: (x, y) => x < 0 || y < 0 || x >= W3 || y >= H2 ? 255 : solid[y * W3 + x],
-      distAt: (x, y) => x < 0 || y < 0 || x >= W3 || y >= H2 ? 255 : dist[y * W3 + x]
+      solidAt: (x, y) => x < 0 || y < 0 || x >= W3 || y >= H3 ? 255 : solid[y * W3 + x],
+      distAt: (x, y) => x < 0 || y < 0 || x >= W3 || y >= H3 ? 255 : dist[y * W3 + x]
     };
   }
   var MASK_SURFACE_OPTIONS = takes("maskSurface", "cell edgeSolid", "", { edgeSolid: "top bottom left right" });
   var LAYER_MASK_OPTIONS = takes("layerMask", "zMin zMax colors value");
   function despeckle(pb, solid, keep, zMin = 1, zMax = 255, yFrom = 1, yTo = pb.h - 1) {
-    const W3 = pb.w, H2 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
+    const W3 = pb.w, H3 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
     let orphans = 0, tested = 0;
     if (yFrom < 1) yFrom = 1;
-    if (yTo > H2 - 1) yTo = H2 - 1;
+    if (yTo > H3 - 1) yTo = H3 - 1;
     for (let y = yFrom; y < yTo; y++) {
       for (let x = 1, p = y * W3 + 1; x < W3 - 1; x++, p++) {
         if (solid && !solid[p] || keep && keep[p]) continue;
@@ -7207,10 +7207,10 @@ void main() {
   var JOIN_LINE = 6;
   var JOIN_ZGAP = 12;
   function joinDabs(pb, keep, yFrom = 1, yTo = pb.h - 1) {
-    const W3 = pb.w, H2 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
+    const W3 = pb.w, H3 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
     let joined = 0;
     if (yFrom < 1) yFrom = 1;
-    if (yTo > H2 - 1) yTo = H2 - 1;
+    if (yTo > H3 - 1) yTo = H3 - 1;
     for (let y = yFrom; y < yTo; y++) {
       for (let x = 1, p = y * W3 + 1; x < W3 - 1; x++, p++) {
         const i = p * 4, z = u[i];
@@ -7223,7 +7223,7 @@ void main() {
         if (et || eb) {
           let n = 1;
           if (et) for (let j = t, yy = y - 1; n < JOIN_VMIN && yy >= 0 && u[j] !== 0 && a[j] === c0 && a[j + 1] === c1 && a[j + 2] === c2; j -= W4, yy--) n++;
-          if (eb) for (let j = b, yy = y + 1; n < JOIN_VMIN && yy < H2 && u[j] !== 0 && a[j] === c0 && a[j + 1] === c1 && a[j + 2] === c2; j += W4, yy++) n++;
+          if (eb) for (let j = b, yy = y + 1; n < JOIN_VMIN && yy < H3 && u[j] !== 0 && a[j] === c0 && a[j + 1] === c1 && a[j + 2] === c2; j += W4, yy++) n++;
           if (n >= JOIN_VMIN) continue;
         } else {
           const nw = t - 4, ne = t + 4, sw = b - 4, se = b + 4;
@@ -7231,7 +7231,7 @@ void main() {
           if (u[ne] !== 0 && u[sw] !== 0 && a[ne] === c0 && a[ne + 1] === c1 && a[ne + 2] === c2 && a[sw] === c0 && a[sw + 1] === c1 && a[sw + 2] === c2) continue;
         }
         let rows = 1;
-        for (let dir = -1; dir <= 1; dir += 2) for (let xx = x, yy = y + dir, lean = 0; rows < JOIN_LINE && yy >= 0 && yy < H2; yy += dir) {
+        for (let dir = -1; dir <= 1; dir += 2) for (let xx = x, yy = y + dir, lean = 0; rows < JOIN_LINE && yy >= 0 && yy < H3; yy += dir) {
           let to = -9;
           for (let k = 0; k < 3 && to === -9; k++) {
             const dx = k === 0 ? lean : k === 1 ? lean ? 0 : -1 : lean ? -lean : 1, q = xx + dx, j = (yy * W3 + q) * 4;
@@ -7268,12 +7268,12 @@ void main() {
     return joined;
   }
   function bevelNormals(pb, radius = 2, depthGap = 10, yFrom = 0, yTo = pb.h, thinFlat = true) {
-    const W3 = pb.w, H2 = pb.h, u = pb.aux, W4 = W3 * 4;
+    const W3 = pb.w, H3 = pb.h, u = pb.aux, W4 = W3 * 4;
     let count2 = 0;
     if (yFrom < 0) yFrom = 0;
-    if (yTo > H2) yTo = H2;
+    if (yTo > H3) yTo = H3;
     for (let y = yFrom; y < yTo; y++) {
-      const yIn = y >= radius && y < H2 - radius;
+      const yIn = y >= radius && y < H3 - radius;
       for (let x = 0, k = y * W4; x < W3; x++, k += 4) {
         const z = u[k];
         if (z === 0) continue;
@@ -7347,7 +7347,7 @@ void main() {
         let sx = 0, sy = 0;
         for (let dy = -radius; dy <= radius; dy++) {
           const yy = y + dy;
-          if (yy < 0 || yy >= H2) continue;
+          if (yy < 0 || yy >= H3) continue;
           for (let dx = -radius; dx <= radius; dx++) {
             if (dx === 0 && dy === 0) continue;
             const xx = x + dx;
@@ -7372,10 +7372,10 @@ void main() {
     return count2;
   }
   function joinNormals(pb, yFrom = 1, yTo = pb.h - 1) {
-    const W3 = pb.w, H2 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
+    const W3 = pb.w, H3 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
     let joined = 0;
     if (yFrom < 1) yFrom = 1;
-    if (yTo > H2 - 1) yTo = H2 - 1;
+    if (yTo > H3 - 1) yTo = H3 - 1;
     for (let y = yFrom; y < yTo; y++) {
       for (let x = 1, i = (y * W3 + 1) * 4; x < W3 - 1; x++, i += 4) {
         const z = u[i];
@@ -8178,14 +8178,14 @@ void main() {
     return (c) => empty <= 0 ? 1 : c >= full ? 1 : c >= thr ? 0.55 + 0.45 * (c - thr) / Math.max(1e-9, full - thr) : c >= off ? 0.07 : 0;
   }
   var share = (e) => Math.min(0.9, Math.max(0, e ?? 0.5));
-  function pack(W3, H2, d, tries, seed) {
-    const cs = d / Math.SQRT2, gw = Math.max(1, Math.ceil(W3 / cs)), gh = Math.max(1, Math.ceil(H2 / cs)), d2 = d * d;
-    const cw = Math.min(cs, W3), ch = Math.min(cs, H2);
+  function pack(W3, H3, d, tries, seed) {
+    const cs = d / Math.SQRT2, gw = Math.max(1, Math.ceil(W3 / cs)), gh = Math.max(1, Math.ceil(H3 / cs)), d2 = d * d;
+    const cw = Math.min(cs, W3), ch = Math.min(cs, H3);
     const grid2 = new Int32Array(gw * gh).fill(-1);
     const at = [], h = [];
     for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) for (let t = 0; t < tries; t++) {
       const px2 = (gx + hash2(gx * 3 + t, gy, seed + 11)) * cw, py = (gy + hash2(gx, gy * 3 + t, seed + 13)) * ch;
-      if (px2 >= W3 || py >= H2) continue;
+      if (px2 >= W3 || py >= H3) continue;
       const cx = px2 / cs | 0, cy = py / cs | 0;
       let ok = grid2[cy * gw + cx] < 0;
       for (let j = Math.max(0, cy - 2); ok && j <= Math.min(gh - 1, cy + 2); j++) for (let i = Math.max(0, cx - 2); i <= Math.min(gw - 1, cx + 2); i++) {
@@ -8520,12 +8520,12 @@ void main() {
      * @param {number} cx @param {number} cy @param {number} r @param {number} v @param {number} sv shade tone (0 = none)
      * @param {number} sx @param {number} sy shade direction @param {number} cut −1..1 where the shade starts across r
      */
-    blob(cx, cy, r, v, sv, sx, sy, cut) {
+    blob(cx, cy, r, v, sv, sx, sy, cut2) {
       const W3 = this.w;
       for (let y = Math.max(0, Math.ceil(cy - r)); y <= Math.min(this.h - 1, Math.floor(cy + r)); y++) {
         const dx = Math.sqrt(Math.max(0, r * r - (y - cy) * (y - cy)));
         const x0 = Math.max(0, Math.ceil(cx - dx)), x1 = Math.min(W3 - 1, Math.floor(cx + dx));
-        for (let x = x0; x <= x1; x++) this.d[y * W3 + x] = sv && (x - cx) * sx + (y - cy) * sy > cut * r ? sv : v;
+        for (let x = x0; x <= x1; x++) this.d[y * W3 + x] = sv && (x - cx) * sx + (y - cy) * sy > cut2 * r ? sv : v;
       }
     }
     /**
@@ -8599,8 +8599,8 @@ void main() {
      * flush() runs it first.
      */
     despeckle() {
-      const W3 = this.w, H2 = this.h, d = this.d;
-      for (let y = 1; y < H2 - 1; y++) {
+      const W3 = this.w, H3 = this.h, d = this.d;
+      for (let y = 1; y < H3 - 1; y++) {
         for (let x = 1, i = y * W3 + 1; x < W3 - 1; x++, i++) {
           const c = d[i];
           if (!c) continue;
@@ -9324,18 +9324,18 @@ void main() {
   }
   var ACROSS = 64;
   function latticeOf(tiles, seed) {
-    const A2 = new Float32Array(tiles * ACROSS);
-    for (let v = 0; v < ACROSS; v++) for (let u = 0; u < tiles; u++) A2[v * tiles + u] = hash2(u, v, seed);
-    return A2;
+    const A3 = new Float32Array(tiles * ACROSS);
+    for (let v = 0; v < ACROSS; v++) for (let u = 0; u < tiles; u++) A3[v * tiles + u] = hash2(u, v, seed);
+    return A3;
   }
   var UV = new Float64Array(3);
-  function noise(A2, tiles) {
+  function noise(A3, tiles) {
     const u = UV[0], v = UV[1];
     const a = Math.floor(u), b = Math.floor(v);
     let f = u - a, g = v - b;
     f = f * f * (3 - 2 * f);
     g = g * g * (3 - 2 * g);
-    const i = (a % tiles + tiles) % tiles, j = i + 1 === tiles ? 0 : i + 1, r = (b & ACROSS - 1) * tiles, s = (b + 1 & ACROSS - 1) * tiles, p = A2[r + i] + (A2[r + j] - A2[r + i]) * f, q = A2[s + i] + (A2[s + j] - A2[s + i]) * f;
+    const i = (a % tiles + tiles) % tiles, j = i + 1 === tiles ? 0 : i + 1, r = (b & ACROSS - 1) * tiles, s = (b + 1 & ACROSS - 1) * tiles, p = A3[r + i] + (A3[r + j] - A3[r + i]) * f, q = A3[s + i] + (A3[s + j] - A3[s + i]) * f;
     UV[2] = p + (q - p) * g;
   }
   var FINISH = takes("createSoftFinish", "edge inside foot wind every seed unit");
@@ -9386,14 +9386,14 @@ void main() {
     };
     const ROUND2 = new Float64Array(1);
     function open2(mask, thin) {
-      const H2 = (
+      const H3 = (
         /** @type {NonNullable<typeof holes>} */
         holes
-      ), s = ROUND2[0] * H2.shift;
+      ), s = ROUND2[0] * H3.shift;
       for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (mask[i] && thin[i] > 0.02) {
-        UV[0] = (x * wx + y * wy) / H2.long - s;
-        UV[1] = (y * wx - x * wy) / H2.thin;
-        noise(H2.A, H2.tiles);
+        UV[0] = (x * wx + y * wy) / H3.long - s;
+        UV[1] = (y * wx - x * wy) / H3.thin;
+        noise(H3.A, H3.tiles);
         if (UV[2] < thin[i] * OPEN) mask[i] = 0;
       }
     }
@@ -9430,20 +9430,20 @@ void main() {
     }
     function measure2(mask, light, calm2) {
       const at = (f, shares, on) => {
-        const H2 = new Uint32Array(512);
+        const H3 = new Uint32Array(512);
         let n = 0;
         for (let i = 0; i < N; i++) if (mask[i] && on(i)) {
-          H2[clamp2(f[i], 0, 0.999) * 512 | 0]++;
+          H3[clamp2(f[i], 0, 0.999) * 512 | 0]++;
           n++;
         }
         return shares.map((s) => {
           let q = 0, k = 0;
-          while (k < 511 && q + H2[k] < s * n) q += H2[k++];
+          while (k < 511 && q + H3[k] < s * n) q += H3[k++];
           return (k + 0.5) / 512;
         });
       };
-      const [cut] = I.drawn < 1 ? at(calm2, [1 - I.drawn], () => true) : [-1], [deep] = I.drawn < 1 ? at(calm2, [I.deep], (i) => calm2[i] < cut) : [-1];
-      return Float64Array.from([cut, deep, ...at(light, [I.shade * I.deep, ...Array.from({ length: I.steps }, (_, k) => I.shade + (1 - I.shade) * (k / I.steps) ** 0.8)], (i) => calm2[i] >= cut)]);
+      const [cut2] = I.drawn < 1 ? at(calm2, [1 - I.drawn], () => true) : [-1], [deep] = I.drawn < 1 ? at(calm2, [I.deep], (i) => calm2[i] < cut2) : [-1];
+      return Float64Array.from([cut2, deep, ...at(light, [I.shade * I.deep, ...Array.from({ length: I.steps }, (_, k) => I.shade + (1 - I.shade) * (k / I.steps) ** 0.8)], (i) => calm2[i] >= cut2)]);
     }
     return {
       /** tones it gives: 0 deep shade, 1 shade, then the lit ones */
@@ -9484,13 +9484,13 @@ void main() {
        */
       inside(mask, light, calm2, tone3) {
         if (marks === null) marks = measure2(mask, light, calm2);
-        const cut = marks[0], deep = marks[1], ends = marks.length - 2;
+        const cut2 = marks[0], deep = marks[1], ends = marks.length - 2;
         for (let i = 0; i < N; i++) {
           if (mask[i] === 0) {
             tone3[i] = -1;
             continue;
           }
-          if (cut >= 0 && calm2[i] + 0.12 * (light[i] - calm2[i]) < cut) {
+          if (cut2 >= 0 && calm2[i] + 0.12 * (light[i] - calm2[i]) < cut2) {
             tone3[i] = calm2[i] < deep ? 0 : 1;
             continue;
           }
@@ -9735,7 +9735,7 @@ void main() {
   function createSculptGrid(w, h, o = {}) {
     SCULPT_GRID_OPTIONS(o);
     const N = w * h, MAXR = o.maxRects ?? 256;
-    const part2 = new Uint8Array(N), tone3 = new Uint8Array(N);
+    const part3 = new Uint8Array(N), tone3 = new Uint8Array(N);
     const bb = new Int32Array([w, h, -1, -1]);
     const XS = new Float64Array(256);
     const list = { rx: new Int16Array(MAXR), ry: new Int16Array(MAXR), rw: new Int16Array(MAXR), rh: new Int16Array(MAXR), key: new Uint8Array(MAXR), n: 0, nSil: 0, dropped: 0 };
@@ -9745,7 +9745,7 @@ void main() {
     const ox = o.ox ?? w >> 1, oy = o.oy ?? h - 2;
     function put(x, y, p) {
       if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) return;
-      part2[y * w + x] = p;
+      part3[y * w + x] = p;
       if (x < bb[0]) bb[0] = x;
       if (x > bb[2]) bb[2] = x;
       if (y < bb[1]) bb[1] = y;
@@ -9821,7 +9821,7 @@ void main() {
       h,
       ox,
       oy,
-      part: part2,
+      part: part3,
       tone: tone3,
       bb,
       list,
@@ -9830,7 +9830,7 @@ void main() {
         if (bb[2] >= bb[0]) {
           for (let y = bb[1]; y <= bb[3]; y++) {
             const row = y * w;
-            part2.fill(0, row + bb[0], row + bb[2] + 1);
+            part3.fill(0, row + bb[0], row + bb[2] + 1);
             tone3.fill(0, row + bb[0], row + bb[2] + 1);
           }
         }
@@ -9899,7 +9899,7 @@ void main() {
         const sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
         let err = dx + dy;
         for (let guard = 0; guard < w + h; guard++) {
-          if (!onlyEmpty || ax > 0 && ay > 0 && ax < w - 1 && ay < h - 1 && part2[ay * w + ax] === 0) put(ax, ay, p);
+          if (!onlyEmpty || ax > 0 && ay > 0 && ax < w - 1 && ay < h - 1 && part3[ay * w + ax] === 0) put(ax, ay, p);
           if (ax === bx && ay === by) break;
           const e2 = 2 * err;
           if (e2 >= dy) {
@@ -9919,17 +9919,17 @@ void main() {
         for (let y = bb[1]; y <= bb[3]; y++) {
           const row = y * w;
           for (let x = bb[0]; x <= bb[2]; x++) {
-            const i = row + x, p = part2[i];
+            const i = row + x, p = part3[i];
             if (p === 0) continue;
             if (p <= LM) {
               tone3[i] = c.limbTone ? c.limbTone(p) : OUT4;
               continue;
             }
-            if (part2[i - 1] <= LM || part2[i + 1] <= LM || part2[i - w] <= LM || part2[i + w] <= LM) {
+            if (part3[i - 1] <= LM || part3[i + 1] <= LM || part3[i - w] <= LM || part3[i + w] <= LM) {
               tone3[i] = OUT4;
               continue;
             }
-            const isRim = RIM >= 0 && i - 2 * w >= 0 && part2[i - 2 * w] <= LM;
+            const isRim = RIM >= 0 && i - 2 * w >= 0 && part3[i - 2 * w] <= LM;
             let t = c.tone ? c.tone(x, y, p, isRim) : -1;
             if (t < 0) t = isRim ? RIM : MID;
             tone3[i] = t;
@@ -10936,11 +10936,11 @@ void main() {
   var POSE_OPTIONS = often(takes("fig.begin", "sy sx shear rot turn dx dy yaw"));
   function createFigure(o) {
     OPTIONS31(o);
-    const [W3, H2] = o.size;
+    const [W3, H3] = o.size;
     const names = Object.keys(o.parts), nParts = names.length;
     if (names.length < 1 || names.length > MAXP - 1) throw new Error(`createFigure: 1–${MAXP - 1} parts`);
-    const ox = o.root ? o.root[0] : W3 >> 1, oy = o.root ? o.root[1] : H2 - 4;
-    const G2 = createSculptGrid(W3, H2, { ox, oy, maxRects: o.maxRects ?? Math.max(512, W3 * H2 >> 3) });
+    const ox = o.root ? o.root[0] : W3 >> 1, oy = o.root ? o.root[1] : H3 - 4;
+    const G2 = createSculptGrid(W3, H3, { ox, oy, maxRects: o.maxRects ?? Math.max(512, W3 * H3 >> 3) });
     const M = createAffine(), Mi = createAffine(), MPi = createAffine(), MP = createAffine();
     let lx = o.light ? o.light[0] : -0.6, ly = o.light ? o.light[1] : -0.8;
     {
@@ -10956,11 +10956,11 @@ void main() {
     const flat2 = new Uint8Array(MAXP), seam = new Uint8Array(MAXP), group = new Uint8Array(MAXP), fin = new Uint8Array(MAXP), noLine = new Uint8Array(MAXP);
     const pattern = new Array(MAXP).fill(null);
     const cellsOf = new Array(MAXP).fill(null);
-    const part2 = /* @__PURE__ */ Object.create(null);
+    const part3 = /* @__PURE__ */ Object.create(null);
     names.forEach((name, i) => {
       const id = i + 1, p = o.parts[name], n = p.ramp.length;
       if (n < 1 || n > 12) throw new Error(`createFigure: part ${name} needs 1–12 ramp colours`);
-      part2[name] = id;
+      part3[name] = id;
       key0[id] = colors.length;
       nSteps[id] = n;
       base[id] = Math.min(n - 1, p.base ?? (n <= 4 ? 1 : 2));
@@ -10973,7 +10973,7 @@ void main() {
       cellsOf[id] = p.cells ?? null;
       group[id] = id;
       if (p.join !== void 0) {
-        const j = part2[p.join];
+        const j = part3[p.join];
         if (j === void 0) throw new Error(`createFigure: part ${name} joins '${p.join}', which is not declared before it`);
         group[id] = group[j];
       }
@@ -10991,7 +10991,7 @@ void main() {
     if (colors.length > 255) throw new Error("createFigure: more than 254 colours");
     const order = new Uint8Array(colors.length - 1);
     for (let k = 1; k < colors.length; k++) order[k - 1] = k;
-    const A2 = new Float64Array(2), B2 = new Float64Array(2), XS = new Float64Array(MAXV), YS = new Float64Array(MAXV);
+    const A3 = new Float64Array(2), B2 = new Float64Array(2), XS = new Float64Array(MAXV), YS = new Float64Array(MAXV);
     const US = new Float64Array(MAXV), VS = new Float64Array(MAXV);
     const IK = createTwoBone();
     const joint = { ju: 0, jv: 0, eu: 0, ev: 0 };
@@ -11007,8 +11007,8 @@ void main() {
     };
     setLight();
     const ST2 = new Float64Array(5);
-    const squeezed = new Uint8Array(MAXP), fixT = new Uint8Array(W3 * H2);
-    const marked = new Uint8Array(W3 * H2);
+    const squeezed = new Uint8Array(MAXP), fixT = new Uint8Array(W3 * H3);
+    const marked = new Uint8Array(W3 * H3);
     const noteSqueeze = (id, wide) => {
       if (ST2[SK] > 0 || ST2[Z_] === 0 || wide < 4) return;
       const t = FR.turn < 0 ? -FR.turn : FR.turn;
@@ -11016,7 +11016,7 @@ void main() {
     };
     const Z_ = 0, PX0 = 1, SK = 2, FRONT = 3, SLIDE = 4;
     const TMP = 255, NF = 64, FN = 20;
-    const own = new Uint8Array(W3 * H2), OF = new Float64Array(NF * FN), ownId = new Uint8Array(NF), OI = new Float64Array(3), MO = new Float64Array(6), MOi = new Float64Array(6);
+    const own = new Uint8Array(W3 * H3), OF = new Float64Array(NF * FN), ownId = new Uint8Array(NF), OI = new Float64Array(3), MO = new Float64Array(6), MOi = new Float64Array(6);
     let nOwn = 0;
     function ownFrame(id) {
       const z = OI[0];
@@ -11059,7 +11059,7 @@ void main() {
       return f;
     }
     function retag(x0, y0, x1, y1, id, f) {
-      const xa = x0 < 1 ? 1 : x0, xb = x1 > W3 - 2 ? W3 - 2 : x1, ya = y0 < 1 ? 1 : y0, yb = y1 > H2 - 2 ? H2 - 2 : y1, pa = G2.part;
+      const xa = x0 < 1 ? 1 : x0, xb = x1 > W3 - 2 ? W3 - 2 : x1, ya = y0 < 1 ? 1 : y0, yb = y1 > H3 - 2 ? H3 - 2 : y1, pa = G2.part;
       for (let y = ya; y <= yb; y++) {
         const row = y * W3;
         for (let x = xa; x <= xb; x++) if (pa[row + x] === TMP) {
@@ -11085,7 +11085,7 @@ void main() {
       FR.turn = t;
     }
     const F = {
-      part: Object.freeze(part2),
+      part: Object.freeze(part3),
       colors,
       G: G2,
       M,
@@ -11193,10 +11193,10 @@ void main() {
       capsule(u0, v0, u1, v1, r0, r1, id) {
         if (F.dry) return;
         if (!(id > 0 && id <= nParts)) noPart("capsule", id, names);
-        affineApply(M, u0, v0, A2);
+        affineApply(M, u0, v0, A3);
         affineApply(M, u1, v1, B2);
         if (pattern[id] === null || ST2[Z_] === 0 && nOwn === 0) {
-          G2.capsule(A2[0], A2[1], B2[0], B2[1], r0, r1, id);
+          G2.capsule(A3[0], A3[1], B2[0], B2[1], r0, r1, id);
           return;
         }
         const rm = r0 > r1 ? r0 : r1;
@@ -11204,8 +11204,8 @@ void main() {
         OI[1] = (u0 < u1 ? u0 : u1) - rm;
         OI[2] = (u0 > u1 ? u0 : u1) + rm;
         const f = ownFrame(id);
-        G2.capsule(A2[0], A2[1], B2[0], B2[1], r0, r1, TMP);
-        retag(Math.floor((A2[0] < B2[0] ? A2[0] : B2[0]) - rm), Math.floor((A2[1] < B2[1] ? A2[1] : B2[1]) - rm), Math.ceil((A2[0] > B2[0] ? A2[0] : B2[0]) + rm), Math.ceil((A2[1] > B2[1] ? A2[1] : B2[1]) + rm), id, f);
+        G2.capsule(A3[0], A3[1], B2[0], B2[1], r0, r1, TMP);
+        retag(Math.floor((A3[0] < B2[0] ? A3[0] : B2[0]) - rm), Math.floor((A3[1] < B2[1] ? A3[1] : B2[1]) - rm), Math.ceil((A3[0] > B2[0] ? A3[0] : B2[0]) + rm), Math.ceil((A3[1] > B2[1] ? A3[1] : B2[1]) + rm), id, f);
       },
       ellipse(u, v, ru, rv, id, tilt = 0) {
         if (F.dry) return;
@@ -11223,15 +11223,15 @@ void main() {
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (let k = 0; k < 4; k++) {
           const a = k < 2 ? k ? -ru : ru : 0, b = k < 2 ? 0 : k === 2 ? rv : -rv;
-          affineApply(M, u + (a * c - b * s) * sc, v + a * s + b * c, A2);
+          affineApply(M, u + (a * c - b * s) * sc, v + a * s + b * c, A3);
           const e = Math.max(ru, rv);
-          if (A2[0] - e < x0) x0 = A2[0] - e;
-          if (A2[0] + e > x1) x1 = A2[0] + e;
-          if (A2[1] - e < y0) y0 = A2[1] - e;
-          if (A2[1] + e > y1) y1 = A2[1] + e;
+          if (A3[0] - e < x0) x0 = A3[0] - e;
+          if (A3[0] + e > x1) x1 = A3[0] + e;
+          if (A3[1] - e < y0) y0 = A3[1] - e;
+          if (A3[1] + e > y1) y1 = A3[1] + e;
         }
         const xa = Math.max(1, Math.floor(x0)), xb = Math.min(W3 - 2, Math.ceil(x1));
-        const ya = Math.max(1, Math.floor(y0)), yb = Math.min(H2 - 2, Math.ceil(y1));
+        const ya = Math.max(1, Math.floor(y0)), yb = Math.min(H3 - 2, Math.ceil(y1));
         const iu = 1 / Math.max(0.25, ru), iv = 1 / Math.max(0.25, rv);
         const m0 = Mi[0], m1 = Mi[1], m2 = Mi[2], m3 = Mi[3], m4 = Mi[4], m5 = Mi[5];
         for (let y = ya; y <= yb; y++) {
@@ -11286,9 +11286,9 @@ void main() {
           noteSqueeze(id, hi2 - lo2);
         }
         for (let i = 0; i < k; i++) {
-          affineApply(M, cu + (us[i] - cu) * sc, vs[i], A2);
-          XS[i] = A2[0];
-          YS[i] = A2[1];
+          affineApply(M, cu + (us[i] - cu) * sc, vs[i], A3);
+          XS[i] = A3[0];
+          YS[i] = A3[1];
         }
         if (pattern[id] === null || ST2[Z_] === 0 && nOwn === 0) {
           G2.polyFill(XS, YS, k, id);
@@ -11313,18 +11313,18 @@ void main() {
       line(u0, v0, u1, v1, id, onlyEmpty = false) {
         if (F.dry) return;
         if (!(id > 0 && id <= nParts)) noPart("line", id, names);
-        affineApply(M, u0, v0, A2);
+        affineApply(M, u0, v0, A3);
         affineApply(M, u1, v1, B2);
         if (pattern[id] === null || ST2[Z_] === 0 && nOwn === 0) {
-          G2.line(A2[0], A2[1], B2[0], B2[1], id, onlyEmpty);
+          G2.line(A3[0], A3[1], B2[0], B2[1], id, onlyEmpty);
           return;
         }
         OI[0] = ST2[Z_];
         OI[1] = u0 < u1 ? u0 : u1;
         OI[2] = u0 > u1 ? u0 : u1;
         const f = ownFrame(id);
-        G2.line(A2[0], A2[1], B2[0], B2[1], TMP, onlyEmpty);
-        retag(Math.floor(A2[0] < B2[0] ? A2[0] : B2[0]), Math.floor(A2[1] < B2[1] ? A2[1] : B2[1]), Math.floor(A2[0] > B2[0] ? A2[0] : B2[0]), Math.floor(A2[1] > B2[1] ? A2[1] : B2[1]), id, f);
+        G2.line(A3[0], A3[1], B2[0], B2[1], TMP, onlyEmpty);
+        retag(Math.floor(A3[0] < B2[0] ? A3[0] : B2[0]), Math.floor(A3[1] < B2[1] ? A3[1] : B2[1]), Math.floor(A3[0] > B2[0] ? A3[0] : B2[0]), Math.floor(A3[1] > B2[1] ? A3[1] : B2[1]), id, f);
       },
       limb(u0, v0, tu, tv, l1, l2, bend, r0, r1, r2, id) {
         solveTwoBone(IK, u0, -v0, tu, -tv, l1, l2, bend);
@@ -11338,12 +11338,12 @@ void main() {
       capsuleZ(u0, v0, z0, u1, v1, z1, r0, r1, id) {
         if (F.dry) return;
         if (!(id > 0 && id <= nParts)) noPart("capsuleZ", id, names);
-        affineApply(M, u0, v0, A2);
+        affineApply(M, u0, v0, A3);
         affineApply(M, u1, v1, B2);
-        const ax = A2[0] + (z0 - ST2[Z_]) * ST2[SLIDE], bx = B2[0] + (z1 - ST2[Z_]) * ST2[SLIDE];
+        const ax = A3[0] + (z0 - ST2[Z_]) * ST2[SLIDE], bx = B2[0] + (z1 - ST2[Z_]) * ST2[SLIDE];
         const zc = (z0 + z1) * 0.5;
         if (pattern[id] === null || zc === 0 && nOwn === 0) {
-          G2.capsule(ax, A2[1], bx, B2[1], r0, r1, id);
+          G2.capsule(ax, A3[1], bx, B2[1], r0, r1, id);
           return;
         }
         const rm = r0 > r1 ? r0 : r1;
@@ -11351,8 +11351,8 @@ void main() {
         OI[1] = (u0 < u1 ? u0 : u1) - rm;
         OI[2] = (u0 > u1 ? u0 : u1) + rm;
         const f = ownFrame(id);
-        G2.capsule(ax, A2[1], bx, B2[1], r0, r1, TMP);
-        retag(Math.floor((ax < bx ? ax : bx) - rm), Math.floor((A2[1] < B2[1] ? A2[1] : B2[1]) - rm), Math.ceil((ax > bx ? ax : bx) + rm), Math.ceil((A2[1] > B2[1] ? A2[1] : B2[1]) + rm), id, f);
+        G2.capsule(ax, A3[1], bx, B2[1], r0, r1, TMP);
+        retag(Math.floor((ax < bx ? ax : bx) - rm), Math.floor((A3[1] < B2[1] ? A3[1] : B2[1]) - rm), Math.ceil((ax > bx ? ax : bx) + rm), Math.ceil((A3[1] > B2[1] ? A3[1] : B2[1]) + rm), id, f);
       },
       limbZ(u0, v0, z0, tu, tv, tz, l1, l2, bend, r0, r1, r2, id) {
         const dz = tz - z0, L = l1 + l2, k = Math.sqrt(Math.max(0.09, 1 - dz * dz / (L * L)));
@@ -11441,8 +11441,8 @@ void main() {
     function patternAt(pf, i, x, y) {
       const f = nOwn ? own[i] : 0;
       if (f === 0) {
-        affineApply(MPi, x + 0.5, y + 0.5, A2);
-        return pf(A2[0], A2[1]);
+        affineApply(MPi, x + 0.5, y + 0.5, A3);
+        return pf(A3[0], A3[1]);
       }
       const o2 = f * FN, dx = x + 0.5 - OF[o2 + 18], dy = y + 0.5 - OF[o2 + 19];
       return pf(OF[o2 + 6] + (OF[o2] * dx + OF[o2 + 1] * dy) * OF[o2 + 7], OF[o2 + 3] * dx + OF[o2 + 4] * dy);
@@ -11523,7 +11523,7 @@ void main() {
               let dL = MARCH, dD = MARCH, hitL = 0;
               for (let k = 1; k <= MARCH; k++) {
                 const xx = x + MX[k], yy = y + MY[k];
-                const q = xx < 0 || yy < 0 || xx >= W3 || yy >= H2 ? 0 : partA[yy * W3 + xx];
+                const q = xx < 0 || yy < 0 || xx >= W3 || yy >= H3 ? 0 : partA[yy * W3 + xx];
                 if (q === 0 || group[q] !== gp) {
                   dL = k;
                   hitL = q;
@@ -11532,7 +11532,7 @@ void main() {
               }
               for (let k = 1; k <= MARCH; k++) {
                 const xx = x - MX[k], yy = y - MY[k];
-                const q = xx < 0 || yy < 0 || xx >= W3 || yy >= H2 ? 0 : partA[yy * W3 + xx];
+                const q = xx < 0 || yy < 0 || xx >= W3 || yy >= H3 ? 0 : partA[yy * W3 + xx];
                 if (q === 0 || group[q] !== gp) {
                   dD = k;
                   break;
@@ -13259,7 +13259,7 @@ void main() {
       const lean = slant ? slant * (bot - Y) : 0, near2 = patch ? patch * (valueNoise((X + lean) / S_.len(170), Y / S_.len(70), seed + 7) * 1.6 - 0.95) : 0;
       return fbm3((X + lean) / cx, Y / cy, seed) * (1 - soft + soft * prof) * open2 + near2 + (at ? at(X, Y) : 0);
     };
-    const T = traitsOf(q), W3 = Math.max(1, Math.ceil(x1 - x0)), H2 = Math.max(1, Math.ceil(bot - top)), N = W3 * H2, plain = !(T.torn || T.shared || T.stands);
+    const T = traitsOf(q), W3 = Math.max(1, Math.ceil(x1 - x0)), H3 = Math.max(1, Math.ceil(bot - top)), N = W3 * H3, plain = !(T.torn || T.shared || T.stands);
     const tone3 = new Int8Array(plain ? 0 : N).fill(-1), mask = new Uint8Array(tone3.length), light = new Float32Array(tone3.length), calm2 = new Float32Array(tone3.length), thin = new Float32Array(tone3.length), was = new Float32Array(tone3.length);
     let count2 = 0;
     for (let Y = top, i = 0; Y < bot; Y++) for (let X = x0; X < x1; X++, i++) {
@@ -13290,14 +13290,14 @@ void main() {
       thin[i] = clamp3(1 - (d2 - thr) * 5);
     }
     if (plain) return { count: count2 };
-    const F = createSoftFinish(W3, H2, { edge: T.edge, inside: T.inside, foot: T.foot, wind: [Math.sign(slant) * -40 || 40, 0], seed, unit: S_ });
+    const F = createSoftFinish(W3, H3, { edge: T.edge, inside: T.inside, foot: T.foot, wind: [Math.sign(slant) * -40 || 40, 0], seed, unit: S_ });
     F.edge(mask, 0, [was, light, calm2], thin);
     if (T.shared) F.inside(mask, light, calm2, tone3);
     else for (let i = 0; i < N; i++) tone3[i] = mask[i] ? 3 - Math.round(was[i] + (n > 3 ? 0 : 1)) : -1;
-    if (T.stands) F.foot(mask, tone3, () => H2 - 1, 0);
+    if (T.stands) F.foot(mask, tone3, () => H3 - 1, 0);
     const most = T.shared ? F.tones - 1 : 3;
     count2 = 0;
-    for (let y = 0, i = 0; y < H2; y++) for (let x = 0; x < W3; x++, i++) if (tone3[i] >= 0) {
+    for (let y = 0, i = 0; y < H3; y++) for (let x = 0; x < W3; x++, i++) if (tone3[i] >= 0) {
       count2++;
       pb.put(x0 + x, top + y, C2[clamp3(Math.round((most - tone3[i]) / most * (n - 1)), 0, n - 1)]);
     }
@@ -13576,9 +13576,9 @@ void main() {
   }
   var strikes = (S4) => [10, 8, 6, 5, 4][stats(S4).hammer];
   var recipe = (S4, slot, tier) => {
-    const s = SLOTS.find((x) => x.id === slot), t = stats(S4), cut = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, Math.ceil(n * (1 - t.savePart))])), ing = (n) => Math.ceil(n * (1 - t.save));
-    if (tier === 6) return { ingot: ing(240), metal: 5, parts: cut({ a: 100, b: 100 }) };
-    return { ingot: ing(Math.round(s.ingot * (1 + 1.3 * tier + 0.3 * tier * tier))), metal: tier, parts: tier ? cut(s.parts(tier)) : {} };
+    const s = SLOTS.find((x) => x.id === slot), t = stats(S4), cut2 = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, Math.ceil(n * (1 - t.savePart))])), ing = (n) => Math.ceil(n * (1 - t.save));
+    if (tier === 6) return { ingot: ing(240), metal: 5, parts: cut2({ a: 100, b: 100 }) };
+    return { ingot: ing(Math.round(s.ingot * (1 + 1.3 * tier + 0.3 * tier * tier))), metal: tier, parts: tier ? cut2(s.parts(tier)) : {} };
   };
   var ITEM_NAMES = { sword: "검", helm: "투구", armor: "갑옷", charm: "부적" };
   var itemName = (slot, tier) => tier === 6 ? "여명의 성검" : `${MINES[tier].ore} ${ITEM_NAMES[slot]}`;
@@ -13755,7 +13755,7 @@ void main() {
       P.flush(S4, b.cloud);
     } };
     const far = { name: "far", paint(ctx) {
-      const H2 = GY + 20, [F, M, N] = [ctx.layers.bg3, ctx.layers.bg2, ctx.layers.bg1], sharp = k === "snow" || k === "volcano" || k === "castle" || k === "throne";
+      const H3 = GY + 20, [F, M, N] = [ctx.layers.bg3, ctx.layers.bg2, ctx.layers.bg1], sharp = k === "snow" || k === "volcano" || k === "castle" || k === "throne";
       const land = (L, z, base, amp, t, sd, freq) => {
         tones(L, z);
         const top = [];
@@ -13766,7 +13766,7 @@ void main() {
         }
         for (let x = 0; x < L.w; x++) {
           const slope = top[Math.min(L.w - 1, x + 3)] - top[Math.max(0, x - 3)];
-          for (let y = top[x]; y < H2; y++) {
+          for (let y = top[x]; y < H3; y++) {
             const d = y - top[x];
             L.put(x, y, d < 2 || sharp && slope > 0 && d < 12 + noise1(x, sd, 5) * 6 ? t[2] : d < 16 + noise1(x, sd + 2, 9) * 7 ? t[1] : t[0]);
           }
@@ -14586,8 +14586,8 @@ void main() {
   function stamp(b, art2, x, y, o = {}) {
     const { rows, pal: P } = art2, w = rows[0].length, k = o.k ?? 1;
     if (k !== 1) {
-      const W3 = Math.round(w * k), H2 = Math.round(rows.length * k);
-      for (let j = 0; j < H2; j++) for (let i = 0; i < W3; i++) {
+      const W3 = Math.round(w * k), H3 = Math.round(rows.length * k);
+      for (let j = 0; j < H3; j++) for (let i = 0; i < W3; i++) {
         const c = P[rows[Math.floor(j / k)][Math.floor(i / k)]];
         if (c !== void 0) b.rect(x + (o.flip ? W3 - 1 - i : i) + (o.dx?.(j / k) ?? 0), y + j, 1, 1, c);
       }
@@ -14614,6 +14614,248 @@ void main() {
       }
     }
   }
+
+  // src/gear.js
+  var GEMS = [[3115602, 7329418], [3498168, 6464756], [6965432, 11832054], [12083244, 16756812], [2069648, 6745824], [11545680, 16737412], [3835592, 10149119]];
+  var CLOTH = [3425151, 4413608, 6453452, 9413864];
+  var LEATHER = [4860976, 7094838, 9723978, 12091996];
+  var trimOf = (t) => t === 0 ? LEATHER : t === 1 ? CLOTH : t === 5 ? [HOLY[0], HOLY[1], HOLY[2], 16777215] : [GOLD[0], GOLD[1], GOLD[2], GOLD[4]];
+  var H = Math.hypot;
+  var A = Math.abs;
+  var disc = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 < r * r;
+  var inPoly = (p, x, y) => {
+    let c = false;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+    return c;
+  };
+  var capsule = (x, y, ax, ay, bx, by, r0, r1) => {
+    const dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    return H(x - ax - dx * k, y - ay - dy * k) < r0 + (r1 - r0) * k;
+  };
+  var gem = (x, y, cx, cy, r, t) => !disc(x, y, cx, cy, r) ? -1 : disc(x, y, cx - r * 0.35, cy - r * 0.35, r * 0.42) ? 16777215 : disc(x, y, cx - r * 0.2, cy - r * 0.2, r * 0.85) ? GEMS[t][1] : GEMS[t][0];
+  var LEN2 = [27, 26.6, 28, 29, 30, 31, 33];
+  var WID = [1.9, 2.4, 2.1, 2.3, 2.5, 2.8, 2.7];
+  var bladeW = (t, l) => {
+    const L = LEN2[t], u = (l - 10.6) / (L - 10.6), tip = Math.min(1, (L - l) / (t === 1 ? 3 : 4.6)), w = WID[t];
+    const s = t === 2 ? 0.78 + 0.42 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.86) : t === 3 ? u < 0.16 ? 1.45 - u * 3 : 0.96 : t === 4 ? 0.86 + 0.36 * (1 - l * 0.27 % 1) : t === 5 ? u < 0.2 ? 0.72 : 1.12 - u * 0.24 : t === 6 ? u < 0.12 ? 1.5 - u * 4 : 1 : 1;
+    return w * s * tip;
+  };
+  var sword = (t) => {
+    const R3 = trimOf(t), gw = [3.4, 4.4, 5, 5.4, 5.6, 6.2, 7][t], bend = [0, 0, 0.05, 0.075, -0.05, 0.085, 0.1][t], gl = (k) => 10 + k * k * bend;
+    return {
+      metal(l, k) {
+        const a = A(k);
+        if (a < gw && A(l - gl(k)) < (t < 2 ? 0.95 : 1.15 - a * 0.06 + (t > 2 && a > gw - 1.6 ? 0.45 : 0))) return k < 0 ? 3 : 2;
+        if (l < 10.4 || l > LEN2[t]) return -1;
+        const w = bladeW(t, l);
+        if (a > w) return -1;
+        if (t !== 0 && l > 12.5 && l < LEN2[t] - 6 && a < 0.5) return t > 4 ? 4 : 1;
+        return k < -w * 0.52 ? 4 : k < 0 ? 3 : k > w * 0.62 ? 1 : 2;
+      },
+      trim(l, k) {
+        const g = t ? gem(l, k, 10, 0, t > 3 ? 1.75 : 1.4, t) : -1;
+        if (g >= 0) return g;
+        if (t === 6 && l > 13 && l < 27 && A(k) < 0.45) return 10149119;
+        if (t === 5 && l > 13.5 && l < 20 && A(k) < 0.45 && (l * 2 | 0) % 3) return GEMS[5][1];
+        if (t > 1) {
+          const p = gem(l, k, 2, 0, 1.75, t);
+          if (p >= 0) return p;
+        } else if (disc(l, k, 2.2, 0, 1.6)) return R3[k < 0 ? 3 : 1];
+        if (l > 3.2 && l < 9.2 && A(k) < 1.1) return (l + k * 0.7) % 2 < 0.9 ? R3[1] : t < 2 ? R3[2] : WOOD[1];
+        return -1;
+      }
+    };
+  };
+  var helm = (t) => {
+    const R3 = trimOf(t), W3 = [0, 0, 0.72, 0.9, 1, 1.22][t] ?? 1, F = [HOLY[1], HOLY[2], 16777215];
+    const feather = (x, y, bx, by, d) => {
+      for (let i = 0; i < 3; i++) {
+        const ex = bx + d * (4.6 + i * 1.5) * W3, ey = by - (9.6 - i * 3.1) * W3;
+        if (capsule(x, y, bx + d * i * 0.4, by + i * 1.1, ex, ey, 1.35, 0.75)) return F[2 - i];
+      }
+      return -1;
+    };
+    return {
+      metal(x, y) {
+        const dome = ((x - 17) / 11.8) ** 2 + ((y - 13.2) / 10.6) ** 2 < 1 && y < 13.4, back = t > 0 && x > 22 && x < 27.4 - Math.max(0, y - 16) * 0.5 && y >= 13 && y < (t > 2 ? 20 : 18), front = t > 2 && x > 5.6 && x < 8.2 && y >= 13 && y < 17.5 - (8.2 - x) * 0.4;
+        if (!dome && !back && !front) return -1;
+        if (back || front) return x < 24 ? 3 : 1;
+        if (t > 0 && A(x - 17 - (y - 13) * 0.05) < 0.8) return 4;
+        if (t > 0 && x > 17.8 && x < 18.9) return 1;
+        if (t > 3 && (x < 14 || x > 20) && A(H(x - 17, y - 13.2) - 7.4) < 0.5) return 1;
+        return disc(x, y, 12.4, 7.6, 2.6) ? 4 : x < 19 ? 3 : x < 25 ? 2 : 1;
+      },
+      trim(x, y) {
+        if (t > 1) {
+          const g = gem(x, y, 14.6, 12, t > 3 ? 2.1 : 1.7, t);
+          if (g >= 0) return g;
+          const f = feather(x, y, 23.4, 12.4, 1);
+          if (f >= 0) return f;
+          if (t > 3) {
+            const q = feather(x, y, 9.2, 12.2, -0.75);
+            if (q >= 0 && x < 9.6) return q;
+          }
+        }
+        const inside = ((x - 17) / 12.2) ** 2 + ((y - 13.2) / 11) ** 2 < 1;
+        if (y > 11 && y < 13.4 && inside) return y < 12 ? R3[3] : R3[(x * 1 | 0) % 4 === 0 && t < 2 ? 3 : 1];
+        if (t > 3) {
+          for (const [cx, h] of [[9.4, 3], [14.6, 5], [19.8, 3.6]]) if (y <= 11 && y > 11 - h && A(x - cx) < (y - 11 + h) * 0.42) return y < 11 - h * 0.45 ? R3[3] : R3[2];
+        }
+        return -1;
+      }
+    };
+  };
+  var armor = (t) => {
+    const R3 = trimOf(t), px2 = 5 - t * 0.16, rx = 2.9 + t * 0.34, ry = 3 + t * 0.22, body = [[12, 5.4], [9.8, 4.8], [8.2, 2.2], [5.4, 2.4], [4, 6], [4.4, 12.5], [5.6, 16], [t > 1 ? 4 : 5.6, 20.5], [8.6, 22.6], [12, t > 2 ? 23.6 : 22.4], [12.1, 5.4]];
+    const paul = (u, y) => t > 0 && (((u - px2) / rx) ** 2 + ((y - 5.6) / ry) ** 2 < 1 && y < 8.6 || t > 2 && inPoly([[px2 + 1.6, 4.4], [px2 - rx + 0.4, 6.6], [px2 - rx - (t > 4 ? 0.8 : 0.2), 0.2 + (t === 3 ? 1.4 : 0)]], u, y));
+    return {
+      metal(x, y) {
+        const u = x > 12 ? 24 - x : x;
+        if (paul(u, y)) return y > 6.6 && y < 7.5 ? 1 : y < 4.4 && x < 12 ? 4 : x < 12 ? 3 : 2;
+        if (!inPoly(body, u, y)) return -1;
+        if (y > 16 && y < 17) return 1;
+        if (y > 17) return A(u - 8.2) < 0.45 ? 1 : x < 12 ? 3 : 2;
+        if (t > 1 && A(y - 12 - (12 - u) * 0.34) < 0.5) return 1;
+        if (A(x - 12) < 0.5) return 1;
+        return x < 12 && x - y > 0.2 && x - y < 2.2 ? 4 : x < 12 ? 3 : 2;
+      },
+      trim(x, y) {
+        const u = x > 12 ? 24 - x : x, on = inPoly(body, u, y) && !paul(u, y);
+        if (t > 1) {
+          const g = gem(x, y, 12, 9.2, t > 3 ? 2.2 : 1.8, t);
+          if (g >= 0) return g;
+        }
+        if (t > 3 && on && (disc(x, y, 12, 9.2, 3.1) || A(y - 9.2 + (12 - u) * 0.42) < 0.7 && u > 5.6)) return R3[y < 9 ? 3 : 1];
+        if (t === 0 && on && A(x - y - 1.5) < 0.95) return R3[2];
+        if (t === 1 && on && A(x - 12) < 1.6 && y < 15.4) return R3[A(x - 12) < 0.8 ? 2 : 1];
+        if (on && y > 14.6 && y < 16.6) return A(x - 12) < 1.4 ? t < 2 ? IRON[4] : R3[3] : R3[y < 15.4 ? 2 : 1];
+        if (t > 1 && u > 7.6 && y < 6.4 + (12 - u) * -0.05 && on && !inPoly(body, u + 0.1, y - 1.2)) return R3[3];
+        if (t > 2 && paul(u, y) && !paul(u, y + 1.1) && y > 5) return R3[2];
+        return -1;
+      }
+    };
+  };
+  var charm = (t) => {
+    const cy = 14.4, gx = t === 2 ? 15 : 12, gr = [2.9, 2.6, 2.5, 2.7, 2.6, 3][t], shape = (x, y) => {
+      const dx = x - 12, dy = y - cy, r = H(dx, dy), a = Math.atan2(dy, dx);
+      if (t === 0) return r < 7.4;
+      if (t === 1) return A(dx) < 6.4 && dy > -7.2 && dy < 7.8 - dx * dx * 0.17;
+      if (t === 2) return r < 8.4 && !disc(x, y, 16, 14.2, 6.3);
+      if (t === 3) return A(dx) / 6.4 + A(dy) / 8.8 < 1;
+      if (t === 4) {
+        const s2 = A(((a + Math.PI / 2) / (Math.PI * 2 / 5) % 1 + 1.5) % 1 - 0.5) * 2;
+        return r < 4.6 + (1 - s2) * 4.6 - (1 - s2) * s2 * 2;
+      }
+      const s = A(((a + Math.PI / 2) / (Math.PI / 4) % 1 + 1.5) % 1 - 0.5) * 2;
+      return r < 5.9 || r < 9.2 - s * 5;
+    };
+    return {
+      metal(x, y) {
+        const q = H(x - 12, y - 4.4);
+        if (q < 2.5 && q > 1) return x < 12 ? 4 : 2;
+        if (!shape(x, y)) return -1;
+        const r = H(x - gx, y - cy);
+        return r > gr + 0.6 && r < gr + 1.5 ? 1 : x + y < 24.6 ? x + y < 21 ? 4 : 3 : 2;
+      },
+      trim(x, y) {
+        const g = gem(x, y, gx, cy, gr, t);
+        if (g >= 0) return g;
+        const R3 = trimOf(t), c = x > 12 ? 24 - x : x;
+        if (y < 4 && A(y - 3.2 + (12 - c) * 0.42) < 0.62 && c < 11) return R3[(c * 1 | 0) % 2 ? 3 : 1];
+        return -1;
+      }
+    };
+  };
+  var MAKE = { sword, helm, armor, charm };
+  var cut = (slot, t) => slot === "sword" ? t : Math.min(5, t);
+  var R22 = Math.SQRT1_2;
+  var VIEW = { sword: (x, y) => [(x - 0.6 + (23.4 - y)) * R22, (x - 0.6 - (23.4 - y)) * R22], helm: (x, y) => [4.4 + x * 1.1, -1.6 + y * 1.1], armor: (x, y) => [x, y], charm: (x, y) => [x, y] };
+  var icons = /* @__PURE__ */ new Map();
+  function gearDots(slot, tier, ramp = null) {
+    const t = cut(slot, Math.max(0, tier)), key = `${slot}${tier}${ramp ? ramp.join() : ""}`;
+    const old = icons.get(key);
+    if (old) return old;
+    const g = MAKE[slot](t), V4 = VIEW[slot], m = ramp ?? METAL[t], N = 24, px2 = new Int32Array(N * N).fill(-1);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const [u, v] = V4(x + 0.5, y + 0.5), c = ramp ? -1 : g.trim(u, v), k = c < 0 ? g.metal(u, v) : 0;
+      px2[y * N + x] = c >= 0 ? c : k >= 0 ? m[Math.min(m.length - 1, k)] : -1;
+    }
+    const o = px2.slice();
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      if (px2[i] < 0 && (x && px2[i - 1] >= 0 || x < N - 1 && px2[i + 1] >= 0 || y && px2[i - N] >= 0 || y < N - 1 && px2[i + N] >= 0)) o[i] = INK;
+    }
+    if (icons.size > 90) icons.clear();
+    icons.set(key, o);
+    return o;
+  }
+  function forgeShape(slot, tier) {
+    const t = cut(slot, tier), g = MAKE[slot](t), K2 = slot === "sword" ? 3.42 : slot === "helm" ? 3.3 : 3.05, V4 = slot === "sword" ? (x, y) => [(x - 2) / K2, (y - 38) / K2] : slot === "helm" ? (x, y) => [(x - 60) / K2 + 17, (y - 41) / K2 + 11] : (x, y) => [(x - 60) / K2 + 12, (y - 1.5) / K2];
+    return { at: slot === "sword" ? [66, 38] : slot === "helm" ? [52, 28] : slot === "armor" ? [60, 34] : [60, 62], has: (x, y) => {
+      const [u, v] = V4(x + 0.5, y + 0.5);
+      return g.metal(u, v) >= 0;
+    }, tone: (x, y) => {
+      const [u, v] = V4(x + 0.5, y + 0.5);
+      return Math.max(0, g.metal(u, v));
+    }, trim: (x, y) => {
+      const [u, v] = V4(x + 0.5, y + 0.5);
+      return g.trim(u, v);
+    } };
+  }
+  var part = (x, y, w, h, at) => {
+    const px2 = new Int32Array(w * h).fill(-1);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px2[j * w + i] = at(x + i + 0.5, y + j + 0.5, i, j);
+    let a = w, b = h, c = 0, d = 0;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (px2[j * w + i] >= 0) {
+      a = Math.min(a, i);
+      b = Math.min(b, j);
+      c = Math.max(c, i + 1);
+      d = Math.max(d, j + 1);
+    }
+    const W3 = c - a, q = new Int32Array(W3 * (d - b));
+    for (let j = b; j < d; j++) for (let i = a; i < c; i++) q[(j - b) * W3 + i - a] = px2[j * w + i];
+    return { x: x + a, y: y + b, w: W3, h: d - b, px: q };
+  };
+  function wornHelm(t) {
+    const g = helm(t), m = METAL[t];
+    return part(1, 0, 33, 22, (x, y) => {
+      const c = g.trim(x, y);
+      if (c >= 0) return c;
+      const k = g.metal(x, y);
+      return k < 0 ? -1 : m[k];
+    });
+  }
+  function wornArmor(t, BODY4, BOOT2, HC2) {
+    const m = METAL[t], R3 = trimOf(t), K2 = { W: m[3], w: m[2], v: m[1] }, of = (s, f) => part(s.x, s.y, s.w, s.h, (x, y, i, j) => {
+      const ch = s.rows[j][i];
+      return !ch || ch === " " ? -1 : f(ch, i, j) ?? HC2[ch];
+    });
+    const body = of(BODY4, (ch, i, j) => j === 5 ? ch === "P" ? R3[1] : R3[3] : j < 5 ? j === 3 && i === 3 && t > 1 ? GEMS[t][1] : ch === "P" ? R3[1] : K2[ch] : t > 1 && j < 9 && (i < 2 || i > 4) ? m[i < 2 ? 3 : 1] : j === 9 && t > 0 && ch !== " " ? R3[2] : void 0);
+    const boot2 = of(BOOT2, (ch) => K2[ch]), rr = 1.7 + t * 0.24, pad = (cx, cy, dim) => part(Math.floor(cx - 5), Math.floor(cy - 6), 11, 11, (x, y) => {
+      const d = H(x - cx, (y - cy) * 1.05);
+      if (t > 2 && !dim && inPoly([[cx - 1.6, cy - 1], [cx + 1, cy - 1.6], [cx - 2.6, cy - 3.2 - t * 0.35]], x, y)) return R3[3];
+      if (d > rr) return -1;
+      return t > 1 && y - cy > rr - 1.1 ? R3[2] : x - cx + (y - cy) < -0.9 ? m[dim ? 3 : 4] : x - cx + (y - cy) < 1.2 ? m[dim ? 2 : 3] : m[1];
+    });
+    const G2 = GEMS[t], cape = t < 3 ? null : part(19, 23, 18, 14, (x, y, i, j) => i > 5 + j * 0.92 || i < j * 0.12 ? -1 : j === 13 || i > 4 + j * 0.92 || j > 11 && i % 3 === 0 ? R3[2] : i % 3 === 2 ? G2[0] : G2[1]);
+    return { body, boot: boot2, near: pad(12.4, 25, false), far: pad(21, 25, true), cape };
+  }
+  function wornSword(t) {
+    const g = sword(t), m = METAL[t], len = 13 + t * 0.85, half = 2.15 + t * 0.15, KL = (LEN2[t] - 9) / len, KW = WID[t] / half;
+    const reach = 6, F = 4, NL = Math.ceil((len + 1) * F), NK = reach * 2 * F, tab = new Int32Array(NL * NK), dot = (l, k) => {
+      const u = 9 + l * KL, v = -k * KW, c = l < 0.2 ? -1 : g.trim(u, v);
+      if (c >= 0) return c;
+      if (l < 0.2) return -1;
+      const q = g.metal(u, v);
+      return q < 0 ? -1 : m[q];
+    };
+    for (let i = 0; i < NL; i++) for (let j = 0; j < NK; j++) tab[i * NK + j] = dot((i + 0.5) / F, (j + 0.5) / F - reach);
+    return { len, reach, at(l, k) {
+      const i = Math.floor(l * F), j = Math.floor((k + reach) * F);
+      return i < 0 || j < 0 || i >= NL || j >= NK ? -1 : tab[i * NK + j];
+    } };
+  }
+  var ribbonOf = (t) => ({ B: GEMS[t][1], D: GEMS[t][0] });
 
   // src/hero.js
   var HC = { K: INK, H: 16703146, h: 16438428, m: 15185552, b: 12421495, F: 16639971, W: 15987191, w: 14867946, v: 11973071, B: 6453452, D: 4413608, P: 5065855 };
@@ -14671,10 +14913,10 @@ void main() {
   var PAULDRON_F = S2(20, 23, ["WW", "Ww", "wv"]);
   var PAULDRON = S2(11, 23, [" vW", "vwW", "wWw", " vv"]);
   var BOOT = S2(13, 34, [" WW ", "vvvw", "WWvv"]);
-  var CLOTH = S2(29, 31, ["   B", "  BBB", "  BBBB", " BBBBB", "BBBBBB", " BBBB"]);
+  var CLOTH2 = S2(29, 31, ["   B", "  BBB", "  BBBB", " BBBBB", "BBBBBB", " BBBB"]);
   var SHIELD = S2(22, 23, ["    HHH", "  hHBBhh", "hhhBBBBBhh", "HBBBBHhBBH", "hBBBBHhBBh", "hBBHHHHHBh", "hBBBBHhBBh", " hBBBHhBBh", " hhBBHhBhh", "  hHBHhBh", "   hHHHh", "    hhh"]);
   var W2 = 96;
-  var H = 92;
+  var H2 = 92;
   var RX = 48;
   var RY = 70;
   var sin = Math.sin;
@@ -14683,13 +14925,13 @@ void main() {
   var out = (k) => 1 - (1 - k) ** 3;
   var TAU26 = Math.PI * 2;
   function grid() {
-    const px2 = new Int32Array(W2 * H).fill(-1), own = new Uint8Array(W2 * H);
-    let M = [1, 0, 0, 1, 0, 0], bb = [W2, H, 0, 0];
+    const px2 = new Int32Array(W2 * H2).fill(-1), own = new Uint8Array(W2 * H2);
+    let M = [1, 0, 0, 1, 0, 0], bb = [W2, H2, 0, 0];
     const mark = (x0, y0, x1, y1, at) => {
       x0 = Math.max(1, Math.floor(x0) - 1);
       y0 = Math.max(1, Math.floor(y0) - 1);
       x1 = Math.min(W2 - 2, Math.ceil(x1) + 1);
-      y1 = Math.min(H - 2, Math.ceil(y1) + 1);
+      y1 = Math.min(H2 - 2, Math.ceil(y1) + 1);
       const D2 = M[0] * M[3] - M[1] * M[2], ia = M[3] / D2, ib = -M[1] / D2, ic = -M[2] / D2, id = M[0] / D2;
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const dx = x + 0.5 - M[4], dy = y + 0.5 - M[5], c = at(dx * ia + dy * ic, dx * ib + dy * id);
@@ -14717,13 +14959,13 @@ void main() {
     return {
       begin(p) {
         px2.fill(-1);
-        bb = [W2, H, 0, 0];
+        bb = [W2, H2, 0, 0];
         const c = cos(p.rot), s = sin(p.rot), t = p.turn;
         M = [t * p.sx * c, -p.sx * s, t * (p.shear * c - p.sy * s), -(p.shear * s + p.sy * c), RX, RY];
       },
       /** 옮겨 적은 도트. du, dv 옮김, a 회전(축 pu, pv), wave 흔들림 */
       sprite(s, du = 0, dv = 0, a = 0, pu = 0, pv = 0, wave = null) {
-        const u0 = OX - s.x - s.w, u1 = OX - s.x, v1 = OY - s.y, v0 = v1 - s.h, c = cos(a), n = sin(a), m = wave ? 7 : 0;
+        const u0 = OX - s.x - s.w, u1 = OX - s.x, v1 = OY - s.y, v0 = v1 - s.h, c = cos(a), n = sin(a), m = wave ? s.px ? 3 : 7 : 0;
         const fw = (u, v) => [pu + (u - pu) * c - (v - pv) * n + du, pv + (u - pu) * n + (v - pv) * c + dv];
         const [x0, y0, x1, y1] = box([fw(u0 - m, v0 - m), fw(u1 + m, v0 - m), fw(u0 - m, v1 + m), fw(u1 + m, v1 + m)]);
         mark(x0, y0, x1, y1, (u, v) => {
@@ -14734,8 +14976,10 @@ void main() {
             lu += w[0];
             lv += w[1];
           }
-          const x = Math.floor(OX - lu - s.x + 1e-6), y = Math.floor(OY - lv - s.y + 1e-6), ch = s.rows[y]?.[x];
-          return ch && ch !== " " ? HC[ch] : -1;
+          const x = Math.floor(OX - lu - s.x + 1e-6), y = Math.floor(OY - lv - s.y + 1e-6);
+          if (s.px) return x < 0 || y < 0 || x >= s.w || y >= s.h ? -1 : s.px[y * s.w + x];
+          const ch = s.rows[y]?.[x];
+          return ch && ch !== " " ? s.pal?.[ch] ?? HC[ch] : -1;
         });
       },
       /** 넓적한 검 */
@@ -14751,6 +14995,11 @@ void main() {
           const l = (p - u) * cu + (q - v) * sv, k = -(p - u) * sv + (q - v) * cu;
           return l > 0.4 && l < 2.2 && Math.abs(k) < half + 1.3 ? HC.m : -1;
         });
+      },
+      /** 하사받은 검: 도안 그대로 */
+      sword(u, v, a, w) {
+        const cu = cos(a), sv = sin(a), r = w.reach, L = w.len + 1, [x0, y0, x1, y1] = box([[u - r, v - r], [u + r, v + r], [u + cu * L - r, v + sv * L - r], [u + cu * L + r, v + sv * L + r]]);
+        mark(x0, y0, x1, y1, (p, q) => w.at((p - u) * cu + (q - v) * sv, -(p - u) * sv + (q - v) * cu));
       },
       dot(u, v, r, c) {
         const [x0, y0, x1, y1] = box([[u - r, v - r], [u + r, v + r]]);
@@ -14775,7 +15024,8 @@ void main() {
     };
   }
   function createHeroFig(gear) {
-    const f = grid(), tier = gear.sword ? gear.sword.tier : -1, m = tier < 0 ? null : METAL[tier], steel = m ? [m[2], m[3], m[4]] : [HC.v, HC.w, HC.W], len = 12.5 + Math.max(0, tier) * 0.8, half = 2 + Math.max(0, tier) * 0.13;
+    const f = grid(), own = (k) => gear[k] ? gear[k].tier : -1, edge = gear.sword ? wornSword(own("sword")) : null, hat = gear.helm ? wornHelm(own("helm")) : null, suit = gear.armor ? wornArmor(own("armor"), BODY3, BOOT, HC) : null, ribbon = gear.charm ? { ...RIBBON, pal: ribbonOf(own("charm")) } : RIBBON;
+    const body = suit?.body ?? BODY3, boot2 = suit?.boot ?? BOOT, padN = suit?.near ?? PAULDRON, padF = suit?.far ?? PAULDRON_F, plain = [HC.v, HC.w, HC.W], blade = (u, v, a) => edge ? f.sword(u, v, a, edge) : f.blade(u, v, a, 12.5, 2, plain);
     const pose = { sy: 1, sx: 1, shear: 0, rot: 0, turn: 1 };
     function build(h, time, sq, trail) {
       const k = h.k ?? 0, a = h.act;
@@ -14922,26 +15172,28 @@ void main() {
       pose.turn = Math.abs(turn) < 0.16 ? 0.16 * (turn < 0 ? -1 : 1) : turn;
       f.begin(pose);
       const T = trail, w = time * 9, near2 = (r) => Math.max(0, r) * 0.16;
-      f.sprite(CLOTH, -T * 3, bob + drop + T * 3, -T * 0.9, -9, 8, (u, v) => [sin(w - v * 0.5) * 0.8, 0]);
+      if (!suit?.cape) f.sprite(CLOTH2, -T * 3, bob + drop + T * 3, -T * 0.9, -9, 8, (u, v) => [sin(w - v * 0.5) * 0.8, 0]);
+      if (suit?.cape) f.sprite(suit.cape, -T * 2, bob + T * 2, -T * 0.75, -3, 13, (u, v) => [sin(w * 0.9 - v * 0.45) * near2(13 - v) * 0.9, 0]);
       f.sprite(PONY, hu, bob + hv, -T * 0.95, -6, 30, (u, v) => {
         const r = near2(30 - v);
         return [sin(w * 0.8 + v * 0.3) * r * (0.5 + T), sin(w * 0.6 + u * 0.4) * r * 0.3];
       });
-      f.sprite(BOOT, fu - 7.5, fv);
-      f.sprite(BOOT, nu, nv);
-      f.sprite(BODY3, 0, bob);
-      f.sprite(PAULDRON_F, 0, bob);
+      f.sprite(boot2, fu - 7.5, fv);
+      f.sprite(boot2, nu, nv);
+      f.sprite(padF, 0, bob);
+      f.sprite(body, 0, bob);
       const up = Math.max(0, sin(arm)), L = 4.5 + up * 9, au = 6 + cos(arm) * L + up * 4, av = 12 + bob + sin(arm) * L, swing2 = arm > 0.2 || Math.abs(arm) < 0.6;
       if (!swing2) {
-        f.blade(au, av, bl, len, half, steel);
-        f.sprite(PAULDRON, 0, bob);
+        blade(au, av, bl);
+        f.sprite(padN, 0, bob);
         f.dot(au, av, 1.6, HC.w);
       }
       f.sprite(HEAD3, hu, bob + hv);
-      f.sprite(RIBBON, hu, bob + hv);
+      if (hat) f.sprite(hat, hu, bob + hv);
+      if (!hat || gear.helm.tier < 2) f.sprite(ribbon, hu, bob + hv);
       if (swing2) {
-        f.sprite(PAULDRON, 1, bob);
-        f.blade(au + 1.5, av, bl, len, half, steel);
+        f.sprite(padN, 1, bob);
+        blade(au + 1.5, av, bl);
         f.dot(au + 1.5, av, 1.7, HC.w);
       }
       f.sprite(SHIELD, su, bob + sv, sa, -8, 8);
@@ -14987,14 +15239,14 @@ void main() {
   };
   function chibi(f, P, t, o, w, h, body, head, weapon, tilt = 0.9) {
     const c = t * 8, step3 = sin2(c) * 2.6 * o.walk, bob = Math.abs(cos2(c)) * 1.2 * o.walk, sh = h + 3 + bob;
-    const A2 = o.wind ? 2.1 : o.lunge ? mix2(2.1, -0.6, out2(o.lunge)) : -0.8 + sin2(t * 3) * 0.12, L = w * 0.55 + 2 + Math.max(0, sin2(A2)) * 6;
+    const A3 = o.wind ? 2.1 : o.lunge ? mix2(2.1, -0.6, out2(o.lunge)) : -0.8 + sin2(t * 3) * 0.12, L = w * 0.55 + 2 + Math.max(0, sin2(A3)) * 6;
     f.capsule(-w * 0.9, sh - 2, -w * 1.15 - cos2(c) * o.walk, sh - 6, 2.2, 2.4, P.far);
     f.ellipse(-w * 0.45 - step3, 2 + Math.max(0, -cos2(c)) * 1.6 * o.walk, 3.4, 2.4, P.far);
     f.ellipse(w * 0.5 + step3, 2 + Math.max(0, cos2(c)) * 1.6 * o.walk, 3.6, 2.5, P.near);
     body(sh, bob);
     head(sh, bob);
-    const hx = w * 0.75 + cos2(A2) * L, hy = sh - 3 + sin2(A2) * L;
-    weapon?.(hx, hy, A2 + tilt);
+    const hx = w * 0.75 + cos2(A3) * L, hy = sh - 3 + sin2(A3) * L;
+    weapon?.(hx, hy, A3 + tilt);
     f.capsule(w * 0.75, sh - 3, hx, hy, 2.2, 2.7, P.near);
   }
   var DEF = {
@@ -15051,22 +15303,22 @@ void main() {
       /** @type {any} */
       null
     );
-    const CX = 33, H2 = DEMON.rows.length, w = DEMON.rows[0].length, fw = DEMON_FLAME.rows[0].length;
+    const CX = 33, H3 = DEMON.rows.length, w = DEMON.rows[0].length, fw = DEMON_FLAME.rows[0].length;
     const draw2 = (b, x, y) => {
-      const { t, f, sq } = s, flip = f.face > 0, dir = flip ? 1 : -1, X = x - (flip ? w - 1 - CX : CX), Y = y - H2 + 1;
+      const { t, f, sq } = s, flip = f.face > 0, dir = flip ? 1 : -1, X = x - (flip ? w - 1 - CX : CX), Y = y - H3 + 1;
       if (s.portrait) {
         stamp(b, DEMON, X, Y, { flip, keep: (i, j) => j < 36 && i > 7 && i < 58 && !(i < 15 && j > 18) });
         return;
       }
       const wind = f.act === "wind" ? out2(Math.min(1, f.t / 0.3)) : 0, lunge = f.act === "lunge" ? out2(Math.min(1, f.t / 0.2)) : 0, lean = (lunge * 8 - wind * 4) * dir;
-      const breath = Math.max(0, Math.min(3, Math.round(0.5 + sin2(t * 2.4) * 0.5 + Math.max(0, -sq) * 8 + wind * 1.5))), dx = (j) => Math.round(lean * (1 - j / H2) ** 1.3);
+      const breath = Math.max(0, Math.min(3, Math.round(0.5 + sin2(t * 2.4) * 0.5 + Math.max(0, -sq) * 8 + wind * 1.5))), dx = (j) => Math.round(lean * (1 - j / H3) ** 1.3);
       const wing = (i, j) => {
         const d = i < 17 && j > 41 ? 17 - i : i > 53 && j > 33 ? i - 53 : 0;
         return Math.round(sin2(t * 3.2 - d * 0.22) * d * 0.13 - wind * d * 0.25 + lunge * d * 0.15);
       };
-      const keep = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part2 = (a, c, v) => stamp(b, { pal: DEMON.pal, rows: DEMON.rows.slice(a, c) }, X, Y + a + v, { flip, dx: (j) => dx(j + a), dy: (i, j) => wing(i, j + a), keep: keep && ((i, j) => keep(i, j + a)) });
-      part2(46, H2, 0);
-      part2(0, 47, breath);
+      const keep = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part3 = (a, c, v) => stamp(b, { pal: DEMON.pal, rows: DEMON.rows.slice(a, c) }, X, Y + a + v, { flip, dx: (j) => dx(j + a), dy: (i, j) => wing(i, j + a), keep: keep && ((i, j) => keep(i, j + a)) });
+      part3(46, H3, 0);
+      part3(0, 47, breath);
       if (f.act === "die") return;
       const k = 1 + wind * 0.55, fly = lunge * 34, W3 = Math.round(fw * k), fx = x + dir * (CX - 7 + fly) - (W3 >> 1) + dx(28), fy = Y + 36 - Math.round(DEMON_FLAME.rows.length * k) + breath + Math.round(sin2(t * 3) * 1.4) + Math.round(lunge * 14);
       if (lunge < 0.96) stamp(b, DEMON_FLAME, fx, fy, { flip, k: k > 1.04 ? k : 1, dx: (j) => Math.round(sin2(t * 10 + j * 0.6) * (1 - j / 17) * 1.6) });
@@ -15101,44 +15353,44 @@ void main() {
     yeti: { r: 14, cut: 22, slow: 0.7, move: (i, j, s) => j > 23 ? step(s, i < 14 ? 0 : Math.PI) : 0 }
   };
   function createMob(id) {
-    const art2 = MOBS[id], A2 = ACT[id], H2 = art2.rows.length, w = art2.rows[0].length, s = { t: 0, walk: 0, wind: 0, lunge: 0 };
+    const art2 = MOBS[id], A3 = ACT[id], H3 = art2.rows.length, w = art2.rows[0].length, s = { t: 0, walk: 0, wind: 0, lunge: 0 };
     let f = (
       /** @type {any} */
       null
     ), sq = 0;
     const draw2 = (b, x, y) => {
-      const flip = f.face > 0, dir = flip ? 1 : -1, X = x - (w >> 1), Y = y - H2 + 1;
+      const flip = f.face > 0, dir = flip ? 1 : -1, X = x - (w >> 1), Y = y - H3 + 1;
       if (f.portrait) {
         stamp(b, art2, X, Y, { flip });
         return;
       }
       let rows = art2.rows, at = rows.map((_, j) => j);
-      if (A2.jelly) {
+      if (A3.jelly) {
         const n = Math.max(-2, Math.min(2, Math.round((s.walk ? sin2(s.t * 7) * 1.3 : 0) + sq * 6 - s.wind * 2 + s.lunge)));
-        if (n) at = at.flatMap((j) => A2.jelly.slice(0, Math.abs(n)).includes(j) ? n > 0 ? [j, j] : [] : [j]);
+        if (n) at = at.flatMap((j) => A3.jelly.slice(0, Math.abs(n)).includes(j) ? n > 0 ? [j, j] : [] : [j]);
         rows = at.map((j) => art2.rows[j]);
       }
-      const T = y - rows.length + 1, lean = (s.lunge * 6 - s.wind * 3) * dir, dx = (j) => Math.round(lean * (A2.stiff ? 0.6 : 1 - j / H2) + (A2.sway ? A2.sway(j, s) : 0)), v = A2.cut ? (sin2(s.t * (s.walk ? 9 : 4)) > 0.3 ? 1 : 0) + Math.round(s.wind + Math.max(0, -sq) * 5) : 0;
-      const keep = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part2 = (a, c, d) => stamp(b, { pal: art2.pal, rows: rows.slice(a, c) }, X, T + a + d, { flip, dx: (j) => dx(at[j + a]), dy: (i, j) => A2.move(i, at[j + a], s), keep: keep && ((i, j) => keep(i, j + a)) });
-      if (A2.cut) {
-        part2(A2.cut, H2, 0);
-        part2(0, A2.cut, Math.min(2, v));
-      } else part2(0, rows.length, 0);
+      const T = y - rows.length + 1, lean = (s.lunge * 6 - s.wind * 3) * dir, dx = (j) => Math.round(lean * (A3.stiff ? 0.6 : 1 - j / H3) + (A3.sway ? A3.sway(j, s) : 0)), v = A3.cut ? (sin2(s.t * (s.walk ? 9 : 4)) > 0.3 ? 1 : 0) + Math.round(s.wind + Math.max(0, -sq) * 5) : 0;
+      const keep = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part3 = (a, c, d) => stamp(b, { pal: art2.pal, rows: rows.slice(a, c) }, X, T + a + d, { flip, dx: (j) => dx(at[j + a]), dy: (i, j) => A3.move(i, at[j + a], s), keep: keep && ((i, j) => keep(i, j + a)) });
+      if (A3.cut) {
+        part3(A3.cut, H3, 0);
+        part3(0, A3.cut, Math.min(2, v));
+      } else part3(0, rows.length, 0);
     };
     return {
       fig: { draw: draw2 },
-      r: A2.r,
-      fly: A2.fly ?? 0,
-      hop: A2.hop ?? 0,
+      r: A3.r,
+      fly: A3.fly ?? 0,
+      hop: A3.hop ?? 0,
       build(g, t, q) {
         f = g;
         sq = q;
-        s.t = (t + g.seed) * (A2.slow ?? 1);
+        s.t = (t + g.seed) * (A3.slow ?? 1);
         s.walk = g.act === "idle" || g.act === "enter" ? 1 : 0;
         s.wind = g.act === "wind" ? out2(Math.min(1, g.t / 0.3)) : 0;
         s.lunge = g.act === "lunge" ? out2(Math.min(1, g.t / 0.16)) : 0;
       },
-      lift: (g, t) => (A2.fly ? A2.fly + sin2((t + g.seed) * 4) * 2.5 : 0) + (A2.hop && (g.act === "idle" || g.act === "enter") ? Math.max(0, sin2((t + g.seed) * 7 - 0.7)) * 7 * A2.hop : 0)
+      lift: (g, t) => (A3.fly ? A3.fly + sin2((t + g.seed) * 4) * 2.5 : 0) + (A3.hop && (g.act === "idle" || g.act === "enter") ? Math.max(0, sin2((t + g.seed) * 7 - 0.7)) * 7 * A3.hop : 0)
     };
   }
   function createMonster(id) {
@@ -15770,15 +16022,11 @@ void main() {
   }
 
   // src/icons.js
-  var A = {
+  var A2 = {
     ore: ["....###....", "..##233##..", ".#2234432#.", "#122344322#", "#112#4##21#", "#11#343#21#", "#12#232#11#", "#122#2#111#", ".#1122111#.", "..#######.."],
     ingot: ["...........", "...#######.", "..#4444433#", ".#444443322", "#3333332211", "#222222211#", "#22222221#.", "#1111111#..", ".#######..."],
     stone: [".....#.....", "....#4#....", "...#443#...", "..#44332#..", ".#4433322#.", "#443332221#", ".#3322211#.", "..#32211#..", "...#211#...", "....#1#....", ".....#....."],
     faith: [".....4.....", ".....4.....", "..#..4..#..", "...4343....", "....333....", "44433333444", "....333....", "...4343....", "..#..4..#..", ".....4.....", ".....4....."],
-    sword: [".........##", "........#4#", ".......#43#", "......#43#.", ".....#43#..", "....#43#...", ".#.#43#....", "#2#43#.....", ".#22#......", "#2#2#......", "##..#......"],
-    helm: ["...#####...", "..#44332#..", ".#4433322#.", "#443332221#", "#433332221#", "#33######1#", "#33#....#1#", "#32#....#1#", "#22#...#11#", ".##.....##."],
-    armor: [".##.....##.", "#43##.##32#", "#4433#3322#", "#443333322#", ".#4333322#.", "..#43332#..", "..#33322#..", "..#33222#..", ".#3332221#.", ".#########."],
-    charm: ["...#####...", "..#.....#..", ".#.......#.", ".#.......#.", "..#.....#..", "...#####...", "..#44332#..", "..#43322#..", "..#33221#..", "...#321#...", "....###...."],
     pick: ["..######...", ".#443322##.", "#43####232#", "##..#22##2#", "...#22#.#1#", "..#22#..###", ".#22#......", "#22#.......", "#2#........", ".#........."],
     hammer: [".########..", "#44333222#.", "#43333221#.", "#43332221#.", ".###22###..", "...#22#....", "...#22#....", "...#22#....", "...#21#....", "....##....."],
     eye: ["...........", "...#####...", ".##44433##.", "#443###332#", "#43##4##32#", "#43#####32#", ".##3###22#.", "...#####..."],
@@ -15829,10 +16077,25 @@ void main() {
     return tier === -1 ? kind === "sword" ? WOOD : IRON : METAL[tier ?? 0];
   }
   function icon(kind, tier, size = 22) {
+    const worn = kind === "sword" || kind === "helm" || kind === "armor" || kind === "charm";
+    if (worn) size = size > 50 ? 72 : size > 40 ? 48 : size > 30 ? 36 : 24;
     const key = `${kind}:${tier ?? ""}`;
     let url = cache.get(key);
+    if (!url && worn) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 24;
+      const g = c.getContext("2d");
+      gearDots(kind, tier, tier < 0 ? IRON : null).forEach((v, i) => {
+        if (v >= 0) {
+          g.fillStyle = hex(v);
+          g.fillRect(i % 24, i / 24 | 0, 1, 1);
+        }
+      });
+      url = c.toDataURL();
+      cache.set(key, url);
+    }
     if (!url) {
-      const m = A[kind], r = R5(rampOf(kind, tier)), c = document.createElement("canvas");
+      const m = A2[kind], r = R5(rampOf(kind, tier)), c = document.createElement("canvas");
       c.width = 11;
       c.height = 11;
       const g = c.getContext("2d"), oy = Math.floor((11 - m.length) / 2);
@@ -15898,11 +16161,11 @@ void main() {
     return {
       /** kind: miss | hit | perfect | crush. z: 맞은 순간의 { pos, red, half } (막대 길이에 대한 비율), hold: 새 칸이 나타날 때까지의 초 */
       hit(kind, z, hold) {
-        const c = cv.getBoundingClientRect(), t = track.getBoundingClientRect(), W3 = Math.round(c.width / DOT2), H2 = Math.round(c.height / DOT2);
+        const c = cv.getBoundingClientRect(), t = track.getBoundingClientRect(), W3 = Math.round(c.width / DOT2), H3 = Math.round(c.height / DOT2);
         if (!W3) return;
-        if (cv.width !== W3 || cv.height !== H2) {
+        if (cv.width !== W3 || cv.height !== H3) {
           cv.width = W3;
-          cv.height = H2;
+          cv.height = H3;
         }
         const x0 = (t.left - c.left) / DOT2, y0 = Math.round((t.top - c.top) / DOT2), h = Math.round(t.height / DOT2), w = t.width / DOT2, hx = x0 + z.pos * w;
         last2 = performance.now();
@@ -16008,42 +16271,16 @@ void main() {
   };
   var clamp5 = (v, a, b) => v < a ? a : v > b ? b : v;
   var rand2 = (a, b) => a + Math.random() * (b - a);
-  var inPoly = (p, x, y) => {
-    let c = false;
-    for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
-    return c;
-  };
-  var mir = (p) => [...p, ...p.slice().reverse().map(([x, y]) => [120 - x, y])];
-  var disc = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 < r * r;
-  var HELM = mir([[60, 7], [48, 9], [38, 16], [32, 27], [31, 44], [35, 58], [44, 68], [54, 70], [57, 62], [57, 46], [42, 44], [40, 38], [60, 38]]);
-  var ARMOR = mir([[60, 19], [52, 17], [47, 9], [33, 6], [20, 11], [15, 24], [22, 33], [35, 32], [36, 47], [41, 60], [49, 68], [60, 73]]);
-  var SHAPES = {
-    sword: { at: [50, 38], has: (x, y) => inPoly([[6, 38], [17, 29], [80, 29], [80, 47], [17, 47]], x, y) || x > 79 && x < 86 && y > 19 && y < 57 && !(y < 21 && x < 81), tone: (x, y) => x > 79 ? null : Math.abs(y - 38) < 1.2 && x > 20 ? 1 : y < 38 ? 3 : 2, trim: [[(x, y) => x > 85 && x < 104 && y > 33 && y < 43, (x) => WOOD[x % 4 < 2 ? 1 : 2]], [(x, y) => disc(x, y, 107, 38, 6.4), (x, y) => disc(x, y, 105, 36, 2.4) ? GOLD[4] : GOLD[2]]] },
-    dawn: { at: [48, 38], has: (x, y) => inPoly([[3, 38], [15, 28], [70, 30], [78, 27], [78, 49], [70, 46], [15, 48]], x, y) || inPoly([[78, 32], [82, 20], [76, 9], [86, 14], [91, 26], [89, 38], [91, 50], [86, 62], [76, 67], [82, 56], [78, 44]], x, y), tone: (x, y) => x > 78 ? null : Math.abs(y - 38) < 1.6 && x > 16 ? 4 : y < 38 ? 3 : 2, trim: [[(x, y) => x > 89 && x < 106 && y > 33 && y < 43, (x) => GOLD[x % 4 < 2 ? 1 : 2]], [(x, y) => disc(x, y, 109, 38, 6.4), (x, y) => disc(x, y, 107, 36, 2.4) ? 16777215 : 9425151], [(x, y) => disc(x, y, 84, 38, 4.6), (x, y) => disc(x, y, 83, 37, 1.8) ? 16777215 : 9425151]] },
-    helm: { at: [60, 26], has: (x, y) => inPoly(HELM, x, y), tone: (x, y) => Math.abs(x - 59.5) < 1.6 && y < 37 ? 4 : disc(x, y, 47, 23, 7) ? 4 : x < 60 ? 3 : 2, trim: [[(x, y) => y > 31 && y < 36 && x > 32 && x < 87 && inPoly(HELM, x, y), (x, y) => y < 33 ? GOLD[4] : GOLD[2]]] },
-    armor: { at: [60, 40], has: (x, y) => inPoly(ARMOR, x, y), tone: (x, y) => {
-      const u = Math.abs(x - 59.5);
-      if (y < 34 && u > 22.5 && u < 24.5) return 0;
-      if (u > 24) return y > 22 && y < 24.5 ? 1 : y < 14 ? 4 : 3;
-      if (y > 54 && (y - 54) % 7 < 1.5) return 1;
-      if (y < 54 && x - y > 14 && x - y < 19 && x < 57) return 4;
-      return x < 60 ? 3 : 2;
-    }, trim: [[(x, y) => Math.abs(x - 59.5) < 2.6 && y > 25 && y < 50 || Math.abs(y - 34) < 2.6 && Math.abs(x - 59.5) < 9, (x, y) => Math.abs(x - 59.5) < 1.2 || Math.abs(y - 34) < 1 ? GOLD[4] : GOLD[2]]] },
-    charm: { at: [60, 60], has: (x, y) => disc(x, y, 59.5, 45, 25) && !disc(x, y, 59.5, 45, 9.5) || disc(x, y, 59.5, 14, 9.5) && !disc(x, y, 59.5, 13, 4.6), tone: (x, y) => {
-      const d = Math.hypot(x - 59.5, y - 45);
-      return y < 20 ? null : d > 18 && d < 19.6 ? 1 : x + y < 100 ? 3 : 2;
-    }, trim: [[(x, y) => disc(x, y, 59.5, 45, 9.5), (x, y) => disc(x, y, 56, 41, 3.2) ? 16777215 : disc(x, y, 58, 43, 6.4) ? 16751280 : 13647964]] }
-  };
   var plans = /* @__PURE__ */ new Map();
   function plan(slot, tier, n) {
-    const name = tier === 6 ? "dawn" : slot, key = `${name}${n}`;
+    const key = `${slot}${tier}/${n}`;
     const old = plans.get(key);
     if (old) return old;
-    const M = SHAPES[name], N = FW * FH, zone = new Int16Array(N).fill(-1), cells = (
+    const M = forgeShape(slot, tier), N = FW * FH, zone = new Int16Array(N).fill(-1), cells = (
       /** @type {number[]} */
       []
     );
-    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (M.has(x + 0.01, y + 0.01)) cells.push(y * FW + x);
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (M.has(x, y)) cells.push(y * FW + x);
     const X = (c) => c % FW, Y = (c) => c / FW | 0, has = new Uint8Array(N);
     for (const c of cells) has[c] = 1;
     let at = [M.at];
@@ -16123,7 +16360,10 @@ void main() {
       tone3[c] = no(-1, 0) || no(0, -1) ? 4 : no(1, 0) || no(0, 1) ? 1 : no(-2, 0) || no(0, -2) ? 3 : no(2, 0) || no(0, 2) ? 1 : M.tone(x, y) ?? 2;
     }
     const trim = [];
-    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) for (const [f, col] of M.trim) if (f(x, y)) trim.push([y * FW + x, col(x, y)]);
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+      const c = M.trim(x, y);
+      if (c >= 0) trim.push([y * FW + x, c]);
+    }
     const inTrim = new Set(trim.map((t) => t[0])), ring2 = /* @__PURE__ */ new Set();
     for (const [c] of trim) for (const q of [c - 1, c + 1, c - FW, c + FW]) if (!inTrim.has(q) && !has[q]) ring2.add(q);
     for (const c of ring2) trim.push([c, INK]);
@@ -16609,51 +16849,51 @@ void main() {
       const now2 = ac.currentTime;
       if (now2 - (last[n] ?? -1) < 0.035) return;
       last[n] = now2;
-      const T = this.tone.bind(this), H2 = this.hiss.bind(this), up = 2 ** (Math.min(12, a) / 12), v = 0.94 + Math.random() * 0.12;
+      const T = this.tone.bind(this), H3 = this.hiss.bind(this), up = 2 ** (Math.min(12, a) / 12), v = 0.94 + Math.random() * 0.12;
       if (n === "mine") {
         T(520 * up, 190, 0.09, "triangle", 0.3);
-        H2(2600, 0.07, 0.25, 2);
+        H3(2600, 0.07, 0.25, 2);
       } else if (n === "perfect") {
         T(880 * up, 440, 0.12, "square", 0.1);
         T(1760 * up, 1700, 0.22, "sine", 0.13, 0.02);
-        H2(3400, 0.1, 0.25, 2);
+        H3(3400, 0.1, 0.25, 2);
       } else if (n === "crack") {
-        H2(1900 * v, 0.06, 0.3, 1.2);
+        H3(1900 * v, 0.06, 0.3, 1.2);
         T(230 * v, 80, 0.09, "triangle", 0.3);
       } else if (n === "shatter") {
         T(150, 45, 0.16, "triangle", 0.42);
-        H2(5200, 0.16, 0.32, 0.8);
-        H2(3100, 0.09, 0.3, 1.5);
+        H3(5200, 0.16, 0.32, 0.8);
+        H3(3100, 0.09, 0.3, 1.5);
         [2637, 3520, 4186, 3136].forEach((f, i) => T(f * v, f * 0.96, 0.13, "sine", 0.06, 0.03 + i * 0.035));
       } else if (n === "quench") {
-        H2(5200, 0.9, 0.4, 0.5);
-        H2(2600, 1.3, 0.25, 0.6, 0.08);
+        H3(5200, 0.9, 0.4, 0.5);
+        H3(2600, 1.3, 0.25, 0.6, 0.08);
         T(220, 70, 0.2, "triangle", 0.2);
       } else if (n === "miss") {
         T(170, 90, 0.14, "sawtooth", 0.1);
       } else if (n === "break") {
-        H2(700, 0.32, 0.45, 0.7);
+        H3(700, 0.32, 0.45, 0.7);
         T(160, 50, 0.25, "triangle", 0.35);
         [0, 4, 7, 12].forEach((s, i) => T(660 * 2 ** (s / 12), 640 * 2 ** (s / 12), 0.12, "square", 0.05, 0.06 + i * 0.05));
       } else if (n === "spirit") T(740, 500, 0.06, "triangle", 0.08);
-      else if (n === "bellows") H2(420, 0.25, 0.3, 0.8);
+      else if (n === "bellows") H3(420, 0.25, 0.3, 0.8);
       else if (n === "pour") {
-        H2(1200, 0.6, 0.25, 0.5);
+        H3(1200, 0.6, 0.25, 0.5);
         T(300, 700, 0.5, "sine", 0.12);
       } else if (n === "hammer") {
         T(1400 * up, 900, 0.25, "triangle", 0.22);
         T(2210 * up, 2100, 0.3, "sine", 0.08);
-        H2(3e3, 0.05, 0.3, 2);
-      } else if (n === "slash") H2(2800 * v, 0.06, 0.05, 1.5);
+        H3(3e3, 0.05, 0.3, 2);
+      } else if (n === "slash") H3(2800 * v, 0.06, 0.05, 1.5);
       else if (n === "hit") {
         T(260 * v, 90, 0.06, "square", 0.045);
-        H2(1500, 0.05, 0.07, 1);
+        H3(1500, 0.05, 0.07, 1);
       } else if (n === "crit") {
         T(420 * v, 90, 0.1, "square", 0.08);
-        H2(2200, 0.09, 0.13, 1);
+        H3(2200, 0.09, 0.13, 1);
       } else if (n === "slam") {
         T(120, 40, 0.2, "triangle", 0.25);
-        H2(300, 0.15, 0.2, 0.7);
+        H3(300, 0.15, 0.2, 0.7);
       } else if (n === "kill") T(500 * v, 1100, 0.09, "square", 0.04);
       else if (n === "hurt") T(200, 110, 0.1, "sawtooth", 0.07);
       else if (n === "buy") {
@@ -16870,6 +17110,24 @@ void main() {
       }
       return `<img class="face" alt="" src="${u}">`;
     };
+    let bodyKey = "", bodyUrl = "";
+    const wearing = () => {
+      const k = JSON.stringify(S4.gear);
+      if (k !== bodyKey) {
+        bodyKey = k;
+        const h = createHeroFig(S4.gear), v = document.createElement("canvas");
+        v.width = 52;
+        v.height = 46;
+        const g = v.getContext("2d");
+        h.build({ act: "idle", face: 1, t: 0, k: 0, x: 0, y: 0, dist: 0 }, 0.1, 0, 0);
+        h.fig.draw({ rect: (x, y, w, hh, c) => {
+          g.fillStyle = `#${c.toString(16).padStart(6, "0")}`;
+          g.fillRect(x + 25, y + 44, w, hh);
+        } }, 0, 0);
+        bodyUrl = v.toDataURL();
+      }
+      return `<img class="wearing" alt="장비를 입은 용사" width="156" height="138" src="${bodyUrl}">`;
+    };
     const esc = (k, dis, cls = "") => `data-act="${k}" data-key="${k}" class="btn ${cls}"${dis ? " disabled" : ""}`;
     const need = (kind, tier, name, have, n) => `<span class="need ${have >= n ? "ok" : "no"}">${icon(kind, tier, 22)}<span>${name} <b>${f(have)}/${n}</b></span></span>`;
     const PAGES = {
@@ -16902,10 +17160,10 @@ void main() {
       },
       hero() {
         const P = D2.power(S4);
-        return `<section class="gear">${D2.SLOTS.map((s) => {
+        return `<section class="dress">${wearing()}<div class="gear">${D2.SLOTS.map((s) => {
           const g = S4.gear[s.id];
-          return `<div class="slot">${g ? icon(s.id, g.tier, 33) : `<span class="empty">${icon(s.id, -1, 33)}</span>`}<span>${g ? D2.itemName(s.id, g.tier) : `${s.name} 없음`}</span>${g ? `<i class="q${g.q}">${D2.QUALITY[g.q].name}</i>` : ""}</div>`;
-        }).join("")}</section>
+          return `<div class="slot">${g ? icon(s.id, g.tier, 44) : `<span class="empty">${icon(s.id, -1, 44)}</span>`}<span>${g ? D2.itemName(s.id, g.tier) : `${s.name} 없음`}</span>${g ? `<i class="q${g.q}">${D2.QUALITY[g.q].name}</i>` : ""}</div>`;
+        }).join("")}</div></section>
       ${(() => {
           const m = D2.MON.demon, on = S4.hunt?.id === "demon" || S4.asks.some((a) => a.id === "demon");
           return `<section class="row mon ${on ? "on" : ""}">${P >= m.need ? face("demon") : `<span class="dark">${face("demon")}</span>`}<div class="grow"><h3>마왕 토벌</h3><p class="${P >= m.need ? "ok" : "no"}">필요 전투력 ${f(m.need)}</p></div><button ${esc("ask:demon", on, "red")}>${on ? "토벌 중" : "부탁"}</button></section>`;
@@ -17287,7 +17545,7 @@ void main() {
       return { mine: 0, smelt: 1, craft: 2, hero: 3, bless: 3 }[S3.tab];
     }
   };
-  var part = (id) => S3.parts[id] ?? 0;
+  var part2 = (id) => S3.parts[id] ?? 0;
   G.redHalf = () => 0.075 * (1 + stats(S3).red) / barLen(S3);
   G.comboMul = () => comboMul(S3, G.gauge.combo);
   var newRed = () => {
@@ -17439,7 +17697,7 @@ void main() {
   G.canCraft = (slot, tier) => {
     const r = recipe(S3, slot, tier);
     if (S3.ingot[r.metal] < r.ingot) return false;
-    return Object.entries(r.parts).every(([k, n]) => part(monOf(Math.min(tier, 6), k).id) >= n);
+    return Object.entries(r.parts).every(([k, n]) => part2(monOf(Math.min(tier, 6), k).id) >= n);
   };
   G.startCraft = (slot, tier) => {
     if (S3.forging || S3.gift || !G.canCraft(slot, tier)) return;
@@ -17573,7 +17831,7 @@ void main() {
     ), ore: 0 };
     for (const h of [S3.hunt, ...S3.asks]) if (h && h.id !== "demon") {
       const n = Math.max(h.got, h.want);
-      S3.parts[h.id] = part(h.id) + n;
+      S3.parts[h.id] = part2(h.id) + n;
       S3.total += h.want - h.got > 0 ? h.want - h.got : 0;
       S3.kills[h.id] = (S3.kills[h.id] ?? 0) + 1;
       a.got.push([h.id, n]);
@@ -17617,7 +17875,7 @@ void main() {
     }
     for (const [k, n] of Object.entries(r.parts)) {
       const m = monOf(Math.min(tier, 6), k);
-      if (part(m.id) < n) return S3.hunt?.id === m.id || S3.asks.some((a) => a.id === m.id) ? `용사가 ${josa(m.part, "을", "를")} 구하러 갔습니다. 그동안 광석을 캐고 주괴를 만드세요.` : power(S3) >= m.need ? `${name}에 쓸 ${josa(m.part, "이", "가")} ${n - part(m.id)}개 더 필요합니다. 제작 창에서 용사에게 부탁하세요.` : `${josa(m.name, "을", "를")} 잡으려면 전투력이 ${fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`;
+      if (part2(m.id) < n) return S3.hunt?.id === m.id || S3.asks.some((a) => a.id === m.id) ? `용사가 ${josa(m.part, "을", "를")} 구하러 갔습니다. 그동안 광석을 캐고 주괴를 만드세요.` : power(S3) >= m.need ? `${name}에 쓸 ${josa(m.part, "이", "가")} ${n - part2(m.id)}개 더 필요합니다. 제작 창에서 용사에게 부탁하세요.` : `${josa(m.name, "을", "를")} 잡으려면 전투력이 ${fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`;
     }
     if (S3.ingot[r.metal] < r.ingot) {
       const ore = MINES[r.metal].ore, lack = r.ingot - S3.ingot[r.metal];
@@ -17852,7 +18110,7 @@ void main() {
     const loose = [INK, 16777215, 16774848, 16756800, 16776160, 16774064, 15332800, 16050904, 14207168, 16765040, 16097340, 16053486, 15759992, 14697540, 10231344, 1837600, 15764020, 16762970, 15764100, 12600424];
     const mobs = MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
     const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};
-    const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
+    const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs, ...GEMS.flat()], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
     const baked = bakeScene({ layers: stack.layers, stages: stages(V3.biome, S3.mine), size: [WW, VH2], view: [app.width, VH2], seed: 3 });
     app.setScene(baked.layers, colors);
     if (!same2) {
@@ -17979,7 +18237,8 @@ void main() {
         V3.gift = null;
         ring(B.hero.x, GY2 - 16, 36, 16774876, 1);
         V3.hero.v += 12;
-        G.ui.pop("용사가 장비를 받았습니다", 50, 14, "gold");
+        burst(B.hero.x, GY2 - 18, 14, [16777215, 16768876], 120, { scr: 1 });
+        G.ui.pop("용사가 장비를 입었습니다", 50, 14, "gold");
       }
     }
     for (const [a, fn] of [[bits, (b) => {
@@ -18090,7 +18349,7 @@ void main() {
     r.batch.rect(Math.round(x) - 1, Math.round(y) - 1, 1, 1, c[n - 1]);
   };
   function render(r) {
-    const cx = cam.x, t = V3.time, bx = Math.round(cx), H2 = B.hero, blade = bladeRamp(), { batch, fx } = r;
+    const cx = cam.x, t = V3.time, bx = Math.round(cx), H3 = B.hero, blade = bladeRamp(), { batch, fx } = r;
     const seen = (i) => Math.abs(roomX2(i) - cx) < VW2, halo = (x, y, r0, c, a) => {
       fx.style(FL2.back);
       fx.circle(x, y, r0, c, a);
@@ -18206,7 +18465,7 @@ void main() {
           }
         }
         batch.style(ST.bit);
-        product(batch, J.slot, c, y, k2, S3.gift ? m : [FIRE[1], FIRE[1], FIRE[2], FIRE[3], FIRE[4]]);
+        product(batch, J.slot, J.tier, c, y - 6, k2, S3.gift ? null : FIRE);
       }
       const k = V3.hammerT;
       let rot = 0.55 + Math.sin(t * 2) * 0.06;
@@ -18260,10 +18519,10 @@ void main() {
       }
     }
     {
-      const hy = H2.y, y = GY2 - Math.round(hy), x = bx + Math.round(H2.x);
+      const hy = H3.y, y = GY2 - Math.round(hy), x = bx + Math.round(H3.x);
       batch.style(ST.shadow);
       batch.ellipse(x, GY2 + 1, 11 * (1 - Math.min(0.5, hy / 80)), 1.6, 0, INK);
-      const him = ink.hero.shape(beat(), V3.heroFig.fig, () => V3.heroFig.build(H2, t, V3.hero.x, V3.trail));
+      const him = ink.hero.shape(beat(), V3.heroFig.fig, () => V3.heroFig.build(H3, t, V3.hero.x, V3.trail));
       for (const g of V3.ghosts) {
         fx.style(FL2.alpha);
         const k = g.t / 0.24;
@@ -18274,7 +18533,7 @@ void main() {
       }
       batch.style(ST.hero);
       him.draw(batch, x, y);
-      if (H2.hurt > 0.3) {
+      if (H3.hurt > 0.3) {
         fx.style(FL2.alpha);
         him.draw(over(r, 15755870, 0.6), x, y);
       }
@@ -18337,11 +18596,12 @@ void main() {
       }
       smallIcon(r, l.kind, l.tier, Math.round(x), Math.round(y), k);
     }
+    if (S3.gear.charm && !calm && Math.random() < 0.05 + S3.gear.charm.tier * 0.012) bit(H3.x + rand3(-13, 13), GY2 - H3.y - rand3(4, 34), 0, -14, GEMS[Math.min(5, S3.gear.charm.tier)][1], { g: 0, life: rand3(0.4, 0.8), scr: 1, s: 1 });
     if (V3.gift) {
-      const u = V3.gift.t / 0.95, e = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, x = bx + V3.gift.x0 + (H2.x - V3.gift.x0) * e, y = FY2 - 43 + (GY2 - 20 - FY2 + 43) * e, m = METAL[V3.gift.tier];
+      const u = V3.gift.t / 0.95, e = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, x = bx + V3.gift.x0 + (H3.x - V3.gift.x0) * e, y = FY2 - 43 + (GY2 - 20 - FY2 + 43) * e, m = METAL[V3.gift.tier];
       fx.style(FL2.add);
       fx.glow(x, y, 24, m[3], 0.6);
-      product(batch, V3.gift.slot, x, y, 1, m);
+      product(batch, V3.gift.slot, V3.gift.tier, x, y);
       if (Math.random() < 0.6) sparks(x, y, 1, m);
     }
     if (V3.warn > 0) {
@@ -18390,33 +18650,18 @@ void main() {
     }
     return wrap3;
   };
-  function product(b, slot, x, y, k, m) {
-    const a = m[Math.min(1, m.length - 1)], c = m[2], h = m[Math.min(4, m.length - 1)], L = 7 + k * 9;
-    if (slot === "sword") {
-      b.poly([x - L - 1, y, x - L + 4, y - 4, x + L, y - 3.6, x + L, y + 3.6, x - L + 4, y + 4], INK);
-      b.poly([x - L + 1, y, x - L + 5, y - 3, x + L - 1, y - 2.6, x + L - 1, y + 2.6, x - L + 5, y + 3], c);
-      b.rect(x - L + 5, y - 2, L * 2 - 7, 1.4, h);
-      b.rect(x + L - 2, y - 6, 3, 12, GOLD[3]);
-      b.rect(x + L + 1, y - 1.5, 7, 3, WOOD[3]);
-    } else if (slot === "helm") {
-      b.ellipse(x, y - 2, 11, 5 + k * 6, 0, INK);
-      b.ellipse(x, y - 2, 9.6, 3.8 + k * 6, 0, c);
-      b.ellipse(x - 3, y - 4, 4, 2 + k * 2, 0, h);
-      b.rect(x - 11, y + 2, 22, 4, INK);
-      b.rect(x - 10, y + 2, 20, 3, a);
-      b.rect(x + 1, y - 1, 8, 2, INK);
-    } else if (slot === "armor") {
-      b.poly([x - 13, y - 8, x + 13, y - 8, x + 8, y + 7, x - 8, y + 7], INK);
-      b.poly([x - 11, y - 7, x + 11, y - 7, x + 7, y + 6, x - 7, y + 6], c);
-      b.poly([x - 10, y - 7, x - 2, y - 7, x - 3, y + 2, x - 7, y + 2], h);
-      b.rect(x - 0.5, y - 6, 1, 12, a);
-      b.rect(x - 15, y - 9, 8, 5, a);
-      b.rect(x + 7, y - 9, 8, 5, a);
-    } else {
-      b.ellipse(x, y, 8, 8, 0, INK);
-      b.ellipse(x, y, 6.6, 6.6, 0, GOLD[3]);
-      b.ellipse(x, y, 4.4, 4.4, 0, c);
-      b.ellipse(x - 1, y - 1.5, 1.8, 1.8, 0, h);
+  function product(b, slot, tier, x, y, k = 1, ramp = null) {
+    const d = gearDots(slot, tier, ramp), X = Math.round(x) - 12, Y = Math.round(y) - 12, R3 = 5 + k * 14;
+    for (let j = 0; j < 24; j++) for (let i = 0; i < 24; ) {
+      const c = d[j * 24 + i], on = k >= 1 || (i - 11.5) ** 2 + (j - 11.5) ** 2 < R3 * R3;
+      if (c < 0 || !on) {
+        i++;
+        continue;
+      }
+      let n = i + 1;
+      while (n < 24 && d[j * 24 + n] === c && (k >= 1 || (n - 11.5) ** 2 + (j - 11.5) ** 2 < R3 * R3)) n++;
+      b.rect(X + i, Y + j, n - i, 1, c);
+      i = n;
     }
   }
   function drawUi(raw) {

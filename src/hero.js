@@ -1,6 +1,7 @@
 // 용사: 받은 그림의 도트를 부위별로 옮겨 적고, 매 프레임 같은 격자 위에서 다시 조립합니다.
 // 부위마다 한 도트짜리 외곽선을 다시 두르므로 어떤 자세에서도 그림체가 유지됩니다.
-import { INK, METAL } from './world.js';
+import { INK } from './world.js';
+import { wornHelm, wornArmor, wornSword, ribbonOf } from './gear.js';
 
 export const HC = { K: INK, H: 0xfedeaa, h: 0xfad49c, m: 0xe7b690, b: 0xbd8977, F: 0xfde7e3, W: 0xf3f1f7, w: 0xe2ddea, v: 0xb6b1cf, B: 0x6278cc, D: 0x4358a8, P: 0x4d4c7f };
 export const HERO_RAMPS = [[HC.b, HC.m, HC.h, HC.H], [HC.F], [HC.v, HC.w, HC.W], [HC.P, HC.D, HC.B]];
@@ -42,10 +43,10 @@ function grid() {
     },
     /** 옮겨 적은 도트. du, dv 옮김, a 회전(축 pu, pv), wave 흔들림 */
     sprite(s, du = 0, dv = 0, a = 0, pu = 0, pv = 0, wave = null) {
-      const u0 = OX - s.x - s.w, u1 = OX - s.x, v1 = OY - s.y, v0 = v1 - s.h, c = cos(a), n = sin(a), m = wave ? 7 : 0;
+      const u0 = OX - s.x - s.w, u1 = OX - s.x, v1 = OY - s.y, v0 = v1 - s.h, c = cos(a), n = sin(a), m = wave ? (s.px ? 3 : 7) : 0;
       const fw = (u, v) => [pu + (u - pu) * c - (v - pv) * n + du, pv + (u - pu) * n + (v - pv) * c + dv];
       const [x0, y0, x1, y1] = box([fw(u0 - m, v0 - m), fw(u1 + m, v0 - m), fw(u0 - m, v1 + m), fw(u1 + m, v1 + m)]);
-      mark(x0, y0, x1, y1, (u, v) => { const p = u - du - pu, q = v - dv - pv; let lu = pu + p * c + q * n, lv = pv - p * n + q * c; if (wave) { const w = wave(lu, lv); lu += w[0]; lv += w[1]; } const x = Math.floor(OX - lu - s.x + 1e-6), y = Math.floor(OY - lv - s.y + 1e-6), ch = s.rows[y]?.[x]; return ch && ch !== ' ' ? HC[ch] : -1; });
+      mark(x0, y0, x1, y1, (u, v) => { const p = u - du - pu, q = v - dv - pv; let lu = pu + p * c + q * n, lv = pv - p * n + q * c; if (wave) { const w = wave(lu, lv); lu += w[0]; lv += w[1]; } const x = Math.floor(OX - lu - s.x + 1e-6), y = Math.floor(OY - lv - s.y + 1e-6); if (s.px) return x < 0 || y < 0 || x >= s.w || y >= s.h ? -1 : s.px[y * s.w + x]; const ch = s.rows[y]?.[x]; return ch && ch !== ' ' ? s.pal?.[ch] ?? HC[ch] : -1; });
     },
     /** 넓적한 검 */
     blade(u, v, a, len, half, c) {
@@ -53,6 +54,8 @@ function grid() {
       mark(x0, y0, x1, y1, (p, q) => { const l = (p - u) * cu + (q - v) * sv, k = -(p - u) * sv + (q - v) * cu; if (l < 1.6 || l > len) return -1; const h = half * (l > len - 4 ? 0.35 + 0.65 * (len - l) / 4 : l < 4 ? 0.8 : 1); return Math.abs(k) > h ? -1 : k > half * 0.35 ? c[2] : k > -half * 0.3 ? c[1] : c[0]; });
       mark(x0, y0, x1, y1, (p, q) => { const l = (p - u) * cu + (q - v) * sv, k = -(p - u) * sv + (q - v) * cu; return l > 0.4 && l < 2.2 && Math.abs(k) < half + 1.3 ? HC.m : -1; });
     },
+    /** 하사받은 검: 도안 그대로 */
+    sword(u, v, a, w) { const cu = cos(a), sv = sin(a), r = w.reach, L = w.len + 1, [x0, y0, x1, y1] = box([[u - r, v - r], [u + r, v + r], [u + cu * L - r, v + sv * L - r], [u + cu * L + r, v + sv * L + r]]); mark(x0, y0, x1, y1, (p, q) => w.at((p - u) * cu + (q - v) * sv, -(p - u) * sv + (q - v) * cu)); },
     dot(u, v, r, c) { const [x0, y0, x1, y1] = box([[u - r, v - r], [u + r, v + r]]); mark(x0, y0, x1, y1, (p, q) => ((p - u) ** 2 + (q - v) ** 2 <= r * r ? c : -1)); },
     at(u, v) { return [M[0] * u + M[2] * v, M[1] * u + M[3] * v]; },
     draw(b, x, y) { for (let j = bb[1]; j <= bb[3]; j++) for (let i = bb[0]; i <= bb[2];) { const c = px[j * W + i]; if (c < 0) { i++; continue; } let n = i + 1; while (n <= bb[2] && px[j * W + n] === c) n++; b.rect(x + i - RX, y + j - RY, n - i, 1, c); i = n; } },
@@ -60,7 +63,8 @@ function grid() {
 }
 
 export function createHeroFig(gear) {
-  const f = grid(), tier = gear.sword ? gear.sword.tier : -1, m = tier < 0 ? null : METAL[tier], steel = m ? [m[2], m[3], m[4]] : [HC.v, HC.w, HC.W], len = 12.5 + Math.max(0, tier) * 0.8, half = 2 + Math.max(0, tier) * 0.13;
+  const f = grid(), own = (k) => (gear[k] ? gear[k].tier : -1), edge = gear.sword ? wornSword(own('sword')) : null, hat = gear.helm ? wornHelm(own('helm')) : null, suit = gear.armor ? wornArmor(own('armor'), BODY, BOOT, HC) : null, ribbon = gear.charm ? { ...RIBBON, pal: ribbonOf(own('charm')) } : RIBBON;
+  const body = suit?.body ?? BODY, boot = suit?.boot ?? BOOT, padN = suit?.near ?? PAULDRON, padF = suit?.far ?? PAULDRON_F, plain = [HC.v, HC.w, HC.W], blade = (u, v, a) => (edge ? f.sword(u, v, a, edge) : f.blade(u, v, a, 12.5, 2, plain));
   const pose = { sy: 1, sx: 1, shear: 0, rot: 0, turn: 1 };
   /** @param {any} h battle.hero @param {number} time @param {number} sq 탄력 @param {number} trail 머리칼이 뒤로 날리는 정도 */
   function build(h, time, sq, trail) {
@@ -83,14 +87,15 @@ export function createHeroFig(gear) {
     const drop = Math.max(0, Math.min(6, Math.round((1 - sy) * 24))); bob -= drop; sv += drop * 0.6; sy = Math.max(1, Math.min(1.07, sy)); if (sy < 1.03) sy = 1; if (drop > 2) { nu += 1; fu -= 1; }
     pose.sy = sy; pose.sx = 1 / Math.sqrt(sy); pose.shear = lean; pose.rot = rot; pose.turn = Math.abs(turn) < 0.16 ? 0.16 * (turn < 0 ? -1 : 1) : turn; f.begin(pose);
     const T = trail, w = time * 9, near = (r) => Math.max(0, r) * 0.16;
-    f.sprite(CLOTH, -T * 3, bob + drop + T * 3, -T * 0.9, -9, 8, (u, v) => [sin(w - v * 0.5) * 0.8, 0]);
+    if (!suit?.cape) f.sprite(CLOTH, -T * 3, bob + drop + T * 3, -T * 0.9, -9, 8, (u, v) => [sin(w - v * 0.5) * 0.8, 0]);
+    if (suit?.cape) f.sprite(suit.cape, -T * 2, bob + T * 2, -T * 0.75, -3, 13, (u, v) => [sin(w * 0.9 - v * 0.45) * near(13 - v) * 0.9, 0]);
     f.sprite(PONY, hu, bob + hv, -T * 0.95, -6, 30, (u, v) => { const r = near(30 - v); return [sin(w * 0.8 + v * 0.3) * r * (0.5 + T), sin(w * 0.6 + u * 0.4) * r * 0.3]; });
-    f.sprite(BOOT, fu - 7.5, fv); f.sprite(BOOT, nu, nv);
-    f.sprite(BODY, 0, bob); f.sprite(PAULDRON_F, 0, bob);
+    f.sprite(boot, fu - 7.5, fv); f.sprite(boot, nu, nv);
+    f.sprite(padF, 0, bob); f.sprite(body, 0, bob);
     const up = Math.max(0, sin(arm)), L = 4.5 + up * 9, au = 6 + cos(arm) * L + up * 4, av = 12 + bob + sin(arm) * L, swing = arm > 0.2 || Math.abs(arm) < 0.6;
-    if (!swing) { f.blade(au, av, bl, len, half, steel); f.sprite(PAULDRON, 0, bob); f.dot(au, av, 1.6, HC.w); }
-    f.sprite(HEAD, hu, bob + hv); f.sprite(RIBBON, hu, bob + hv);
-    if (swing) { f.sprite(PAULDRON, 1, bob); f.blade(au + 1.5, av, bl, len, half, steel); f.dot(au + 1.5, av, 1.7, HC.w); }
+    if (!swing) { blade(au, av, bl); f.sprite(padN, 0, bob); f.dot(au, av, 1.6, HC.w); }
+    f.sprite(HEAD, hu, bob + hv); if (hat) f.sprite(hat, hu, bob + hv); if (!hat || gear.helm.tier < 2) f.sprite(ribbon, hu, bob + hv);
+    if (swing) { f.sprite(padN, 1, bob); blade(au + 1.5, av, bl); f.dot(au + 1.5, av, 1.7, HC.w); }
     f.sprite(SHIELD, su, bob + sv, sa, -8, 8);
   }
   return { fig: f, build };

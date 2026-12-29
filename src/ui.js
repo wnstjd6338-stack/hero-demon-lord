@@ -1,5 +1,6 @@
 // 창: 채광 / 재련 / 제작 / 용사 / 축복. 규칙은 main.js의 G에 있고, 여기서는 보여 주고 누름을 전합니다.
 import { icon, holyBar } from './icons.js';
+import { createHeroFig } from './hero.js';
 import { createMonster } from './actors.js';
 import { createBarFx } from './barfx.js';
 import { createForge } from './forge.js';
@@ -12,6 +13,8 @@ export function createUi(G, D) {
   let craftTier = Math.min(S.mineOpen - 1, 5), down = false, last = '', lastTab = '', asked = false, acc = 0; const faces = new Map();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const face = (id) => { let u = faces.get(id); if (!u) { const m = createMonster(id); m.build({ act: 'idle', t: 0, x: 0, y: 0, face: 1, seed: 0.55, gone: 0, portrait: true }, 0, 0); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; m.fig.draw({ rect: (x, y, w, h) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x + w); d = Math.max(d, y + h); } }, 0, 0); const s = Math.max(c - a, d - b), v = document.createElement('canvas'); v.width = v.height = s; const g = v.getContext('2d'); m.fig.draw({ rect: (x, y, w, h, col) => { g.fillStyle = `#${col.toString(16).padStart(6, '0')}`; g.fillRect(x - a + ((s - (c - a)) >> 1), y - b + (s - (d - b)), w, h); } }, 0, 0); u = v.toDataURL(); faces.set(id, u); } return `<img class="face" alt="" src="${u}">`; };
+  /** 지금 장비를 입은 용사 */
+  let bodyKey = '', bodyUrl = ''; const wearing = () => { const k = JSON.stringify(S.gear); if (k !== bodyKey) { bodyKey = k; const h = createHeroFig(S.gear), v = document.createElement('canvas'); v.width = 52; v.height = 46; const g = v.getContext('2d'); h.build({ act: 'idle', face: 1, t: 0, k: 0, x: 0, y: 0, dist: 0 }, 0.1, 0, 0); h.fig.draw({ rect: (x, y, w, hh, c) => { g.fillStyle = `#${c.toString(16).padStart(6, '0')}`; g.fillRect(x + 25, y + 44, w, hh); } }, 0, 0); bodyUrl = v.toDataURL(); } return `<img class="wearing" alt="장비를 입은 용사" width="156" height="138" src="${bodyUrl}">`; };
   const esc = (k, dis, cls = '') => `data-act="${k}" data-key="${k}" class="btn ${cls}"${dis ? ' disabled' : ''}`;
   const need = (kind, tier, name, have, n) => `<span class="need ${have >= n ? 'ok' : 'no'}">${icon(kind, tier, 22)}<span>${name} <b>${f(have)}/${n}</b></span></span>`;
   const PAGES = {
@@ -36,7 +39,7 @@ export function createUi(G, D) {
     },
     hero() {
       const P = D.power(S);
-      return `<section class="gear">${D.SLOTS.map((s) => { const g = S.gear[s.id]; return `<div class="slot">${g ? icon(s.id, g.tier, 33) : `<span class="empty">${icon(s.id, -1, 33)}</span>`}<span>${g ? D.itemName(s.id, g.tier) : `${s.name} 없음`}</span>${g ? `<i class="q${g.q}">${D.QUALITY[g.q].name}</i>` : ''}</div>`; }).join('')}</section>
+      return `<section class="dress">${wearing()}<div class="gear">${D.SLOTS.map((s) => { const g = S.gear[s.id]; return `<div class="slot">${g ? icon(s.id, g.tier, 44) : `<span class="empty">${icon(s.id, -1, 44)}</span>`}<span>${g ? D.itemName(s.id, g.tier) : `${s.name} 없음`}</span>${g ? `<i class="q${g.q}">${D.QUALITY[g.q].name}</i>` : ''}</div>`; }).join('')}</div></section>
       ${(() => { const m = D.MON.demon, on = S.hunt?.id === 'demon' || S.asks.some((a) => a.id === 'demon'); return `<section class="row mon ${on ? 'on' : ''}">${P >= m.need ? face('demon') : `<span class="dark">${face('demon')}</span>`}<div class="grow"><h3>마왕 토벌</h3><p class="${P >= m.need ? 'ok' : 'no'}">필요 전투력 ${f(m.need)}</p></div><button ${esc('ask:demon', on, 'red')}>${on ? '토벌 중' : '부탁'}</button></section>`; })()}
       <h2>몬스터 도감 <small>재료는 제작 창에서 부탁합니다</small></h2>${D.MONSTERS.filter((m) => m.side !== 'boss' && (m.region <= S.mineOpen + 1 || P >= m.need)).map((m) => { const ok = P >= m.need; return `<section class="row mon ${S.hunt?.id === m.id ? 'on' : ''}">${ok || S.kills[m.id] ? face(m.id) : `<span class="dark">${face(m.id)}</span>`}<div class="grow"><h3>${m.name} <small>${D.REGIONS[m.region - 1].name}</small></h3><p>${icon(m.id, 0, 22)}${m.part} ${f(S.parts[m.id] ?? 0)}</p><p class="${ok ? 'ok' : 'no'}">필요 전투력 ${f(m.need)}</p></div></section>`; }).join('')}
       <h2>기록</h2><p class="log">토벌 ${f(S.total)}마리 · 제작 ${f(S.crafted)}개 · 함께한 시간 ${Math.floor(S.play / 60)}분</p>${asked ? `<section class="row"><div class="grow"><h3>처음부터 다시 할까요?</h3><p>지금까지의 기록이 모두 지워집니다.</p></div><button ${esc('keep', false)}>취소</button><button ${esc('wipe', false, 'red')}>모두 지우기</button></section>` : `<button ${esc('reset', false, 'small')}>처음부터 다시 하기</button>`}`;

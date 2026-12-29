@@ -4,6 +4,7 @@ import { createLoop, bakeScene, layerStack, buildPalette, makeStyle, setFrame, f
 import * as D from './data.js';
 import * as W from './world.js';
 import * as A from './actors.js';
+import { gearDots, GEMS } from './gear.js';
 import { MOBS, DUMMY, DEMON, DEMON_FLAME, CAMP_ART, FLAG, FIRE_ART, stamp as dots } from './art.js';
 import { createBattle, CAMP } from './battle.js';
 import { createUi } from './ui.js';
@@ -194,7 +195,7 @@ function bakeNow() {
   const loose = [W.INK, 0xffffff, 0xfff6c0, 0xffb040, 0xfffbe0, 0xfff3b0, 0xe9f5c0, 0xf4ead8, 0xd8c8c0, 0xffd070, 0xf5a03c, 0xf4f4ee, 0xf07a78, 0xe04444, 0x9c1e30, 0x1c0a20, 0xf08a34, 0xffc85a, 0xf08a84, 0xc04468];
   const mobs = D.MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
   const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};   // 받은 그림의 색은 그대로 나오게
-  const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs], ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
+  const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs, ...GEMS.flat()], ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
   const baked = bakeScene({ layers: stack.layers, stages: W.stages(V.biome, S.mine), size: [W.WW, VH], view: [app.width, VH], seed: 3 });
   app.setScene(baked.layers, colors);
   if (!same) { G.newRock(); V.breaking = 0; }              // 용사만 오갈 때는 캐던 광석을 그대로 둡니다
@@ -227,7 +228,7 @@ function update(dt) {
   for (const s of [V.hero, V.rock, V.anvil, V.bellows, V.furnace, V.pickPop]) step(s, dt); for (const s of V.foe.values()) step(s, dt);
   V.trail += ((/run|dash|blink|slash|spin/.test(B.hero.act) ? 0.75 : B.hero.act === 'pray' ? 0 : 0.18) - V.trail) * Math.min(1, dt * 12);
   V.pickT += dt; V.hammerT += dt; V.fire = Math.max(0, V.fire - dt * 1.4); V.holy = Math.max(0, V.holy - dt); V.pickShake = Math.max(0, V.pickShake - dt * 4); V.warn = Math.max(0, V.warn - dt);
-  if (V.pour) { V.pour.t += dt; if (V.pour.t > 1.1) V.pour = null; } if (V.gift) { V.gift.t += dt; if (V.gift.t > 0.95) { V.gift = null; ring(B.hero.x, GY - 16, 36, 0xfff6dc, 1); V.hero.v += 12; G.ui.pop('용사가 장비를 받았습니다', 50, 14, 'gold'); } }
+  if (V.pour) { V.pour.t += dt; if (V.pour.t > 1.1) V.pour = null; } if (V.gift) { V.gift.t += dt; if (V.gift.t > 0.95) { V.gift = null; ring(B.hero.x, GY - 16, 36, 0xfff6dc, 1); V.hero.v += 12; burst(B.hero.x, GY - 18, 14, [0xffffff, 0xffdf6c], 120, { scr: 1 }); G.ui.pop('용사가 장비를 입었습니다', 50, 14, 'gold'); } }
   for (const [a, fn] of [[bits, (b) => { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const fl = b.scr ? GY : FY; if (b.y > fl) { b.y = fl; b.vy *= -0.45; b.vx *= 0.6; } return b.t < b.life; }], [arcs, (b) => b.t < b.life], [nums, (b) => b.t < 0.62], [rings, (b) => b.t < 0.36], [V.ghosts, (b) => b.t < 0.24]]) for (let i = a.length - 1; i >= 0; i--) { a[i].t += dt; if (!fn(a[i])) a.splice(i, 1); }
   for (let i = loots.length - 1; i >= 0; i--) { const l = loots[i], fl = l.scr ? GY - 5 : FY - 5; l.t += dt; if (l.t < l.wait) { l.vy += 640 * dt; l.x += l.vx * dt; l.y += l.vy * dt; if (l.y > fl) { l.y = fl; l.vy *= -0.5; } l.x0 = l.scr ? l.x : l.x - cam.x; l.y0 = l.y; } else if (l.t > l.wait + 0.42) loots.splice(i, 1); }
   // 카메라
@@ -273,7 +274,7 @@ function render(r) {
   }
   if (seen(2)) {
     const X = roomX(2), c = X + 120; halo(X + 45, FY - 30, 32 + Math.round(Math.sin(t * 8)), 0xff7a2a, 0.055); halo(c, 131, 22, 0xffb45a, 0.045); batch.style(ST.fire); for (let i = 0; i < 7; i++) { const a = 5 + Math.sin(t * 8 + i * 1.9) * 2.4 + (i % 3) * 2 + (S.forging ? 4 : 0), x = X + 27 + i * 6; batch.tri(x - 4, FY - 26, x + 4, FY - 26, x + Math.sin(t * 6 + i) * 2, FY - 26 - a * 1.2, W.FIRE[1]); batch.tri(x - 2, FY - 26, x + 2, FY - 26, x, FY - 26 - a * 0.6, W.FIRE[3]); }
-    { const a = near(V.anvil.x * 0.5, 80); ink.anvil.shape(a, V.forge.anvil, () => V.forge.buildAnvil(a)); } batch.style(ST.tool); ink.anvil.draw(batch, c, FY - 13); const J = S.forging ?? S.gift; if (J) { const m = W.METAL[J.tier], k = S.gift ? 1 : J.hits.length / J.n, y = FY - 30 + Math.round(V.anvil.x * 5) - (S.gift ? 13 + Math.round(Math.sin(t * 3) * 2) : 0); if (S.gift) { fx.style(FL.back); for (let i = 0; i < 8; i++) { const a = t * 0.5 + i * TAU / 8; fx.tri(c, y, c + Math.cos(a) * 46, y + Math.sin(a) * 46, c + Math.cos(a + 0.2) * 46, y + Math.sin(a + 0.2) * 46, m[3], 0.2); } } batch.style(ST.bit); product(batch, J.slot, c, y, k, S.gift ? m : [W.FIRE[1], W.FIRE[1], W.FIRE[2], W.FIRE[3], W.FIRE[4]]); }
+    { const a = near(V.anvil.x * 0.5, 80); ink.anvil.shape(a, V.forge.anvil, () => V.forge.buildAnvil(a)); } batch.style(ST.tool); ink.anvil.draw(batch, c, FY - 13); const J = S.forging ?? S.gift; if (J) { const m = W.METAL[J.tier], k = S.gift ? 1 : J.hits.length / J.n, y = FY - 30 + Math.round(V.anvil.x * 5) - (S.gift ? 13 + Math.round(Math.sin(t * 3) * 2) : 0); if (S.gift) { fx.style(FL.back); for (let i = 0; i < 8; i++) { const a = t * 0.5 + i * TAU / 8; fx.tri(c, y, c + Math.cos(a) * 46, y + Math.sin(a) * 46, c + Math.cos(a + 0.2) * 46, y + Math.sin(a + 0.2) * 46, m[3], 0.2); } } batch.style(ST.bit); product(batch, J.slot, J.tier, c, y - 6, k, S.gift ? null : W.FIRE); }
     const k = V.hammerT; let rot = 0.55 + Math.sin(t * 2) * 0.06; if (k < 0.1) rot = 0.8 - (k / 0.1) ** 2 * 1.95; else if (k < 0.42) { const u = (k - 0.1) / 0.32; rot = -1.15 + 1.7 * (1 - Math.cos(u * Math.PI)) / 2; } if (!S.gift) { const a = near(rot); ink.hammer.shape(a, V.forge.hammer, () => V.forge.buildHammer(a)); batch.style(ST.ore); ink.hammer.draw(batch, c + 28, FY - 37 + Math.round(Math.sin(t * 2) * 1.5) + (k < 0.42 ? 4 : 0)); }
   }
   if (seen(3)) {
@@ -303,7 +304,8 @@ function render(r) {
   for (const q of rings) { const k = q.t / 0.36; fx.ring((q.scr ? bx : 0) + q.x, q.y, q.r * (1 - (1 - k) ** 3), 3.4 * (1 - k) + 0.6, q.c, quant(1 - k, 4), q.scr && q.y >= GY ? 0.3 : 1); }
   for (const b of bits) { batch.style(b.glow ? ST.glow : ST.bit); const s = b.t > b.life * 0.7 ? 1 : b.s; batch.rect(Math.round((b.scr ? bx : 0) + b.x), Math.round(b.y), s, s, b.c); }
   batch.style(ST.bit); for (const l of loots) { let x, y, k = 1; if (l.t < l.wait) { x = (l.scr ? bx : 0) + l.x; y = l.y; } else { const u = (l.t - l.wait) / 0.42, e = u * u * u; x = bx + l.x0 + ((l.kind === 'stone' ? 40 : 200) - l.x0) * e; y = l.y0 + (VH + 6 - l.y0) * e - Math.sin(u * Math.PI) * 14; k = 1 + Math.sin(u * Math.PI) * 0.3; } smallIcon(r, l.kind, l.tier, Math.round(x), Math.round(y), k); }
-  if (V.gift) { const u = V.gift.t / 0.95, e = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, x = bx + V.gift.x0 + (H.x - V.gift.x0) * e, y = FY - 43 + (GY - 20 - FY + 43) * e, m = W.METAL[V.gift.tier]; fx.style(FL.add); fx.glow(x, y, 24, m[3], 0.6); product(batch, V.gift.slot, x, y, 1, m); if (Math.random() < 0.6) sparks(x, y, 1, m); }
+  if (S.gear.charm && !calm && Math.random() < 0.05 + S.gear.charm.tier * 0.012) bit(H.x + rand(-13, 13), GY - H.y - rand(4, 34), 0, -14, GEMS[Math.min(5, S.gear.charm.tier)][1], { g: 0, life: rand(0.4, 0.8), scr: 1, s: 1 });   // 부적의 빛
+  if (V.gift) { const u = V.gift.t / 0.95, e = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, x = bx + V.gift.x0 + (H.x - V.gift.x0) * e, y = FY - 43 + (GY - 20 - FY + 43) * e, m = W.METAL[V.gift.tier]; fx.style(FL.add); fx.glow(x, y, 24, m[3], 0.6); product(batch, V.gift.slot, V.gift.tier, x, y); if (Math.random() < 0.6) sparks(x, y, 1, m); }
   if (V.warn > 0) { fx.style(FL.alpha); const a = quant(Math.abs(Math.sin(V.warn * 6)) * 0.3, 5); fx.rect(bx - 8, -8, VW + 16, GY + 8, 0x7a1730, a); }
 }
 /** 용사의 야영지와 허수아비: 받은 그림. 깃발, 모닥불, 등불, 맞은 허수아비만 움직입니다 */
@@ -319,12 +321,10 @@ function drawCamp({ batch: b, fx }, bx, t) {
 /** 좁힌 화면에서도 전장의 좌표를 그대로 쓰게 하는 붓 */
 let wrap = /** @type {any} */ (null); const shifted = (u) => { if (wrap?.u !== u) { wrap = Object.create(u); wrap.u = u; wrap.rect = (x, y, w, h, c, a) => u.rect(x - OFF, y, w, h, c, a); wrap.bitmap = (b, w, h, x, y, c, a) => u.bitmap(b, w, h, x - OFF, y, c, a); } return wrap; };
 /** 모루 위의 물건 */
-function product(b, slot, x, y, k, m) {
-  const a = m[Math.min(1, m.length - 1)], c = m[2], h = m[Math.min(4, m.length - 1)], L = 7 + k * 9;
-  if (slot === 'sword') { b.poly([x - L - 1, y, x - L + 4, y - 4, x + L, y - 3.6, x + L, y + 3.6, x - L + 4, y + 4], W.INK); b.poly([x - L + 1, y, x - L + 5, y - 3, x + L - 1, y - 2.6, x + L - 1, y + 2.6, x - L + 5, y + 3], c); b.rect(x - L + 5, y - 2, L * 2 - 7, 1.4, h); b.rect(x + L - 2, y - 6, 3, 12, W.GOLD[3]); b.rect(x + L + 1, y - 1.5, 7, 3, W.WOOD[3]); }
-  else if (slot === 'helm') { b.ellipse(x, y - 2, 11, 5 + k * 6, 0, W.INK); b.ellipse(x, y - 2, 9.6, 3.8 + k * 6, 0, c); b.ellipse(x - 3, y - 4, 4, 2 + k * 2, 0, h); b.rect(x - 11, y + 2, 22, 4, W.INK); b.rect(x - 10, y + 2, 20, 3, a); b.rect(x + 1, y - 1, 8, 2, W.INK); }
-  else if (slot === 'armor') { b.poly([x - 13, y - 8, x + 13, y - 8, x + 8, y + 7, x - 8, y + 7], W.INK); b.poly([x - 11, y - 7, x + 11, y - 7, x + 7, y + 6, x - 7, y + 6], c); b.poly([x - 10, y - 7, x - 2, y - 7, x - 3, y + 2, x - 7, y + 2], h); b.rect(x - 0.5, y - 6, 1, 12, a); b.rect(x - 15, y - 9, 8, 5, a); b.rect(x + 7, y - 9, 8, 5, a); }
-  else { b.ellipse(x, y, 8, 8, 0, W.INK); b.ellipse(x, y, 6.6, 6.6, 0, W.GOLD[3]); b.ellipse(x, y, 4.4, 4.4, 0, c); b.ellipse(x - 1, y - 1.5, 1.8, 1.8, 0, h); }
+/** 장비 그림을 가운데에. ramp를 주면 달군 쇠로, k만큼 펴진 모습 */
+function product(b, slot, tier, x, y, k = 1, ramp = null) {
+  const d = gearDots(slot, tier, ramp), X = Math.round(x) - 12, Y = Math.round(y) - 12, R = 5 + k * 14;
+  for (let j = 0; j < 24; j++) for (let i = 0; i < 24;) { const c = d[j * 24 + i], on = k >= 1 || (i - 11.5) ** 2 + (j - 11.5) ** 2 < R * R; if (c < 0 || !on) { i++; continue; } let n = i + 1; while (n < 24 && d[j * 24 + n] === c && (k >= 1 || (n - 11.5) ** 2 + (j - 11.5) ** 2 < R * R)) n++; b.rect(X + i, Y + j, n - i, 1, c); i = n; }
 }
 function drawUi(raw) {
   const ui = OFF ? shifted(raw) : raw;

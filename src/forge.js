@@ -1,25 +1,14 @@
 // 대장간: 달군 쇳덩이를 두드려 유도선에 맞는 모양으로 펴고, 마지막에 담금질합니다.
 // 판은 120x76 도트. 모양을 n개의 구역으로 나누고, 구역마다 두드릴 자리(표시) 하나가 있습니다.
-import { METAL, GOLD, WOOD, FIRE, INK } from './world.js';
+import { METAL, WOOD, FIRE, INK } from './world.js';
+import { forgeShape } from './gear.js';
 export const FW = 120, FH = 76;
 const COLD = 0.3, COST = 0.125, hash = (x, y) => { const v = Math.sin(x * 12.99 + y * 78.23) * 43758.5; return v - Math.floor(v); }, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rand = (a, b) => a + Math.random() * (b - a);
-const inPoly = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
-const mir = (p) => [...p, ...p.slice().reverse().map(([x, y]) => [120 - x, y])], disc = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 < r * r;
-const HELM = mir([[60, 7], [48, 9], [38, 16], [32, 27], [31, 44], [35, 58], [44, 68], [54, 70], [57, 62], [57, 46], [42, 44], [40, 38], [60, 38]]);
-const ARMOR = mir([[60, 19], [52, 17], [47, 9], [33, 6], [20, 11], [15, 24], [22, 33], [35, 32], [36, 47], [41, 60], [49, 68], [60, 73]]);
-/** 모양: has 쇠가 될 자리, tone 다듬은 뒤의 밝기(0~4), trim 담금질 뒤에 붙는 장식 [검사, 색] */
-const SHAPES = {
-  sword: { at: [50, 38], has: (x, y) => inPoly([[6, 38], [17, 29], [80, 29], [80, 47], [17, 47]], x, y) || (x > 79 && x < 86 && y > 19 && y < 57 && !(y < 21 && x < 81)), tone: (x, y) => (x > 79 ? null : Math.abs(y - 38) < 1.2 && x > 20 ? 1 : y < 38 ? 3 : 2), trim: [[(x, y) => x > 85 && x < 104 && y > 33 && y < 43, (x) => WOOD[x % 4 < 2 ? 1 : 2]], [(x, y) => disc(x, y, 107, 38, 6.4), (x, y) => (disc(x, y, 105, 36, 2.4) ? GOLD[4] : GOLD[2])]] },
-  dawn: { at: [48, 38], has: (x, y) => inPoly([[3, 38], [15, 28], [70, 30], [78, 27], [78, 49], [70, 46], [15, 48]], x, y) || inPoly([[78, 32], [82, 20], [76, 9], [86, 14], [91, 26], [89, 38], [91, 50], [86, 62], [76, 67], [82, 56], [78, 44]], x, y), tone: (x, y) => (x > 78 ? null : Math.abs(y - 38) < 1.6 && x > 16 ? 4 : y < 38 ? 3 : 2), trim: [[(x, y) => x > 89 && x < 106 && y > 33 && y < 43, (x) => GOLD[x % 4 < 2 ? 1 : 2]], [(x, y) => disc(x, y, 109, 38, 6.4), (x, y) => (disc(x, y, 107, 36, 2.4) ? 0xffffff : 0x8fd0ff)], [(x, y) => disc(x, y, 84, 38, 4.6), (x, y) => (disc(x, y, 83, 37, 1.8) ? 0xffffff : 0x8fd0ff)]] },
-  helm: { at: [60, 26], has: (x, y) => inPoly(HELM, x, y), tone: (x, y) => (Math.abs(x - 59.5) < 1.6 && y < 37 ? 4 : disc(x, y, 47, 23, 7) ? 4 : x < 60 ? 3 : 2), trim: [[(x, y) => y > 31 && y < 36 && x > 32 && x < 87 && inPoly(HELM, x, y), (x, y) => (y < 33 ? GOLD[4] : GOLD[2])]] },
-  armor: { at: [60, 40], has: (x, y) => inPoly(ARMOR, x, y), tone: (x, y) => { const u = Math.abs(x - 59.5); if (y < 34 && u > 22.5 && u < 24.5) return 0; if (u > 24) return y > 22 && y < 24.5 ? 1 : y < 14 ? 4 : 3; if (y > 54 && (y - 54) % 7 < 1.5) return 1; if (y < 54 && x - y > 14 && x - y < 19 && x < 57) return 4; return x < 60 ? 3 : 2; }, trim: [[(x, y) => (Math.abs(x - 59.5) < 2.6 && y > 25 && y < 50) || (Math.abs(y - 34) < 2.6 && Math.abs(x - 59.5) < 9), (x, y) => (Math.abs(x - 59.5) < 1.2 || Math.abs(y - 34) < 1 ? GOLD[4] : GOLD[2])]] },
-  charm: { at: [60, 60], has: (x, y) => (disc(x, y, 59.5, 45, 25) && !disc(x, y, 59.5, 45, 9.5)) || (disc(x, y, 59.5, 14, 9.5) && !disc(x, y, 59.5, 13, 4.6)), tone: (x, y) => { const d = Math.hypot(x - 59.5, y - 45); return y < 20 ? null : d > 18 && d < 19.6 ? 1 : x + y < 100 ? 3 : 2; }, trim: [[(x, y) => disc(x, y, 59.5, 45, 9.5), (x, y) => (disc(x, y, 56, 41, 3.2) ? 0xffffff : disc(x, y, 58, 43, 6.4) ? 0xff9ab0 : 0xd0405c)]] },
-};
 const plans = new Map();
 /** 모양을 n개 구역으로 나눈 설계도. 같은 값이면 늘 같은 결과입니다 */
 export function plan(slot, tier, n) {
-  const name = tier === 6 ? 'dawn' : slot, key = `${name}${n}`; const old = plans.get(key); if (old) return old;
-  const M = SHAPES[name], N = FW * FH, zone = new Int16Array(N).fill(-1), cells = /** @type {number[]} */ ([]); for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (M.has(x + 0.01, y + 0.01)) cells.push(y * FW + x);
+  const key = `${slot}${tier}/${n}`; const old = plans.get(key); if (old) return old;
+  const M = forgeShape(slot, tier), N = FW * FH, zone = new Int16Array(N).fill(-1), cells = /** @type {number[]} */ ([]); for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (M.has(x, y)) cells.push(y * FW + x);
   const X = (c) => c % FW, Y = (c) => (c / FW) | 0, has = new Uint8Array(N); for (const c of cells) has[c] = 1;
   // 가장 먼 자리부터 고르고, 몇 번 고르게 다듬습니다
   let at = [M.at]; while (at.length < n) { let b = cells[0], d = -1; for (const c of cells) { let m = 1e9; for (const [x, y] of at) m = Math.min(m, (x - X(c)) ** 2 + (y - Y(c)) ** 2); if (m > d) { d = m; b = c; } } at.push([X(b), Y(b)]); }
@@ -31,7 +20,7 @@ export function plan(slot, tier, n) {
   const rim = []; for (let y = 1; y < FH - 1; y++) for (let x = 1; x < FW - 1; x++) { const c = y * FW + x; if (!has[c]) { const z = [c - 1, c + 1, c - FW, c + FW].map((q) => zone[q]).find((q) => q >= 0); if (z !== undefined) rim.push([c, z]); } }
   // 다듬은 뒤의 밝기: 왼쪽 위 모서리는 밝게, 오른쪽 아래는 어둡게
   const tone = new Uint8Array(N); for (const c of cells) { const x = X(c), y = Y(c), no = (i, j) => !has[(y + j) * FW + x + i]; tone[c] = no(-1, 0) || no(0, -1) ? 4 : no(1, 0) || no(0, 1) ? 1 : no(-2, 0) || no(0, -2) ? 3 : no(2, 0) || no(0, 2) ? 1 : M.tone(x, y) ?? 2; }
-  const trim = []; for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) for (const [f, col] of M.trim) if (f(x, y)) trim.push([y * FW + x, col(x, y)]);
+  const trim = []; for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const c = M.trim(x, y); if (c >= 0) trim.push([y * FW + x, c]); }
   const inTrim = new Set(trim.map((t) => t[0])), ring = new Set(); for (const [c] of trim) for (const q of [c - 1, c + 1, c - FW, c + FW]) if (!inTrim.has(q) && !has[q]) ring.add(q); for (const c of ring) trim.push([c, INK]);
   const P = { n, at, zone, has, near, lump, first, rim, tone, trim, cells, reach: 11 * Math.sqrt(10 / n) }; plans.set(key, P); return P;
 }
