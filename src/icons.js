@@ -16,6 +16,7 @@ const A = {
   flame: ['.....#.....', '....#3#....', '...#33#.#..', '..#334##3#.', '.#3344#33#.', '.#3444433#.', '#23444432#.', '#2344432#..', '.#22332#...', '..#####....'],
   hourglass: ['#########..', '#4333332#..', '.#44432#...', '..#443#....', '...#4#.....', '..#.4.#....', '.#..4..#...', '#..444..#..', '#4443332#..', '#########..'],
   twin: ['.......##..', '......#4#.#', '.....#43##4', '....#43##43', '...#43##43#', '..#43##43#.', '.#43##43#..', '#43##43#...', '##.#43#....', '...##......'],
+  narrow: ['#.........#', '4#.......#4', '4#.#...#.#4', '4##4#.#4##4', '4#444#444#4', '4##4#.#4##4', '4#.#...#.#4', '4#.......#4', '#.........#'],
   burst: ['.....#.....', '.#..#4#..#.', '.4#.#4#.#4.', '..44#4#44..', '..#44444#..', '#444444444#', '..#44444#..', '..44#4#44..', '.4#.#4#.#4.', '.#..#4#..#.', '.....#.....'],
   spirit: ['.##.....##.', '#44#...#44#', '#444###444#', '#444443444#', '.#4444433#.', '..#4#4#3#..', '..#4#4#3#..', '..#44433#..', '...#333#...', '....###....'],
   nugget: ['...........', '....####...', '..##4443#..', '.#4444332#.', '#444333322#', '#433443221#', '#33443221#.', '.#2222211#.', '..#######..'],
@@ -43,7 +44,7 @@ rabbit: ['.##.....##.', '#43#...#32#', '#443###332#', '.#4433332#.', '..#43332#.
   demon: ['...........', '#4#.#4#.#4#', '#3#.#4#.#3#', '#33#443#32#', '#334443322#', '#333443322#', '#433333322#', '#22#11#122#', '###########'],
 };
 const R5 = (r) => (r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]));
-const NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, burst: FIRE, spirit: HOLY, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
+const NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, spirit: HOLY, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
 const cache = new Map(), hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 export function rampOf(kind, tier) {
   if (NEW[kind]) return NEW[kind]; if (kind === 'stone') return HOLY; if (kind === 'faith' || kind === 'demon') return GOLD; if (kind === 'goblin') return GOLD; if (kind === 'golem') return FIRE;
@@ -61,3 +62,14 @@ export function icon(kind, tier, size = 22) {
   }
   return `<img class="ic" alt="" width="${size}" height="${size}" src="${url}">`;
 }
+
+// ---- 신성한 막대: 금테, 색유리, 빛의 창, 날개. 도트 하나를 3px로 미리 키워 어디서나 또렷합니다 ----
+const DOT = 3, KEY = { k: INK, W: 0xffffff, w: 0xd9d3ee, v: 0xa79cc9, 1: GOLD[0], 2: GOLD[1], 3: GOLD[2], 4: GOLD[4] };
+const paint = (w, h, at) => { const c = document.createElement('canvas'); c.width = w * DOT; c.height = h * DOT; const g = c.getContext('2d'); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = at(x, y); if (v !== undefined && v !== null) { g.fillStyle = hex(v); g.fillRect(x * DOT, y * DOT, DOT, DOT); } } return `url(${c.toDataURL()})`; };
+const art = (rows) => paint(rows[0].length, rows.length, (x, y) => KEY[rows[y][x]]);
+export const holyBar = () => ({
+  frame: art(['.kkkkkkkkk.', 'k444444443k', 'k433333332k', 'k43kkkkk32k', 'k43k...k32k', 'k43k...k32k', 'k43k...k32k', 'k43kkkkk32k', 'k332222221k', 'k321111111k', '.kkkkkkkkk.']),
+  glass: paint(16, 14, (x, y) => { const a = (x + y) % 16 === 0 || (x - y + 16) % 16 === 0, d = Math.abs(x - 8) + Math.abs(y - 8); return d === 0 ? 0xe9fff2 : d === 1 ? 0x8fe3c0 : a ? 0x0c3a3c : y < 1 ? 0x59c4a0 : y > 11 ? 0x125049 : (x + y) % 16 < 8 === (x - y + 16) % 16 < 8 ? 0x1f7a68 : 0x1a6a5e; }),
+  spear: art(['...k...', '..k4k..', '.k4W4k.', 'k4WWW4k', '.k4W4k.', '..kWk..', '..kWk..', '..kWk..', '..kWk..', '.k4W4k.', 'k4WWW4k', '.k4W4k.', '..k4k..', '...k...']),
+  wing: art(['..kk.......', '.kWWk......', '.kWWWkk....', 'kkwWWWWk...', 'kWkwWWWWk..', 'kWWkwWWWWk.', 'kwWWkwWWWWk', '.kvwWkwWWWk', '..kvwWkwW4k', '..kkvwWkw3k', '.kWkkvwWk3k', '.kwWWkvwW2k', '..kkwWWkv2k', '....kkvwk1k', '......kkvk.', '........k..']),
+});

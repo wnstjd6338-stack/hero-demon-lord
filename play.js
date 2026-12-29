@@ -12108,8 +12108,8 @@ void main() {
     "´": "'",
     "ʼ": "’"
   };
-  function parseGlyph(art, yo = 0, gap = 1) {
-    const rows = art.split("/");
+  function parseGlyph(art2, yo = 0, gap = 1) {
+    const rows = art2.split("/");
     let w = 0;
     for (const r of rows) if (r.length > w) w = r.length;
     let first = 0;
@@ -12142,7 +12142,7 @@ void main() {
   var MAKE_FONT_OPTIONS = takes("font.makeFont", "art base name height lineHeight space gap kern caps bold missing");
   function makeFont(o) {
     MAKE_FONT_OPTIONS(o);
-    const { base, art = {} } = o;
+    const { base, art: art2 = {} } = o;
     if (base && base.scale !== 1) throw new Error(`makeFont: the base "${base.name}" is a scaled copy; start from the font itself and scale the result`);
     const glyphs = /* @__PURE__ */ new Map();
     const gap = o.gap ?? base?.gap ?? 1, wider = gap - (base?.gap ?? 1);
@@ -12157,13 +12157,13 @@ void main() {
       const own = o.bold ? embolden(g) : g;
       glyphs.set(code, wider ? { ...own, adv: own.adv + wider } : own);
     }
-    for (const [ch, a] of Object.entries(art)) {
+    for (const [ch, a] of Object.entries(art2)) {
       if (ch.length !== 1) throw new Error(`makeFont: "${ch}" is ${ch.length} UTF-16 code units and a letter is one: give its art to a private character ('\\uE100') and write that in the text`);
       glyphs.set(ch.charCodeAt(0), typeof a === "string" ? parseGlyph(a, 0, gap) : parseGlyph(a[0], a[1], gap));
     }
     if (caps) for (const [code, g] of [...glyphs]) {
       const small = String.fromCharCode(code).toLowerCase();
-      if (small.length === 1 && small.charCodeAt(0) !== code && !(small in art)) glyphs.set(small.charCodeAt(0), g);
+      if (small.length === 1 && small.charCodeAt(0) !== code && !(small in art2)) glyphs.set(small.charCodeAt(0), g);
     }
     const height = o.height ?? (base ? base.height : [...glyphs.values()].reduce((a, g) => Math.max(a, g.yo + g.h), 1));
     const space = o.space ?? (base ? base.space : Math.ceil(height / 2));
@@ -12628,8 +12628,8 @@ void main() {
   var DEFAULT_UI_THEME = createUiTheme();
   var PANEL_STYLE_OPTIONS = often(takes("panel: its style", "fill fillAlpha frame side frameLo inner innerFlat cut notch ornament accent"));
   var STAMP_PANEL_OPTIONS = takes("stampPanel", "z frame face border bevel recess tilt lip");
-  function makeIcon(art, colors = {}) {
-    const rows = art.split("/");
+  function makeIcon(art2, colors = {}) {
+    const rows = art2.split("/");
     const h = rows.length;
     let w = 0;
     for (const r of rows) if (r.length > w) w = r.length;
@@ -13214,8 +13214,8 @@ void main() {
   var PAINTS = takes("paintLobes", "laid row box colors sun edge inside foot seed unit depth");
   var given = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== void 0));
   function paintLobes(target, o) {
-    const { paint: paint2, ...own } = given(o.laid);
-    if (!paint2) throw new Error("paintLobes: how is it laid? laid: heaped({ cover }), sheeted({ from }) or mottled({ cell }), each from its own file in lobes/");
+    const { paint: paint3, ...own } = given(o.laid);
+    if (!paint3) throw new Error("paintLobes: how is it laid? laid: heaped({ cover }), sheeted({ from }) or mottled({ cell }), each from its own file in lobes/");
     const row = o.row ?? {}, q = (
       /** @type {any} */
       { ...row, ...given(o) }
@@ -13224,7 +13224,7 @@ void main() {
     if (!q.colors || !q.colors.length) throw new Error("paintLobes: needs `colors`, thin → dense");
     const S4 = scaleOf(o.unit ?? target), b = q.box;
     if (b && !(b[2] > 0)) q.box = [b[0], b[1], target.w - Math.max(0, b[0]), b[3]];
-    return paint2(target, { ...scaleTable(row.laid ?? {}, paint2.lengths ?? [], S4, paint2.whole), ...own }, { ...q, S: S4 });
+    return paint3(target, { ...scaleTable(row.laid ?? {}, paint3.lengths ?? [], S4, paint3.whole), ...own }, { ...q, S: S4 });
   }
 
   // engine/lobes/mottled.js
@@ -13323,6 +13323,7 @@ void main() {
     SLOTS: () => SLOTS,
     autoLoad: () => autoLoad,
     autoPump: () => autoPump,
+    barLen: () => barLen,
     canUnlock: () => canUnlock,
     comboMul: () => comboMul,
     fmt: () => fmt,
@@ -13421,6 +13422,11 @@ void main() {
     add("mine", `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ["pick", k + 1], PICKS[k], k < 5 ? "곡괭이 데미지가 1.7배가 되고, 다음 광산을 열 수 있습니다" : "곡괭이 데미지가 1.7배가 됩니다", { dmg: 1.7, pick: 1 });
     for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add("mine", n[0], x, y, from, mineCost(k, m), [n[1], n[1] === "ore" ? k : 0], n[2], n[3], n[4]);
   }
+  [["short1", "calm1", 0, "모여드는 빛", 0.15], ["short2", "short1", 1, "응축된 빛", 0.15], ["short3", "short2", 2, "찰나의 성소", 0.15], ["short4", "short3", 3, "신의 찰나", 0.1]].reduce((left, [id, from, k, name, n]) => {
+    left -= n;
+    add("mine", id, 4, -(2 * k + 1), from, mineCost(k, 2.4), ["narrow", 0], name, `채굴 막대의 길이가 처음의 ${Math.round(left * 100)}%로 줄어 더 빨리 때릴 수 있습니다. 붉은 구간의 크기는 그대로입니다`, { short: n });
+    return left;
+  }, 1);
   add("mine", "genesis", 0, -13, "pick6 smash2", mineCost(6, 1.6), ["pick", 6], "창세의 곡괭이", "곡괭이 데미지가 3배가 되고, 이중 타격이 반드시 터집니다", { dmg: 3, twin: 1 });
   add("smelt", "bel1", -1, 0, "", depthCost(0), ["bellows", 0], "손에 익은 풀무", "풀무질이 10번에서 8번으로 줄어듭니다", { pump: 2 });
   add("smelt", "bel2", -2, 0, "bel1", depthCost(1.2), ["bellows", 0], "큰 풀무", "풀무질이 6번으로 줄어듭니다", { pump: 2 });
@@ -13539,6 +13545,7 @@ void main() {
   var ORE_PER_INGOT = 2;
   var pickTier = (S4) => stats(S4).pick;
   var pickPower = (S4) => 5 * stats(S4).dmg;
+  var barLen = (S4) => 1 - stats(S4).short;
   var rockHp = (t) => Math.round(52 * Math.pow(5.1, t));
   var comboMul = (S4, combo) => 1 + Math.min(1 + stats(S4).cap, combo * (0.1 + stats(S4).step));
   function strikeOf(S4, combo, perfect, rnd = Math.random) {
@@ -14404,11 +14411,10 @@ void main() {
         sy *= 1 + 0.1 * sin(Math.min(1, h.t * 4) * Math.PI);
       } else if (a === "sit") {
         const s = sin(time * 1.8);
-        sy *= 0.8 + s * 0.012;
-        nu = 5;
-        fu = 1;
+        sy = 0.8;
+        nu = 6;
+        fu = 2;
         nv = 1;
-        bob = -3;
         hv = -1.5 + (s > 0.3 ? 0.6 : 0);
         arm = -1.35;
         bl = -2.9;
@@ -14416,8 +14422,16 @@ void main() {
         sv = -2;
       } else {
         const s = sin(time * 5);
-        sy *= 1 + s * 0.02;
         hv = s > 0 ? 0.6 : 0;
+      }
+      const drop = Math.max(0, Math.min(6, Math.round((1 - sy) * 24)));
+      bob -= drop;
+      sv += drop * 0.6;
+      sy = Math.max(1, Math.min(1.07, sy));
+      if (sy < 1.03) sy = 1;
+      if (drop > 2) {
+        nu += 1;
+        fu -= 1;
       }
       pose.sy = sy;
       pose.sx = 1 / Math.sqrt(sy);
@@ -14426,7 +14440,7 @@ void main() {
       pose.turn = Math.abs(turn) < 0.16 ? 0.16 * (turn < 0 ? -1 : 1) : turn;
       f.begin(pose);
       const T = trail, w = time * 9, near2 = (r) => Math.max(0, r) * 0.16;
-      f.sprite(CLOTH, -T * 3, bob + T * 3, -T * 0.9, -9, 8, (u, v) => [sin(w - v * 0.5) * 0.8, 0]);
+      f.sprite(CLOTH, -T * 3, bob + drop + T * 3, -T * 0.9, -9, 8, (u, v) => [sin(w - v * 0.5) * 0.8, 0]);
       f.sprite(PONY, hu, bob + hv, -T * 0.95, -6, 30, (u, v) => {
         const r = near2(30 - v);
         return [sin(w * 0.8 + v * 0.3) * r * (0.5 + T), sin(w * 0.6 + u * 0.4) * r * 0.3];
@@ -15432,6 +15446,7 @@ void main() {
     flame: [".....#.....", "....#3#....", "...#33#.#..", "..#334##3#.", ".#3344#33#.", ".#3444433#.", "#23444432#.", "#2344432#..", ".#22332#...", "..#####...."],
     hourglass: ["#########..", "#4333332#..", ".#44432#...", "..#443#....", "...#4#.....", "..#.4.#....", ".#..4..#...", "#..444..#..", "#4443332#..", "#########.."],
     twin: [".......##..", "......#4#.#", ".....#43##4", "....#43##43", "...#43##43#", "..#43##43#.", ".#43##43#..", "#43##43#...", "##.#43#....", "...##......"],
+    narrow: ["#.........#", "4#.......#4", "4#.#...#.#4", "4##4#.#4##4", "4#444#444#4", "4##4#.#4##4", "4#.#...#.#4", "4#.......#4", "#.........#"],
     burst: [".....#.....", ".#..#4#..#.", ".4#.#4#.#4.", "..44#4#44..", "..#44444#..", "#444444444#", "..#44444#..", "..44#4#44..", ".4#.#4#.#4.", ".#..#4#..#.", ".....#....."],
     spirit: [".##.....##.", "#44#...#44#", "#444###444#", "#444443444#", ".#4444433#.", "..#4#4#3#..", "..#4#4#3#..", "..#44433#..", "...#333#...", "....###...."],
     nugget: ["...........", "....####...", "..##4443#..", ".#4444332#.", "#444333322#", "#433443221#", "#33443221#.", ".#2222211#.", "..#######.."],
@@ -15459,7 +15474,7 @@ void main() {
     demon: ["...........", "#4#.#4#.#4#", "#3#.#4#.#3#", "#33#443#32#", "#334443322#", "#333443322#", "#433333322#", "#22#11#122#", "###########"]
   };
   var R5 = (r) => r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]);
-  var NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, burst: FIRE, spirit: HOLY, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
+  var NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, spirit: HOLY, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
   var cache = /* @__PURE__ */ new Map();
   var hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
   function rampOf(kind, tier) {
@@ -15491,6 +15506,32 @@ void main() {
     }
     return `<img class="ic" alt="" width="${size}" height="${size}" src="${url}">`;
   }
+  var DOT = 3;
+  var KEY2 = { k: INK, W: 16777215, w: 14275566, v: 10984649, 1: GOLD[0], 2: GOLD[1], 3: GOLD[2], 4: GOLD[4] };
+  var paint2 = (w, h, at) => {
+    const c = document.createElement("canvas");
+    c.width = w * DOT;
+    c.height = h * DOT;
+    const g = c.getContext("2d");
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = at(x, y);
+      if (v !== void 0 && v !== null) {
+        g.fillStyle = hex(v);
+        g.fillRect(x * DOT, y * DOT, DOT, DOT);
+      }
+    }
+    return `url(${c.toDataURL()})`;
+  };
+  var art = (rows) => paint2(rows[0].length, rows.length, (x, y) => KEY2[rows[y][x]]);
+  var holyBar = () => ({
+    frame: art([".kkkkkkkkk.", "k444444443k", "k433333332k", "k43kkkkk32k", "k43k...k32k", "k43k...k32k", "k43k...k32k", "k43kkkkk32k", "k332222221k", "k321111111k", ".kkkkkkkkk."]),
+    glass: paint2(16, 14, (x, y) => {
+      const a = (x + y) % 16 === 0 || (x - y + 16) % 16 === 0, d = Math.abs(x - 8) + Math.abs(y - 8);
+      return d === 0 ? 15335410 : d === 1 ? 9429952 : a ? 801340 : y < 1 ? 5883040 : y > 11 ? 1200201 : (x + y) % 16 < 8 === (x - y + 16) % 16 < 8 ? 2062952 : 1731166;
+    }),
+    spear: art(["...k...", "..k4k..", ".k4W4k.", "k4WWW4k", ".k4W4k.", "..kWk..", "..kWk..", "..kWk..", "..kWk..", ".k4W4k.", "k4WWW4k", ".k4W4k.", "..k4k..", "...k..."]),
+    wing: art(["..kk.......", ".kWWk......", ".kWWWkk....", "kkwWWWWk...", "kWkwWWWWk..", "kWWkwWWWWk.", "kwWWkwWWWWk", ".kvwWkwWWWk", "..kvwWkwW4k", "..kkvwWkw3k", ".kWkkvwWk3k", ".kwWWkvwW2k", "..kkwWWkv2k", "....kkvwk1k", "......kkvk.", "........k.."])
+  });
 
   // src/tree.js
   var $ = (s) => (
@@ -15798,6 +15839,7 @@ void main() {
       if (S4.forging && S4.tab === "craft") G2.forgeStrike();
       else flash(G2.strike());
     };
+    for (const [k, v] of Object.entries(holyBar())) $2("#gauge").style.setProperty(`--${k}`, v);
     $2("#gauge").addEventListener("pointerdown", hitGauge);
     $2("#stage").addEventListener("pointerdown", (e) => {
       if (
@@ -15923,7 +15965,7 @@ void main() {
         $2(sel).style[k] = v;
       }
     };
-    let barW = 0;
+    let barW = 0, barL = 0;
     let sayT = 0, sayW = 0;
     function follow() {
       const c = $2("#view"), k = c.offsetWidth / G2.viewW, off = (240 - G2.viewW) / 2, x = c.offsetLeft + (G2.B.hero.x - off) * k, half = sayW / 2, X = Math.max(c.offsetLeft + half + 4, Math.min(c.offsetLeft + c.offsetWidth - half - 4, x));
@@ -15938,7 +15980,13 @@ void main() {
         put("#red", "width", `${half * 200}%`);
         put("#core", "left", `${(c - core) * 100}%`);
         put("#core", "width", `${core * 200}%`);
-        if (!barW || acc % 30 === 0) barW = $2("#gauge").clientWidth;
+        const len = forging ? 1 : D2.barLen(S4);
+        if (len !== barL) {
+          barL = len;
+          barW = 0;
+          $2("#bar").style.width = `calc((100% - 84px) * ${len} + 24px)`;
+        }
+        if (!barW || acc % 30 === 0) barW = $2("#track").clientWidth;
         put("#line", "transform", `translateX(${(g.pos * barW).toFixed(1)}px)`);
         put("#rockhp", "width", `${forging ? forging.got.length / forging.n * 100 : Math.max(0, G2.rock.hp / G2.rock.max) * 100}%`);
       }
@@ -16161,14 +16209,14 @@ void main() {
 
   // src/main.js
   var { VW: VW2, VH: VH2, GY: GY2, FY: FY2, roomX: roomX2 } = world_exports;
-  var KEY2 = "demonlord-save-1";
+  var KEY3 = "demonlord-save-1";
   var TAU28 = Math.PI * 2;
   var Q4 = new URLSearchParams(location.search);
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   setFrame(VW2, VH2);
   function load() {
     try {
-      const o = JSON.parse(localStorage.getItem(KEY2) ?? "null");
+      const o = JSON.parse(localStorage.getItem(KEY3) ?? "null");
       if (o && o.v === 1) return restore(o);
     } catch {
     }
@@ -16180,7 +16228,7 @@ void main() {
     if (wiped) return;
     S3.at = Date.now();
     try {
-      localStorage.setItem(KEY2, JSON.stringify(S3));
+      localStorage.setItem(KEY3, JSON.stringify(S3));
     } catch {
     }
   }
@@ -16208,7 +16256,7 @@ void main() {
     }
   };
   var part = (id) => S3.parts[id] ?? 0;
-  G.redHalf = () => 0.075 * (1 + stats(S3).red);
+  G.redHalf = () => 0.075 * (1 + stats(S3).red) / barLen(S3);
   G.comboMul = () => comboMul(S3, G.gauge.combo);
   var newRed = () => {
     const g = G.gauge;
@@ -16288,7 +16336,7 @@ void main() {
     S3.stone -= n.cost;
     S3.tree[id] = 1;
     sfx.play("level");
-    if (n.fx.red) G.gauge.half = G.redHalf();
+    if (n.fx.red || n.fx.short) newRed();
     if (n.fx.pick) V3.pickFig = createPick(pickLook());
     save();
     return true;
@@ -16465,7 +16513,7 @@ void main() {
   G.wipe = () => {
     wiped = true;
     try {
-      localStorage.removeItem(KEY2);
+      localStorage.removeItem(KEY3);
     } catch {
     }
     location.reload();
@@ -16818,7 +16866,7 @@ void main() {
     S3.play += dt;
     const g = G.gauge;
     if (g.lock > 0) g.lock -= dt;
-    else sweep(g, dt, 0.72 * (1 + 0.05 * S3.mine) * (1 - stats(S3).slow));
+    else sweep(g, dt, 0.72 * (1 + 0.05 * S3.mine) * (1 - stats(S3).slow) / barLen(S3));
     const f = G.forge;
     if (f.lock > 0) f.lock -= dt;
     else if (S3.forging) sweep(f, dt, 0.75 + 0.09 * S3.forging.got.length);

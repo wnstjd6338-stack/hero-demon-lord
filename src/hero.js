@@ -77,11 +77,13 @@ export function createHeroFig(gear) {
     else if (a === 'land') { sy *= mix(0.6, 1, out(k)); nu = 3; fu = -3; arm = -0.5; bl = -0.7; lean = 0.1; su = -2; }
     else if (a === 'spin') { turn = h.face * (cos(k * TAU * 1.5) || 0.05); arm = 0.05; bl = 0; nu = 2; fu = -2; sy *= 0.94; su = 2; }
     else if (a === 'pose') { const q = out(Math.min(1, h.t * 5)); arm = mix(-0.8, 1.4, q); bl = mix(-0.6, 1.57, q); sy *= 1 + 0.1 * sin(Math.min(1, h.t * 4) * Math.PI); }
-    else if (a === 'sit') { const s = sin(time * 1.8); sy *= 0.8 + s * 0.012; nu = 5; fu = 1; nv = 1; bob = -3; hv = -1.5 + (s > 0.3 ? 0.6 : 0); arm = -1.35; bl = -2.9; su = -2; sv = -2; }
-    else { const s = sin(time * 5); sy *= 1 + s * 0.02; hv = s > 0 ? 0.6 : 0; }
+    else if (a === 'sit') { const s = sin(time * 1.8); sy = 0.8; nu = 6; fu = 2; nv = 1; hv = -1.5 + (s > 0.3 ? 0.6 : 0); arm = -1.35; bl = -2.9; su = -2; sv = -2; }
+    else { const s = sin(time * 5); hv = s > 0 ? 0.6 : 0; }
+    // 도트를 눌러 찌그러뜨리지 않습니다: 낮은 자세는 무릎을 굽혀 몸을 내리고, 늘어남만 아주 조금 줍니다
+    const drop = Math.max(0, Math.min(6, Math.round((1 - sy) * 24))); bob -= drop; sv += drop * 0.6; sy = Math.max(1, Math.min(1.07, sy)); if (sy < 1.03) sy = 1; if (drop > 2) { nu += 1; fu -= 1; }
     pose.sy = sy; pose.sx = 1 / Math.sqrt(sy); pose.shear = lean; pose.rot = rot; pose.turn = Math.abs(turn) < 0.16 ? 0.16 * (turn < 0 ? -1 : 1) : turn; f.begin(pose);
     const T = trail, w = time * 9, near = (r) => Math.max(0, r) * 0.16;
-    f.sprite(CLOTH, -T * 3, bob + T * 3, -T * 0.9, -9, 8, (u, v) => [sin(w - v * 0.5) * 0.8, 0]);
+    f.sprite(CLOTH, -T * 3, bob + drop + T * 3, -T * 0.9, -9, 8, (u, v) => [sin(w - v * 0.5) * 0.8, 0]);
     f.sprite(PONY, hu, bob + hv, -T * 0.95, -6, 30, (u, v) => { const r = near(30 - v); return [sin(w * 0.8 + v * 0.3) * r * (0.5 + T), sin(w * 0.6 + u * 0.4) * r * 0.3]; });
     f.sprite(BOOT, fu - 7.5, fv); f.sprite(BOOT, nu, nv);
     f.sprite(BODY, 0, bob); f.sprite(PAULDRON_F, 0, bob);

@@ -1,5 +1,5 @@
 // 창: 채광 / 재련 / 제작 / 용사 / 축복. 규칙은 main.js의 G에 있고, 여기서는 보여 주고 누름을 전합니다.
-import { icon } from './icons.js';
+import { icon, holyBar } from './icons.js';
 import { createMonster } from './actors.js';
 import { createTree } from './tree.js';
 
@@ -46,6 +46,7 @@ export function createUi(G, D) {
   document.addEventListener('click', (e) => { const b = /** @type {HTMLElement} */ (e.target).closest?.('[data-act]'); if (!b || /** @type {any} */ (b).disabled) return; G.touch(); const [a, v] = b.dataset.act.split(':'); if (v !== undefined) ACT1[a]?.(v); else ACT[a]?.(); down = false; draw(true); });
   document.addEventListener('pointerdown', (e) => { if (/** @type {HTMLElement} */ (e.target).closest?.('#panel')) down = true; }); for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => setTimeout(() => { down = false; }, 60));
   const hitGauge = (e) => { e.preventDefault(); G.touch(); if (S.forging && S.tab === 'craft') G.forgeStrike(); else flash(G.strike()); };
+  for (const [k, v] of Object.entries(holyBar())) $('#gauge').style.setProperty(`--${k}`, v);
   $('#gauge').addEventListener('pointerdown', hitGauge);
   $('#stage').addEventListener('pointerdown', (e) => { if (/** @type {HTMLElement} */ (e.target).closest('button')) return; G.touch(); G.tapStage(); });
   document.addEventListener('keydown', (e) => { if (e.repeat || !$('#modal').hidden) return; if (S.tab === 'bless' && !/^Digit/.test(e.code)) return; const t = /** @type {HTMLElement} */ (e.target), ctl = t.closest?.('button') && t.id !== 'gauge'; if ((e.code === 'Space' || e.code === 'Enter') && !ctl) { e.preventDefault(); G.touch(); G.tapStage(); } else if (/^Digit[1-5]$/.test(e.code)) { ACT1.tab(TABS[+e.code[5] - 1][0]); draw(true); } });
@@ -73,12 +74,12 @@ export function createUi(G, D) {
     if (down && !force) return; const h = PAGES[tab](); if (h === last) return; last = h; const key = /** @type {HTMLElement} */ (document.activeElement)?.dataset?.key, p = $('#panel'); p.innerHTML = h; if (tab !== lastTab) { $('#scroll').scrollTop = 0; lastTab = tab; } if (key) /** @type {HTMLElement} */ (p.querySelector(`[data-key="${key}"]`))?.focus({ preventScroll: true });
   }
   // 막대: 바뀐 값만 쓰고, 세로줄은 자리 계산이 필요 없는 transform으로 옮깁니다
-  const wrote = {}; const put = (sel, k, v) => { const id = sel + k; if (wrote[id] !== v) { wrote[id] = v; $(sel).style[k] = v; } }; let barW = 0;
+  const wrote = {}; const put = (sel, k, v) => { const id = sel + k; if (wrote[id] !== v) { wrote[id] = v; $(sel).style[k] = v; } }; let barW = 0, barL = 0;
   let sayT = 0, sayW = 0;
   function follow() { const c = $('#view'), k = c.offsetWidth / G.viewW, off = (240 - G.viewW) / 2, x = c.offsetLeft + (G.B.hero.x - off) * k, half = sayW / 2, X = Math.max(c.offsetLeft + half + 4, Math.min(c.offsetLeft + c.offsetWidth - half - 4, x)); $('#say').style.transform = `translate(${Math.round(X - half)}px, ${Math.round(c.offsetTop + 50 * k)}px) translateY(-100%)`; $('#say').style.setProperty('--tail', `${Math.round(Math.max(10, Math.min(sayW - 10, half + x - X)))}px`); }
   function frame() {                                        // 막대는 매 프레임, 나머지는 초당 7번쯤
     const forging = S.tab === 'craft' && S.forging;
-    if (S.tab === 'mine' || forging) { const g = forging ? G.forge : G.gauge, tol = G.forgeTol(), c = forging ? g.at : g.red, half = forging ? tol.w * 0.5 : g.half, core = forging ? tol.p : g.half * 0.36; put('#red', 'left', `${(c - half) * 100}%`); put('#red', 'width', `${half * 200}%`); put('#core', 'left', `${(c - core) * 100}%`); put('#core', 'width', `${core * 200}%`); if (!barW || acc % 30 === 0) barW = $('#gauge').clientWidth; put('#line', 'transform', `translateX(${(g.pos * barW).toFixed(1)}px)`); put('#rockhp', 'width', `${forging ? forging.got.length / forging.n * 100 : Math.max(0, G.rock.hp / G.rock.max) * 100}%`); }
+    if (S.tab === 'mine' || forging) { const g = forging ? G.forge : G.gauge, tol = G.forgeTol(), c = forging ? g.at : g.red, half = forging ? tol.w * 0.5 : g.half, core = forging ? tol.p : g.half * 0.36; put('#red', 'left', `${(c - half) * 100}%`); put('#red', 'width', `${half * 200}%`); put('#core', 'left', `${(c - core) * 100}%`); put('#core', 'width', `${core * 200}%`); const len = forging ? 1 : D.barLen(S); if (len !== barL) { barL = len; barW = 0; $('#bar').style.width = `calc((100% - 84px) * ${len} + 24px)`; } if (!barW || acc % 30 === 0) barW = $('#track').clientWidth; put('#line', 'transform', `translateX(${(g.pos * barW).toFixed(1)}px)`); put('#rockhp', 'width', `${forging ? forging.got.length / forging.n * 100 : Math.max(0, G.rock.hp / G.rock.max) * 100}%`); }
     if (sayT > 0) { if (--sayT <= 0) $('#say').hidden = true; else follow(); }
     if (++acc % 9 === 0) draw(false); if (acc % 60 === 5) fit(); requestAnimationFrame(frame);
   }

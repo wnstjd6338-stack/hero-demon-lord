@@ -44,6 +44,8 @@ export const monOf = (region, side) => MONSTERS.find((m) => m.region === region 
 export const ORE_PER_INGOT = 2;
 export const pickTier = (S) => stats(S).pick;
 export const pickPower = (S) => 5 * stats(S).dmg;
+/** 채굴 막대의 길이 (1이 처음) */
+export const barLen = (S) => 1 - stats(S).short;
 export const rockHp = (t) => Math.round(52 * Math.pow(5.1, t));
 /** 연속으로 맞힌 횟수만큼 데미지가 오릅니다 */
 export const comboMul = (S, combo) => 1 + Math.min(1 + stats(S).cap, combo * (0.1 + stats(S).step));

@@ -19,7 +19,7 @@ function play(seed, verbose, acc = 0.75) {
     const F = S.furnace; if (F.n && F.heat < 1) { F.heat = Math.min(1, F.heat + dt * D.warmth(S)); const e = D.autoPump(S); if (e && (auto += dt) >= e) { auto = 0; F.heat = Math.min(1, F.heat + 1 / D.pumps(S)); } }
     if (craft > 0) craft -= dt; else if ((hand -= dt) <= 0) {
       if (F.n && F.heat < 1 && !st.auto) { hand = 0.35; F.heat = Math.min(1, F.heat + 1 / D.pumps(S)); pumped++; }
-      else { hand = 1.25; if (rnd() < acc) { combo++; hits++; const r = D.strikeOf(S, combo, rnd() < 0.35, rnd); for (const d of r.hits) rock -= d; if (r.smash) rock = 0; } else combo = D.missCombo(S, combo); }
+      else { hand = 0.35 + 0.9 * D.barLen(S); if (rnd() < acc) { combo++; hits++; const r = D.strikeOf(S, combo, rnd() < 0.35, rnd); for (const d of r.hits) rock -= d; if (r.smash) rock = 0; } else combo = D.missCombo(S, combo); }
     }
     if (st.spirit && (spir += dt) >= D.spiritEvery(S)) { spir = 0; rock -= D.spiritHit(S); }
     if (rock <= 0) { rocks++; const l = D.rockLoot(S, S.mine, gold, rnd); S.ore[S.mine] += l.ore; S.stone += l.stone; gold = rnd() < st.gold; rock = D.rockHp(S.mine) * (1 - st.quake); hand = Math.max(hand, 0.4); }

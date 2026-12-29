@@ -28,7 +28,7 @@ const G = {
   tabs: ['mine', 'smelt', 'craft', 'hero', 'bless'], room() { return { mine: 0, smelt: 1, craft: 2, hero: 3, bless: 3 }[S.tab]; },
 };
 const part = (id) => S.parts[id] ?? 0;
-G.redHalf = () => 0.075 * (1 + D.stats(S).red);
+G.redHalf = () => 0.075 * (1 + D.stats(S).red) / D.barLen(S);      // 막대 길이에 대한 비율
 G.comboMul = () => D.comboMul(S, G.gauge.combo);
 const newRed = () => { const g = G.gauge; g.half = G.redHalf(); let p; do p = g.half + 0.03 + Math.random() * (0.94 - 2 * g.half); while (Math.abs(p - g.red) < 0.16); g.red = p; };
 newRed();
@@ -63,7 +63,7 @@ G.strike = () => {
 /** 능력 해금 */
 G.unlock = (id) => {
   const n = D.NODE[id]; if (!n || !D.canUnlock(S, n)) return false; S.stone -= n.cost; S.tree[id] = 1; sfx.play('level');
-  if (n.fx.red) G.gauge.half = G.redHalf(); if (n.fx.pick) V.pickFig = A.createPick(pickLook()); save(); return true;
+  if (n.fx.red || n.fx.short) newRed(); if (n.fx.pick) V.pickFig = A.createPick(pickLook()); save(); return true;
 };
 G.setMine = (t) => { if (t >= S.mineOpen || t === S.mine) return; S.mine = t; G.gauge.combo = 0; save(); rebuild(); };
 G.openMine = () => { const t = S.mineOpen; if (t > 5) return; const n = D.mineNeed(t); if (D.pickTier(S) < n.pick || S.ore[t - 1] < n.ore) return; S.ore[t - 1] -= n.ore; S.mineOpen++; S.mine = t; S.load = t; sfx.play('level'); G.gauge.combo = 0; save(); rebuild(() => G.ui.pop(`${D.MINES[t].place} 개방!`, 50, 55, 'gold')); };
@@ -208,7 +208,7 @@ function sweep(g, dt, v) { g.pos += g.dir * v * dt; if (g.pos > 1) { g.pos = 2 -
 
 function update(dt) {
   V.time += dt; S.play += dt; const g = G.gauge;
-  if (g.lock > 0) g.lock -= dt; else sweep(g, dt, 0.72 * (1 + 0.05 * S.mine) * (1 - D.stats(S).slow));
+  if (g.lock > 0) g.lock -= dt; else sweep(g, dt, 0.72 * (1 + 0.05 * S.mine) * (1 - D.stats(S).slow) / D.barLen(S));
   const f = G.forge; if (f.lock > 0) f.lock -= dt; else if (S.forging) sweep(f, dt, 0.75 + 0.09 * S.forging.got.length);
   for (let i = V.later.length - 1; i >= 0; i--) { const l = V.later[i]; l[0] -= dt; if (l[0] <= 0) { V.later.splice(i, 1); l[1](); } }
   // 자동화

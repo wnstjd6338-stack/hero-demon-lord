@@ -33,6 +33,8 @@ for (let k = 0; k < 6; k++) {
   add('mine', `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ['pick', k + 1], PICKS[k], k < 5 ? '곡괭이 데미지가 1.7배가 되고, 다음 광산을 열 수 있습니다' : '곡괭이 데미지가 1.7배가 됩니다', { dmg: 1.7, pick: 1 });
   for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add('mine', n[0], x, y, from, mineCost(k, m), [n[1], n[1] === 'ore' ? k : 0], n[2], n[3], n[4]);
 }
+// 막대를 짧게: 세로줄의 빠르기와 붉은 구간의 크기는 그대로인데 오가는 길이 줄어 더 자주 때립니다
+[['short1', 'calm1', 0, '모여드는 빛', 0.15], ['short2', 'short1', 1, '응축된 빛', 0.15], ['short3', 'short2', 2, '찰나의 성소', 0.15], ['short4', 'short3', 3, '신의 찰나', 0.1]].reduce((left, [id, from, k, name, n]) => { left -= n; add('mine', id, 4, -(2 * k + 1), from, mineCost(k, 2.4), ['narrow', 0], name, `채굴 막대의 길이가 처음의 ${Math.round(left * 100)}%로 줄어 더 빨리 때릴 수 있습니다. 붉은 구간의 크기는 그대로입니다`, { short: n }); return left; }, 1);
 add('mine', 'genesis', 0, -13, 'pick6 smash2', mineCost(6, 1.6), ['pick', 6], '창세의 곡괭이', '곡괭이 데미지가 3배가 되고, 이중 타격이 반드시 터집니다', { dmg: 3, twin: 1 });
 
 // ---- 재련 (왼쪽으로): 풀무질 횟수를 줄여 가다 끝내 모두 자동으로 ----
