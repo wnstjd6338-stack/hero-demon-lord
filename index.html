@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>용사의 마왕 토벌기</title>
+<meta name="claude:search" content="신이 되어 광석을 캐고 녹여 장비를 벼리고, 용사에게 하사해 마왕을 토벌하는 픽셀 도트 인크리멘탈 게임. 채광 타이밍, 재련소, 대장간, 자동 전투, 부산물 요청, 신전 부활.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="view" aria-label="위에서는 용사가 싸우고 아래에서는 신이 일하는 게임 화면"></canvas>
+    <div id="hud"><div class="who"><span id="lv"></span><span class="pw">전투력 <b id="power"></b></span><div class="hpbar"><i id="hp"></i></div><div class="xpbar"><i id="xp"></i></div></div><button id="snd" data-act="sound"></button></div>
+    <div id="where"></div><div id="pops" aria-live="polite"></div><div id="veil"></div>
+    <div id="loading">세상을 빚는 중</div>
+    <div id="fail" hidden>이 브라우저에서는 WebGL2를 쓸 수 없어 게임을 그리지 못합니다. 하드웨어 가속을 켜거나 다른 브라우저로 열어 주세요.</div>
+  </div>
+  <main id="side">
+    <div id="coins"></div>
+    <p id="hint"></p>
+    <div id="act">
+      <div id="a-gauge" hidden><div class="cap"><span id="g-name"></span><span id="g-side"></span></div><div class="thin"><i id="rockhp"></i></div><button id="gauge" aria-label="타이밍 막대. 세로줄이 붉은 곳에 올 때 누르세요"><i id="red"></i><i id="core"></i><i id="line"></i></button></div>
+      <div id="a-smelt" hidden><div class="cap"><span id="s-name"></span><span id="s-side"></span></div><div class="heat"><i id="heat"></i></div><div class="two"><button id="b-pump" class="btn" data-act="pump">풀무질</button><button id="b-pour" class="btn gold" data-act="pour">쇳물 붓기</button></div></div>
+      <div id="a-gift" hidden></div>
+    </div>
+    <div id="scroll"><div id="panel"></div></div>
+    <nav id="tabs"></nav>
+  </main>
+  <div id="modal" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
