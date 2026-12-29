@@ -13,22 +13,22 @@ export function createTree(G, D) {
   for (const e of world.querySelectorAll('path')) lines.set(e.dataset.l, e);
   const have = (id) => id === 'root' || !!S.tree[id];
   /** own 해금함, buy 지금 해금 가능, next 재화가 모자람, dark 앞 능력이 먼저, off 아직 보이지 않음 */
-  const state = (n) => (S.tree[n.id] ? 'own' : D.reachable(S, n) ? (S[D.CUR[n.branch]] >= n.cost ? 'buy' : 'next') : n.from.some((p) => have(p) || D.reachable(S, D.NODE[p])) ? 'dark' : 'off');
+  const state = (n) => (S.tree[n.id] ? 'own' : D.reachable(S, n) ? (S.stone >= n.cost ? 'buy' : 'next') : n.from.some((p) => have(p) || D.reachable(S, D.NODE[p])) ? 'dark' : 'off');
   const put = () => { const r = map.getBoundingClientRect(), b = [-10.6 * U, 8.6 * U, -13.6 * U, 9.6 * U]; x = Math.max(-b[1] * k, Math.min(-b[0] * k, x)); y = Math.max(-b[3] * k, Math.min(-b[2] * k, y)); world.style.transform = `translate(${Math.round(r.width / 2 + x)}px,${Math.round(r.height / 2 + y)}px) scale(${k})`; };
   const look = (n) => { x = -n.x * U * k; y = -n.y * U * k; put(); };
   const zoom = (v, cx = 0, cy = 0) => { const q = Math.max(0.45, Math.min(1.25, v)); x = cx - (cx - x) * q / k; y = cy - (cy - y) * q / k; k = q; put(); };
   /** 갈래에서 다음에 해금할 능력 중 가장 싼 것 */
   const front = (id) => D.NODES.filter((n) => n.branch === id && D.reachable(S, n)).sort((a, b) => a.cost - b.cost)[0] ?? D.NODES.filter((n) => n.branch === id).pop();
   function draw() {
-    if (!open) return; const sts = D.NODES.map(state), sig = `${sts.join()}|${sel?.id}|${f(S.stone)}|${f(S.faith)}`; if (sig === seen) return; seen = sig;
+    if (!open) return; const sts = D.NODES.map(state), sig = `${sts.join()}|${sel?.id}|${f(S.stone)}`; if (sig === seen) return; seen = sig;
     D.NODES.forEach((n, i) => { const e = els.get(n.id), st = sts[i], key = `${st}${sel === n}`; if (e.dataset.st !== key) { e.dataset.st = key; e.className = `node ${st}${sel === n ? ' sel' : ''}`; e.disabled = st === 'off'; e.setAttribute('aria-label', st === 'dark' ? '아직 모르는 능력' : `${n.name}, ${{ own: '해금함', buy: '해금 가능', next: '재화 부족' }[st] ?? ''}`); e.innerHTML = st === 'dark' ? '<b>?</b>' : `${icon(n.icon[0], n.icon[1], 33)}${st === 'own' ? '' : `<span>${f(n.cost)}</span>`}`; }
       for (const p of n.from.length ? n.from : ['root']) lines.get(`${p}>${n.id}`).setAttribute('class', st === 'own' ? 'on' : st === 'off' ? 'off' : have(p) ? 'half' : 'dim'); });
-    $('#t-coins').innerHTML = `<span>${icon('stone', 0, 22)}<em>신성석</em> <b>${f(S.stone)}</b></span><span>${icon('faith', 0, 22)}<em>신앙</em> <b>${f(S.faith)}</b></span>`;
+    $('#t-coins').innerHTML = `<span>${icon('stone', 0, 22)}<em>신성석</em> <b>${f(S.stone)}</b></span>`;
     $('#t-jump').innerHTML = D.BRANCHES.map((b) => { const l = D.NODES.filter((n) => n.branch === b.id), can = l.some((n) => D.canUnlock(S, n)); return `<button data-act="branch:${b.id}" data-key="branch:${b.id}" style="--c:${b.color}" class="${can ? 'can' : ''}">${b.name}<small>${l.filter((n) => S.tree[n.id]).length}/${l.length}</small></button>`; }).join('');
     if (!sel) { card.innerHTML = '<p>능력을 누르면 설명이 나옵니다. 앞 능력을 해금하면 다음 능력이 드러납니다.</p>'; return; }
-    const n = sel, st = state(n), cur = D.CUR[n.branch], focus = /** @type {any} */ (document.activeElement)?.dataset?.key === 'unlock';
+    const n = sel, st = state(n), focus = /** @type {any} */ (document.activeElement)?.dataset?.key === 'unlock';
     if (st === 'dark' || st === 'off') card.innerHTML = `<div class="grow"><h3>아직 모르는 능력</h3><p>먼저 ${n.from.filter((p) => !S.tree[p]).map((p) => (state(D.NODE[p]) === 'dark' ? '앞의 능력' : `'${D.NODE[p].name}'`)).join(', ')}을(를) 해금하세요.</p></div>`;
-    else card.innerHTML = `<div class="grow"><h3>${n.name} <small>${D.BRANCHES.find((b) => b.id === n.branch).name}</small></h3><p>${n.desc}</p></div>${st === 'own' ? '<span class="ok">해금함</span>' : `<button data-act="unlock" data-key="unlock" class="btn gold"${st === 'buy' ? '' : ' disabled'}>해금 ${icon(cur, 0, 22)}${f(n.cost)}</button>`}`;
+    else card.innerHTML = `<div class="grow"><h3>${n.name} <small>${D.BRANCHES.find((b) => b.id === n.branch).name}</small></h3><p>${n.desc}</p></div>${st === 'own' ? '<span class="ok">해금함</span>' : `<button data-act="unlock" data-key="unlock" class="btn gold"${st === 'buy' ? '' : ' disabled'}>해금 ${icon('stone', 0, 22)}${f(n.cost)}</button>`}`;
     if (focus) /** @type {any} */ (card.querySelector('button') ?? els.get(n.id))?.focus({ preventScroll: true });
   }
   // 끌기, 두 손가락 확대, 휠

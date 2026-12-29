@@ -1,8 +1,10 @@
-// 자동 전투: 화면과 무관한 순수 로직. 그림은 main.js가 이 기록(hero, foes)을 읽어 그립니다.
-import { MON, power, monHp, xpNeed, xpOf, faithOf, stats } from './data.js';
+// 용사의 하루와 자동 전투: 화면과 무관한 순수 로직.
+// 평소에는 야영지에서 수련하고 쉽니다. S.hunt(부탁받은 사냥)가 생기면 다녀와서 부산물을 전합니다.
+// 그림은 main.js가 이 기록(hero, foes)을 읽어 그립니다.
+import { MON, power, monHp, xpNeed, xpOf, trainXp, stats } from './data.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const HOME = 58;
+export const HOME = 58, CAMP = { fire: 66, seat: 88, dummy: 176 };
 const SAFE = { dash: 1, blink: 1, rise: 1, slam: 1 };
 const DMG = 0.62;                                  // 기본 타격 하나의 세기 (전투력 배율)
 
@@ -11,15 +13,14 @@ export function createBattle(S, on, rnd = Math.random) {
   const hero = { x: HOME, y: 0, face: 1, act: 'run', k: 0, t: 0, hurt: 0, swing: 0, from: 0, dist: 0 };
   /** @type {any[]} */ let foes = [];
   /** @type {any[]} */ let queue = [];
-  let state = 'march', clock = 0, mon = MON[S.target], cur = null, entered = false, smite = 0;
+  let state = 'home', clock = 0, mon = MON[S.hunt?.id ?? 'slime'], mood = 'rest', moodT = 3, cur = null, entered = false, smite = 0;
   const alive = () => foes.filter((f) => f.hp > 0);
 
   function march() {
-    state = 'march'; clock = 0; queue = []; cur = null; mon = MON[S.target]; foes = [];
+    state = 'march'; clock = 0; queue = []; cur = null; foes = [];
     hero.act = 'run'; hero.y = 0; hero.face = 1; entered = hero.x < HOME - 1;
   }
   function spawn() {
-    mon = MON[S.target];
     const n = mon.side === 'boss' ? 1 : 3;
     foes = Array.from({ length: n }, (_, i) => {
       const hp = monHp(mon);
@@ -41,11 +42,39 @@ export function createBattle(S, on, rnd = Math.random) {
   function kill(f) {
     f.hp = 0; f.act = 'die'; f.t = 0; f.vy = Math.max(f.vy, 130); f.vx = hero.face * 86;
     S.total++; S.kills[mon.id] = (S.kills[mon.id] ?? 0) + 1;
-    const st = stats(S), n = 1 + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0), faith = Math.round(faithOf(mon) * (1 + st.faith) + (rnd() - 0.5) * 0.98);
-    S.parts[mon.id] = (S.parts[mon.id] ?? 0) + n; S.faith += faith; S.xp += xpOf(mon) * (1 + st.xp);
-    on('kill', { x: f.x, y: f.y, mon, n, faith });
-    while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; on('level', { lv: S.lv }); }
+    const st = stats(S), n = 1 + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
+    if (S.hunt) S.hunt.got += n; learn(xpOf(mon) * (1 + st.xp));
+    on('kill', { x: f.x, y: f.y, mon, n });
     if (mon.side === 'boss') { S.won = true; on('won'); }
+  }
+  function learn(xp) { S.xp += xp; while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; on('level', { lv: S.lv }); } }
+  // ---- 야영지: 수련과 휴식 ----
+  function home() { state = 'home'; clock = 0; queue = []; cur = null; foes = []; hero.y = 0; hero.act = 'idle'; hero.t = 0; mood = 'rest'; moodT = 5; }
+  function practice(i, mul) {
+    let done = false;
+    return { name: `slash${i % 3}`, dur: 0.15, begin() { hero.face = 1; hero.swing++; on('swing', { x: hero.x, y: 0, i, face: 1 }); }, tick(k) { if (!done && k > 0.3) { done = true; on('train', { x: CAMP.dummy, big: mul > 1 }); } } };
+  }
+  function drill() {
+    const r = rnd(); queue.push(pause('idle', 0.5 + rnd() * 0.5));
+    if (r < 0.35) queue.push(practice(0, 1), pause('idle', 0.25), practice(1, 1));
+    else if (r < 0.75) queue.push(practice(0, 1), practice(1, 1), practice(2, 2));
+    else { let down = false; queue.push(pause('crouch', 0.12), { name: 'rise', dur: 0.24, begin() { hero.swing++; on('swing', { x: hero.x, y: 0, i: 3, face: 1 }); }, tick(k) { hero.y = 30 * (1 - (1 - k) ** 2); } }, pause('hang', 0.08), { name: 'slam', dur: 0.1, begin() {}, tick(k) { hero.y = 30 * (1 - k * k); if (!down && k > 0.85) { down = true; hero.y = 0; on('train', { x: CAMP.dummy, big: true }); } } }, pause('land', 0.16, () => { hero.y = 0; })); }
+  }
+  /** 걸어서 x까지. 도착하면 true */
+  function walk(x, v, dt) { const d = x - hero.x; if (Math.abs(d) <= v * dt) { hero.x = x; return true; } hero.face = d > 0 ? 1 : -1; hero.x += hero.face * v * dt; hero.dist += v * dt; hero.act = 'run'; return false; }
+  function run(dt) {                                        // 이어 붙인 동작을 차례로
+    let left = dt;
+    while (left > 0) {
+      if (!cur) {
+        cur = queue.shift() ?? null; if (cur?.lazy) cur = cur.lazy();
+        if (!cur) { if (queue.length) continue; break; }
+        cur.t = 0; hero.act = cur.name; hero.t = 0; cur.begin();
+      }
+      const step = Math.min(left, cur.dur - cur.t); cur.t += step; left -= step;
+      hero.k = Math.min(1, cur.t / cur.dur); cur.tick(hero.k, step);
+      if (cur.t >= cur.dur - 1e-9 || step <= 0) cur = null;
+      if (!cur && !queue.length) break;
+    }
   }
   // ---- 용사의 기술: 짧은 동작을 이어 붙입니다 ----
   const goal = (f, side) => clamp(f.x + side * 25, 22, 206);
@@ -90,12 +119,16 @@ export function createBattle(S, on, rnd = Math.random) {
     on('hurt', { x: hero.x, y: hero.y });
   }
 
-  hero.x = -24; march();
+  if (S.hunt) { hero.x = -24; march(); entered = true; } else { home(); hero.x = CAMP.seat; }
 
   const B = {
     hero, get foes() { return foes; }, get state() { return state; }, get mon() { return mon; }, get clock() { return clock; },
-    /** 새 목표: 지금 적을 물리고 다시 출발 */
-    retarget() { if (state === 'march' || state === 'fight') { march(); } else mon = MON[S.target]; },
+    get mood() { return mood; }, get away() { return state === 'march' || state === 'fight' || state === 'clear' || state === 'back'; },
+    /** 새 부탁을 바로 들을 수 있는지 */ get free() { return state === 'home' && hero.act !== 'pose'; }, /** 야영지가 보이는지 */ get camp() { return state === 'home' || state === 'answer' || state === 'leave' || state === 'return' || (state === 'wait' && !!S.hunt && S.hunt.got < S.hunt.want); },
+    /** S.hunt를 정한 뒤 부르면 대답하고 떠납니다 */
+    go() { if (state !== 'home') return; mon = MON[S.hunt.id]; state = 'answer'; clock = 0; queue = []; cur = null; hero.y = 0; hero.act = 'pose'; hero.t = 0; hero.face = 1; },
+    /** 화면이 새 장소로 바뀐 뒤: 사냥터에 들어서거나 야영지로 돌아옵니다 */
+    arrive(home) { if (home) { state = 'return'; hero.x = 262; hero.face = -1; } else { hero.x = -24; march(); entered = true; } clock = 0; foes = []; },
     tick(dt) {
       const fast = 1 + stats(S).tempo; clock += dt; hero.t += dt * fast;
       hero.hurt = Math.max(0, hero.hurt - dt * 6);
@@ -120,28 +153,29 @@ export function createBattle(S, on, rnd = Math.random) {
           if (f.t > 0.26) { f.act = 'idle'; f.t = 0; f.cd = (mon.side === 'boss' ? 1.25 : 1.35) + rnd() * 0.5; }
         }
       }
-      if (state === 'march') {                            // 오른쪽으로 달려 나가 다음 전장의 왼쪽에서 등장
-        const v = 180 * dt * fast; hero.dist += v; hero.act = 'run'; hero.face = 1; hero.x += v;
+      const v = 180 * dt * fast * (1 + stats(S).travel);
+      if (state === 'home') {
+        if ((moodT -= dt) <= 0 && !cur && !queue.length) { mood = mood === 'rest' ? 'train' : 'rest'; moodT = mood === 'rest' ? 7 + rnd() * 4 : 13 + rnd() * 5; }
+        if (mood === 'train') { if (cur || queue.length || walk(CAMP.dummy - 27, 62, dt)) { hero.face = 1; if (!cur && !queue.length) drill(); run(dt); learn(trainXp(S) * dt); } }
+        else if (cur || queue.length) run(dt);
+        else if (walk(CAMP.seat, 62, dt)) { hero.act = 'sit'; hero.face = -1; }
+      } else if (state === 'answer') { if (clock > 1) { state = 'leave'; hero.act = 'run'; } }
+      else if (state === 'leave' || state === 'back') {      // 사냥터로는 오른쪽, 야영지로는 왼쪽
+        const out = state === 'leave'; hero.face = out ? 1 : -1; hero.act = 'run'; hero.dist += v; hero.x += hero.face * v;
+        if (out ? hero.x > 262 : hero.x < -24) { state = 'wait'; on('travel', { home: !out }); }
+      } else if (state === 'return') {
+        hero.act = 'run'; hero.face = -1; hero.dist += v; hero.x -= v;
+        if (hero.x <= 120) { const h = S.hunt; S.hunt = null; if (h) S.parts[h.id] = (S.parts[h.id] ?? 0) + h.got; home(); hero.act = 'pose'; queue.push(pause('pose', 0.9)); on('deliver', { x: hero.x, hunt: h }); }
+      } else if (state === 'march') {                       // 오른쪽으로 달려 나가 다음 전장의 왼쪽에서 등장
+        hero.dist += v; hero.act = 'run'; hero.face = 1; hero.x += v;
         if (!entered && hero.x > 262) { entered = true; hero.x = -24; on('enter'); }
         else if (entered && hero.x >= HOME) { hero.x = HOME; spawn(); }
       } else if (state === 'fight') {
         const sm = stats(S).smite; if (sm && (smite += dt) >= (sm > 1 ? 3 : 8)) { const l = alive().filter((f) => f.act !== 'enter'); if (l.length) { smite = 0; for (const f of l) { on('smite', { x: f.x }); hit(f, sm > 1 ? 7 : 3.5, { up: 120, push: 10, kind: 'slam' }); } } }
         let left = dt * fast;
-        while (left > 0) {
-          if (!cur) {
-            if (!queue.length) plan();
-            cur = queue.shift() ?? null;
-            if (cur?.lazy) cur = cur.lazy();
-            if (!cur) { if (queue.length) continue; break; }
-            cur.t = 0; hero.act = cur.name; hero.t = 0; cur.begin();
-          }
-          const step = Math.min(left, cur.dur - cur.t); cur.t += step; left -= step;
-          hero.k = Math.min(1, cur.t / cur.dur); cur.tick(hero.k, step);
-          if (cur.t >= cur.dur - 1e-9) cur = null;
-          if (step <= 0 && cur) cur = null;
-        }
+        while (left > 0) { const d = Math.min(left, 1 / 60); left -= d; if (!cur && !queue.length) plan(); run(d); }
         if (!alive().length) { state = 'clear'; clock = 0; hero.act = 'pose'; hero.t = 0; hero.y = 0; queue = []; cur = null; on('clear', { mon }); }
-      } else if (state === 'clear') { if (clock > (mon.side === 'boss' ? 3 : 0.55)) march(); }
+      } else if (state === 'clear') { if (clock > (mon.side === 'boss' ? 3 : 0.55)) { if (S.hunt && S.hunt.got < S.hunt.want) march(); else { state = 'back'; clock = 0; } } }
     },
   };
   return B;

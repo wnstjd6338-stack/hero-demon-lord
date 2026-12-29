@@ -77,6 +77,7 @@ export function createHeroFig(gear) {
     else if (a === 'land') { sy *= mix(0.6, 1, out(k)); nu = 3; fu = -3; arm = -0.5; bl = -0.7; lean = 0.1; su = -2; }
     else if (a === 'spin') { turn = h.face * (cos(k * TAU * 1.5) || 0.05); arm = 0.05; bl = 0; nu = 2; fu = -2; sy *= 0.94; su = 2; }
     else if (a === 'pose') { const q = out(Math.min(1, h.t * 5)); arm = mix(-0.8, 1.4, q); bl = mix(-0.6, 1.57, q); sy *= 1 + 0.1 * sin(Math.min(1, h.t * 4) * Math.PI); }
+    else if (a === 'sit') { const s = sin(time * 1.8); sy *= 0.8 + s * 0.012; nu = 5; fu = 1; nv = 1; bob = -3; hv = -1.5 + (s > 0.3 ? 0.6 : 0); arm = -1.35; bl = -2.9; su = -2; sv = -2; }
     else { const s = sin(time * 5); sy *= 1 + s * 0.02; hv = s > 0 ? 0.6 : 0; }
     pose.sy = sy; pose.sx = 1 / Math.sqrt(sy); pose.shear = lean; pose.rot = rot; pose.turn = Math.abs(turn) < 0.16 ? 0.16 * (turn < 0 ? -1 : 1) : turn; f.begin(pose);
     const T = trail, w = time * 9, near = (r) => Math.max(0, r) * 0.16;
@@ -84,7 +85,7 @@ export function createHeroFig(gear) {
     f.sprite(PONY, hu, bob + hv, -T * 0.95, -6, 30, (u, v) => { const r = near(30 - v); return [sin(w * 0.8 + v * 0.3) * r * (0.5 + T), sin(w * 0.6 + u * 0.4) * r * 0.3]; });
     f.sprite(BOOT, fu - 7.5, fv); f.sprite(BOOT, nu, nv);
     f.sprite(BODY, 0, bob); f.sprite(PAULDRON_F, 0, bob);
-    const up = Math.max(0, sin(arm)), L = 4.5 + up * 9, au = 6 + cos(arm) * L + up * 4, av = 12 + bob + sin(arm) * L, swing = arm > 0.2 || Math.abs(arm) < 0.6 && a !== 'pray';
+    const up = Math.max(0, sin(arm)), L = 4.5 + up * 9, au = 6 + cos(arm) * L + up * 4, av = 12 + bob + sin(arm) * L, swing = arm > 0.2 || Math.abs(arm) < 0.6;
     if (!swing) { f.blade(au, av, bl, len, half, steel); f.sprite(PAULDRON, 0, bob); f.dot(au, av, 1.6, HC.w); }
     f.sprite(HEAD, hu, bob + hv); f.sprite(RIBBON, hu, bob + hv);
     if (swing) { f.sprite(PAULDRON, 1, bob); f.blade(au + 1.5, av, bl, len, half, steel); f.dot(au + 1.5, av, 1.7, HC.w); }

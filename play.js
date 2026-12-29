@@ -13311,7 +13311,6 @@ void main() {
   var data_exports = {};
   __export(data_exports, {
     BRANCHES: () => BRANCHES,
-    CUR: () => CUR,
     MINES: () => MINES,
     MON: () => MON,
     MONSTERS: () => MONSTERS,
@@ -13326,12 +13325,12 @@ void main() {
     autoPump: () => autoPump,
     canUnlock: () => canUnlock,
     comboMul: () => comboMul,
-    faithOf: () => faithOf,
     fmt: () => fmt,
     fresh: () => fresh,
     furnaceCap: () => furnaceCap,
     itemName: () => itemName,
     itemPower: () => itemPower,
+    meltValue: () => meltValue,
     mineNeed: () => mineNeed,
     missCombo: () => missCombo,
     monHp: () => monHp,
@@ -13351,6 +13350,7 @@ void main() {
     stats: () => stats,
     strikeOf: () => strikeOf,
     strikes: () => strikes,
+    trainXp: () => trainXp,
     warmth: () => warmth,
     xpNeed: () => xpNeed,
     xpOf: () => xpOf
@@ -13358,13 +13358,13 @@ void main() {
 
   // src/skills.js
   var BRANCHES = [
-    { id: "mine", name: "채광", cur: "stone", color: "#7fd0ff" },
-    { id: "smelt", name: "재련", cur: "faith", color: "#ff9a52" },
-    { id: "craft", name: "제작", cur: "faith", color: "#d9a7ff" },
-    { id: "hero", name: "용사", cur: "faith", color: "#ffd45c" }
+    { id: "mine", name: "채광", color: "#7fd0ff" },
+    { id: "smelt", name: "재련", color: "#ff9a52" },
+    { id: "craft", name: "제작", color: "#d9a7ff" },
+    { id: "hero", name: "용사", color: "#ffd45c" }
   ];
   var mineCost = (k, m) => 11 * Math.pow(4.5, k) * m;
-  var faithCost = (d) => 7 * Math.pow(1.93, d);
+  var depthCost = (d) => 9 * Math.pow(4.5, d * 0.54);
   var round = (n) => {
     const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1));
     return Math.round(n / p) * p;
@@ -13422,51 +13422,50 @@ void main() {
     for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add("mine", n[0], x, y, from, mineCost(k, m), [n[1], n[1] === "ore" ? k : 0], n[2], n[3], n[4]);
   }
   add("mine", "genesis", 0, -13, "pick6 smash2", mineCost(6, 1.6), ["pick", 6], "창세의 곡괭이", "곡괭이 데미지가 3배가 되고, 이중 타격이 반드시 터집니다", { dmg: 3, twin: 1 });
-  add("smelt", "bel1", -1, 0, "", faithCost(0), ["bellows", 0], "손에 익은 풀무", "풀무질이 10번에서 8번으로 줄어듭니다", { pump: 2 });
-  add("smelt", "bel2", -2, 0, "bel1", faithCost(1.2), ["bellows", 0], "큰 풀무", "풀무질이 6번으로 줄어듭니다", { pump: 2 });
-  add("smelt", "cap1", -2, 1, "bel2", faithCost(1.5), ["furnace", 0], "넓은 용광로", "한 번에 녹이는 주괴가 4개 늘어납니다", { room: 4 });
-  add("smelt", "cap2", -3, 1, "cap1", faithCost(3), ["furnace", 0], "깊은 용광로", "한 번에 녹이는 주괴가 8개 늘어납니다", { room: 8 });
-  add("smelt", "bel3", -3, 0, "bel2", faithCost(2.6), ["bellows", 0], "쌍둥이 풀무", "풀무질이 4번으로 줄어듭니다", { pump: 2 });
-  add("smelt", "pour", -4, 0, "bel3", faithCost(3.8), ["mold", 0], "자동 거푸집", "다 녹은 쇳물을 스스로 부어 주괴로 만듭니다", { pour: 1 });
-  add("smelt", "ember", -4, 1, "pour", faithCost(4), ["flame", 0], "꺼지지 않는 불씨", "풀무질하지 않아도 3배 빨리 녹습니다", { ember: 2 });
-  add("smelt", "bel4", -5, 0, "pour", faithCost(4.6), ["bellows", 0], "강철 풀무", "풀무질이 3번으로 줄어듭니다", { pump: 1 });
-  add("smelt", "loader", -6, 0, "bel4", faithCost(5.4), ["cart", 0], "광석 수레", "빈 용광로에 광석을 스스로 넣습니다. 다음 광산을 열 광석은 남겨 둡니다", { loader: 1 });
-  add("smelt", "cap3", -6, 1, "loader", faithCost(5.8), ["furnace", 0], "거인의 용광로", "한 번에 녹이는 주괴가 20개 늘어납니다", { room: 20 });
-  add("smelt", "bel5", -7, 0, "loader", faithCost(6.2), ["bellows", 0], "바람의 풀무", "풀무질이 2번으로 줄어듭니다", { pump: 1 });
-  add("smelt", "yield1", -7, -1, "bel5", faithCost(6.6), ["ingot", 3], "순도 높은 쇳물", "주괴를 30% 더 얻습니다", { yield: 0.3 });
-  add("smelt", "bel6", -8, 0, "bel5", faithCost(7), ["bellows", 0], "폭풍의 풀무", "풀무질 한 번이면 모두 녹습니다", { pump: 1 });
-  add("smelt", "auto1", -9, 0, "bel6", faithCost(7.8), ["spirit", 0], "풀무 정령", "정령이 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다", { auto: 1 });
-  add("smelt", "yield2", -9, 1, "auto1", faithCost(8.6), ["ingot", 5], "연금술", "주괴를 70% 더 얻습니다", { yield: 0.7 });
-  add("smelt", "auto2", -10, 0, "auto1", faithCost(9.2), ["furnace", 0], "영원의 용광로", "정령이 1초마다 풀무질하고, 고른 광석이 없으면 다른 광석을 찾아 녹입니다", { auto: 1 });
-  add("craft", "ham1", 1, 0, "", faithCost(0.6), ["hammer", 0], "무거운 망치", "망치질이 6번에서 5번으로 줄어듭니다", { hammer: 1 });
-  add("craft", "sense1", 2, 0, "ham1", faithCost(1.8), ["eye", 0], "장인의 감각", "망치질 판정이 25% 너그러워집니다", { tol: 0.25 });
-  add("craft", "offer", 2, 1, "sense1", faithCost(2.2), ["faith", 0], "타오르는 제단", "제물로 녹인 장비의 신앙이 2배가 됩니다", { offer: 1 });
-  add("craft", "ham2", 3, 0, "sense1", faithCost(3.2), ["hammer", 0], "거인의 망치", "망치질이 4번으로 줄어듭니다", { hammer: 1 });
-  add("craft", "save1", 4, 0, "ham2", faithCost(4.4), ["ingot", 1], "알뜰한 벼리기", "제작에 드는 주괴가 20% 줄어듭니다", { save: 0.2 });
-  add("craft", "save2", 4, 1, "save1", faithCost(5), ["skeleton", 0], "남김없이 쓰기", "제작에 드는 부산물이 20% 줄어듭니다", { savePart: 0.2 });
-  add("craft", "soul1", 5, 0, "save1", faithCost(5.6), ["sword", 2], "장인의 혼", "25% 확률로 품질이 한 단계 오릅니다", { soul: 0.25 });
-  add("craft", "ham3", 6, 0, "soul1", faithCost(6.8), ["hammer", 0], "번개 망치", "망치질이 3번으로 줄어듭니다", { hammer: 1 });
-  add("craft", "sense2", 6, 1, "ham3", faithCost(7.2), ["eye", 0], "신의 감각", "망치질 판정이 50% 더 너그러워집니다", { tol: 0.5 });
-  add("craft", "soul2", 7, 0, "ham3", faithCost(8), ["sword", 5], "명장의 혼", "품질이 오를 확률이 60%가 됩니다", { soul: 0.35 });
-  add("craft", "ham4", 8, 0, "soul2", faithCost(9), ["hammer", 0], "창세의 망치", "망치질 두 번이면 장비가 완성됩니다", { hammer: 1 });
-  add("hero", "pow1", 0, 1, "", faithCost(0.2), ["sword", 0], "신의 격려", "용사의 전투력이 8% 오릅니다", { power: 1.08 });
-  add("hero", "tempo1", 0, 2, "pow1", faithCost(1.4), ["boot", 0], "바람의 발", "용사가 15% 빨라집니다", { tempo: 0.15 });
-  add("hero", "luck1", -1, 2, "pow1", faithCost(1.3), ["bag", 0], "전리품 주머니", "부산물을 하나 더 얻을 확률이 40%가 됩니다", { luck: 0.25 });
-  add("hero", "faith1", 1, 2, "pow1", faithCost(1.6), ["faith", 0], "두터운 신앙", "토벌로 얻는 신앙이 30% 늘어납니다", { faith: 0.3 });
-  add("hero", "pow2", 0, 3, "tempo1", faithCost(2.8), ["sword", 1], "빛나는 칼날", "용사의 전투력이 10% 오릅니다", { power: 1.1 });
-  add("hero", "smite1", 0, 4, "pow2", faithCost(3.8), ["bolt", 0], "천벌", "8초마다 하늘에서 벼락이 떨어져 모든 적을 때립니다", { smite: 1 });
-  add("hero", "crit1", -1, 4, "pow2", faithCost(4), ["target", 0], "급소 찌르기", "치명타 확률이 20%에서 35%로 오릅니다", { crit: 0.15 });
-  add("hero", "crit2", -2, 4, "crit1", faithCost(5.2), ["target", 0], "일섬", "치명타 데미지가 2배에서 3배로 오릅니다", { critMul: 1 });
-  add("hero", "xp1", 1, 4, "pow2", faithCost(4), ["star", 0], "전투의 깨달음", "용사가 경험치를 50% 더 얻습니다", { xp: 0.5 });
-  add("hero", "faith2", 2, 4, "xp1", faithCost(5), ["faith", 0], "성자의 길", "토벌로 얻는 신앙이 50% 더 늘어납니다", { faith: 0.5 });
-  add("hero", "pow3", 0, 5, "smite1", faithCost(5), ["sword", 3], "신성한 칼날", "용사의 전투력이 12% 오릅니다", { power: 1.12 });
-  add("hero", "tempo2", 0, 6, "pow3", faithCost(6), ["boot", 0], "질풍", "용사가 25% 더 빨라집니다", { tempo: 0.25 });
-  add("hero", "luck2", -1, 6, "pow3", faithCost(6.2), ["bag", 0], "바닥 없는 주머니", "토벌할 때마다 부산물을 하나 더 얻습니다", { loot: 1 });
-  add("hero", "wave", 0, 7, "tempo2", faithCost(7), ["twin", 0], "여명의 검기", "베기가 검기가 되어 모든 적을 함께 벱니다", { wave: 1 });
-  add("hero", "pow4", 0, 8, "wave", faithCost(8), ["sword", 5], "여명의 가호", "용사의 전투력이 15% 오릅니다", { power: 1.15 });
-  add("hero", "smite2", 0, 9, "pow4", faithCost(9), ["bolt", 0], "신의 심판", "벼락이 3초마다 떨어지고 두 배로 세집니다", { smite: 1 });
+  add("smelt", "bel1", -1, 0, "", depthCost(0), ["bellows", 0], "손에 익은 풀무", "풀무질이 10번에서 8번으로 줄어듭니다", { pump: 2 });
+  add("smelt", "bel2", -2, 0, "bel1", depthCost(1.2), ["bellows", 0], "큰 풀무", "풀무질이 6번으로 줄어듭니다", { pump: 2 });
+  add("smelt", "cap1", -2, 1, "bel2", depthCost(1.5), ["furnace", 0], "넓은 용광로", "한 번에 녹이는 주괴가 4개 늘어납니다", { room: 4 });
+  add("smelt", "cap2", -3, 1, "cap1", depthCost(3), ["furnace", 0], "깊은 용광로", "한 번에 녹이는 주괴가 8개 늘어납니다", { room: 8 });
+  add("smelt", "bel3", -3, 0, "bel2", depthCost(2.6), ["bellows", 0], "쌍둥이 풀무", "풀무질이 4번으로 줄어듭니다", { pump: 2 });
+  add("smelt", "pour", -4, 0, "bel3", depthCost(3.8), ["mold", 0], "자동 거푸집", "다 녹은 쇳물을 스스로 부어 주괴로 만듭니다", { pour: 1 });
+  add("smelt", "ember", -4, 1, "pour", depthCost(4), ["flame", 0], "꺼지지 않는 불씨", "풀무질하지 않아도 3배 빨리 녹습니다", { ember: 2 });
+  add("smelt", "bel4", -5, 0, "pour", depthCost(4.6), ["bellows", 0], "강철 풀무", "풀무질이 3번으로 줄어듭니다", { pump: 1 });
+  add("smelt", "loader", -6, 0, "bel4", depthCost(5.4), ["cart", 0], "광석 수레", "빈 용광로에 광석을 스스로 넣습니다. 다음 광산을 열 광석은 남겨 둡니다", { loader: 1 });
+  add("smelt", "cap3", -6, 1, "loader", depthCost(5.8), ["furnace", 0], "거인의 용광로", "한 번에 녹이는 주괴가 20개 늘어납니다", { room: 20 });
+  add("smelt", "bel5", -7, 0, "loader", depthCost(6.2), ["bellows", 0], "바람의 풀무", "풀무질이 2번으로 줄어듭니다", { pump: 1 });
+  add("smelt", "yield1", -7, -1, "bel5", depthCost(6.6), ["ingot", 3], "순도 높은 쇳물", "주괴를 30% 더 얻습니다", { yield: 0.3 });
+  add("smelt", "bel6", -8, 0, "bel5", depthCost(7), ["bellows", 0], "폭풍의 풀무", "풀무질 한 번이면 모두 녹습니다", { pump: 1 });
+  add("smelt", "auto1", -9, 0, "bel6", depthCost(7.8), ["spirit", 0], "풀무 정령", "정령이 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다", { auto: 1 });
+  add("smelt", "yield2", -9, 1, "auto1", depthCost(8.6), ["ingot", 5], "연금술", "주괴를 70% 더 얻습니다", { yield: 0.7 });
+  add("smelt", "auto2", -10, 0, "auto1", depthCost(9.2), ["furnace", 0], "영원의 용광로", "정령이 1초마다 풀무질하고, 고른 광석이 없으면 다른 광석을 찾아 녹입니다", { auto: 1 });
+  add("craft", "ham1", 1, 0, "", depthCost(0.6), ["hammer", 0], "무거운 망치", "망치질이 6번에서 5번으로 줄어듭니다", { hammer: 1 });
+  add("craft", "sense1", 2, 0, "ham1", depthCost(1.8), ["eye", 0], "장인의 감각", "망치질 판정이 25% 너그러워집니다", { tol: 0.25 });
+  add("craft", "offer", 2, 1, "sense1", depthCost(2.2), ["mold", 0], "타오르는 제단", "녹인 장비에서 나오는 신성석이 2배가 됩니다", { offer: 1 });
+  add("craft", "ham2", 3, 0, "sense1", depthCost(3.2), ["hammer", 0], "거인의 망치", "망치질이 4번으로 줄어듭니다", { hammer: 1 });
+  add("craft", "save1", 4, 0, "ham2", depthCost(4.4), ["ingot", 1], "알뜰한 벼리기", "제작에 드는 주괴가 20% 줄어듭니다", { save: 0.2 });
+  add("craft", "save2", 4, 1, "save1", depthCost(5), ["skeleton", 0], "남김없이 쓰기", "제작에 드는 부산물이 20% 줄어듭니다", { savePart: 0.2 });
+  add("craft", "soul1", 5, 0, "save1", depthCost(5.6), ["sword", 2], "장인의 혼", "25% 확률로 품질이 한 단계 오릅니다", { soul: 0.25 });
+  add("craft", "ham3", 6, 0, "soul1", depthCost(6.8), ["hammer", 0], "번개 망치", "망치질이 3번으로 줄어듭니다", { hammer: 1 });
+  add("craft", "sense2", 6, 1, "ham3", depthCost(7.2), ["eye", 0], "신의 감각", "망치질 판정이 50% 더 너그러워집니다", { tol: 0.5 });
+  add("craft", "soul2", 7, 0, "ham3", depthCost(8), ["sword", 5], "명장의 혼", "품질이 오를 확률이 60%가 됩니다", { soul: 0.35 });
+  add("craft", "ham4", 8, 0, "soul2", depthCost(9), ["hammer", 0], "창세의 망치", "망치질 두 번이면 장비가 완성됩니다", { hammer: 1 });
+  add("hero", "pow1", 0, 1, "", depthCost(0.2), ["sword", 0], "신의 격려", "용사의 전투력이 8% 오릅니다", { power: 1.08 });
+  add("hero", "tempo1", 0, 2, "pow1", depthCost(1.4), ["boot", 0], "바람의 발", "용사가 15% 빨라집니다", { tempo: 0.15 });
+  add("hero", "luck1", -1, 2, "pow1", depthCost(1.3), ["bag", 0], "전리품 주머니", "부산물을 하나 더 얻을 확률이 40%가 됩니다", { luck: 0.25 });
+  add("hero", "train1", 1, 2, "pow1", depthCost(1.6), ["star", 0], "끈질긴 수련", "야영지에서 수련으로 얻는 경험치가 2배가 됩니다", { train: 1 });
+  add("hero", "pow2", 0, 3, "tempo1", depthCost(2.8), ["sword", 1], "빛나는 칼날", "용사의 전투력이 10% 오릅니다", { power: 1.1 });
+  add("hero", "smite1", 0, 4, "pow2", depthCost(3.8), ["bolt", 0], "천벌", "8초마다 하늘에서 벼락이 떨어져 모든 적을 때립니다", { smite: 1 });
+  add("hero", "crit1", -1, 4, "pow2", depthCost(4), ["target", 0], "급소 찌르기", "치명타 확률이 20%에서 35%로 오릅니다", { crit: 0.15 });
+  add("hero", "crit2", -2, 4, "crit1", depthCost(5.2), ["target", 0], "일섬", "치명타 데미지가 2배에서 3배로 오릅니다", { critMul: 1 });
+  add("hero", "xp1", 1, 4, "pow2", depthCost(4), ["star", 0], "전투의 깨달음", "사냥으로 얻는 경험치가 50% 늘어납니다", { xp: 0.5 });
+  add("hero", "road1", 2, 4, "xp1", depthCost(5), ["boot", 0], "지름길", "사냥터를 오가는 걸음이 2배 빨라집니다", { travel: 1 });
+  add("hero", "pow3", 0, 5, "smite1", depthCost(5), ["sword", 3], "신성한 칼날", "용사의 전투력이 12% 오릅니다", { power: 1.12 });
+  add("hero", "tempo2", 0, 6, "pow3", depthCost(6), ["boot", 0], "질풍", "용사가 25% 더 빨라집니다", { tempo: 0.25 });
+  add("hero", "luck2", -1, 6, "pow3", depthCost(6.2), ["bag", 0], "바닥 없는 주머니", "토벌할 때마다 부산물을 하나 더 얻습니다", { loot: 1 });
+  add("hero", "wave", 0, 7, "tempo2", depthCost(7), ["twin", 0], "여명의 검기", "베기가 검기가 되어 모든 적을 함께 벱니다", { wave: 1 });
+  add("hero", "pow4", 0, 8, "wave", depthCost(8), ["sword", 5], "여명의 가호", "용사의 전투력이 15% 오릅니다", { power: 1.15 });
+  add("hero", "smite2", 0, 9, "pow4", depthCost(9), ["bolt", 0], "신의 심판", "벼락이 3초마다 떨어지고 두 배로 세집니다", { smite: 1 });
   var NODE = Object.fromEntries(NODES.map((n) => [n.id, n]));
-  var CUR = Object.fromEntries(BRANCHES.map((b) => [b.id, b.cur]));
   var MUL = { dmg: 1, power: 1, spiritMul: 1 };
   var ZERO = Object.fromEntries(NODES.flatMap((n) => Object.keys(n.fx).map((k) => [k, k in MUL ? 1 : 0])));
   var memo = (
@@ -13486,7 +13485,7 @@ void main() {
     return v;
   }
   var reachable = (S4, n) => !S4.tree[n.id] && n.from.every((id) => S4.tree[id]);
-  var canUnlock = (S4, n) => reachable(S4, n) && S4[CUR[n.branch]] >= n.cost;
+  var canUnlock = (S4, n) => reachable(S4, n) && S4.stone >= n.cost;
 
   // src/data.js
   var MINES = [
@@ -13522,7 +13521,7 @@ void main() {
   ];
   var MONSTERS = [
     { id: "slime", name: "슬라임", region: 1, side: "a", need: 0, part: "슬라임 점액" },
-    { id: "rabbit", name: "뿔토끼", region: 1, side: "b", need: 22, part: "뿔토끼 뿔" },
+    { id: "rabbit", name: "뿔토끼", region: 1, side: "b", need: 22, part: "토끼 가죽" },
     { id: "goblin", name: "고블린", region: 2, side: "a", need: 66, part: "고블린 귀걸이" },
     { id: "spider", name: "숲거미", region: 2, side: "b", need: 108, part: "거미 비단" },
     { id: "bat", name: "묘지박쥐", region: 3, side: "a", need: 185, part: "박쥐 날개막" },
@@ -13553,7 +13552,7 @@ void main() {
   var spiritHit = (S4) => pickPower(S4) * 0.5 * stats(S4).spiritMul;
   var rockLoot = (S4, t, gold, rnd = Math.random) => {
     const s = stats(S4), k = gold ? 5 : 1;
-    return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(9 * Math.pow(3.3, t) * (1 + s.stone) * k) };
+    return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(17 * Math.pow(3.3, t) * (1 + s.stone) * k) };
   };
   var mineNeed = (t) => ({ pick: t, ore: 30 + 40 * t });
   var furnaceCap = (S4) => 6 + stats(S4).room;
@@ -13581,7 +13580,13 @@ void main() {
   var itemPower = (slot, tier, q) => SET_POWER[tier] * SLOTS.find((x) => x.id === slot).share * QUALITY[q].mul;
   var xpNeed = (lv) => Math.ceil(6 * Math.pow(lv, 1.55));
   var xpOf = (m) => Math.round(Math.pow(m.region, 1.7) * (m.side === "b" ? 1.4 : 1));
-  var faithOf = (m) => Math.ceil(Math.pow(m.region, 2.1) * (m.side === "b" ? 1.6 : 1));
+  var trainXp = (S4) => {
+    let b = 1;
+    const p = power(S4);
+    for (const m of MONSTERS) if (p >= m.need && m.side !== "boss") b = xpOf(m);
+    return b * 0.12 * (1 + stats(S4).train);
+  };
+  var meltValue = (S4, g) => Math.round(26 * Math.pow(3.3, Math.min(5, g.tier)) * QUALITY[g.q].mul * (1 + stats(S4).offer));
   var power = (S4) => {
     let p = 10;
     for (const s of SLOTS) {
@@ -13597,7 +13602,6 @@ void main() {
     mine: 0,
     mineOpen: 1,
     stone: 0,
-    faith: 0,
     ore: [0, 0, 0, 0, 0, 0],
     ingot: [0, 0, 0, 0, 0, 0],
     parts: {},
@@ -13609,7 +13613,8 @@ void main() {
     autoLoad: true,
     tab: "mine",
     ended: false,
-    target: "slime",
+    hunt: null,
+    asks: [],
     lv: 1,
     xp: 0,
     kills: {},
@@ -13622,19 +13627,22 @@ void main() {
     at: 0
   });
   function restore(o) {
-    const S4 = fresh(), { up, pick, dead, ...rest2 } = o;
-    void dead;
-    Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).filter(([id]) => NODES.some((n) => n.id === id))) });
+    const S4 = fresh(), { up, pick, dead, target, faith, ...rest2 } = o;
+    void dead, target;
+    Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: "train1", faith2: "road1" }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
+    let st = 0, fa = faith ?? 0;
     if (up || pick) {
       const OLD = { eye: [6, 1.9], calm: [8, 2], spirit: [30, 2.3], furnace: [10, 1.9], bellows: [18, 2.1], loader: [60, 1], pour: [90, 1], hammer: [40, 3], sense: [24, 2.2], grace: [14, 2], luck: [20, 2.2] };
-      let st = 0, fa = 0;
       for (let l = 1; l < (pick ?? 1); l++) st += Math.ceil(6 * Math.pow(1.285, l - 1));
       for (const [k, n] of Object.entries(up ?? {})) for (let l = 0; l < n; l++) fa += Math.ceil(OLD[k][0] * Math.pow(OLD[k][1], l));
-      S4.stone += st;
-      S4.faith += fa;
-      S4.refund = { stone: st, faith: fa };
       S4.furnace = { ...S4.furnace, heat: 0 };
     }
+    if (st || fa) {
+      const sum = Math.round(st + fa * (1 + S4.mineOpen));
+      S4.stone += sum;
+      S4.refund = { stone: sum, old: !!(up || pick) };
+    }
+    if (S4.hunt && !MON[S4.hunt.id]) S4.hunt = null;
     return S4;
   }
   var fmt = (n) => {
@@ -14394,6 +14402,18 @@ void main() {
         arm = mix(-0.8, 1.4, q);
         bl = mix(-0.6, 1.57, q);
         sy *= 1 + 0.1 * sin(Math.min(1, h.t * 4) * Math.PI);
+      } else if (a === "sit") {
+        const s = sin(time * 1.8);
+        sy *= 0.8 + s * 0.012;
+        nu = 5;
+        fu = 1;
+        nv = 1;
+        bob = -3;
+        hv = -1.5 + (s > 0.3 ? 0.6 : 0);
+        arm = -1.35;
+        bl = -2.9;
+        su = -2;
+        sv = -2;
       } else {
         const s = sin(time * 5);
         sy *= 1 + s * 0.02;
@@ -14415,7 +14435,7 @@ void main() {
       f.sprite(BOOT, nu, nv);
       f.sprite(BODY3, 0, bob);
       f.sprite(PAULDRON_F, 0, bob);
-      const up = Math.max(0, sin(arm)), L = 4.5 + up * 9, au = 6 + cos(arm) * L + up * 4, av = 12 + bob + sin(arm) * L, swing = arm > 0.2 || Math.abs(arm) < 0.6 && a !== "pray";
+      const up = Math.max(0, sin(arm)), L = 4.5 + up * 9, au = 6 + cos(arm) * L + up * 4, av = 12 + bob + sin(arm) * L, swing = arm > 0.2 || Math.abs(arm) < 0.6;
       if (!swing) {
         f.blade(au, av, bl, len, half, steel);
         f.sprite(PAULDRON, 0, bob);
@@ -14879,20 +14899,20 @@ void main() {
   // src/battle.js
   var clamp4 = (v, a, b) => v < a ? a : v > b ? b : v;
   var HOME = 58;
+  var CAMP = { fire: 66, seat: 88, dummy: 176 };
   var SAFE = { dash: 1, blink: 1, rise: 1, slam: 1 };
   var DMG = 0.62;
   function createBattle(S4, on, rnd = Math.random) {
     const hero = { x: HOME, y: 0, face: 1, act: "run", k: 0, t: 0, hurt: 0, swing: 0, from: 0, dist: 0 };
     let foes = [];
     let queue = [];
-    let state = "march", clock = 0, mon = MON[S4.target], cur = null, entered = false, smite = 0;
+    let state = "home", clock = 0, mon = MON[S4.hunt?.id ?? "slime"], mood = "rest", moodT = 3, cur = null, entered = false, smite = 0;
     const alive = () => foes.filter((f) => f.hp > 0);
     function march() {
       state = "march";
       clock = 0;
       queue = [];
       cur = null;
-      mon = MON[S4.target];
       foes = [];
       hero.act = "run";
       hero.y = 0;
@@ -14900,7 +14920,6 @@ void main() {
       entered = hero.x < HOME - 1;
     }
     function spawn() {
-      mon = MON[S4.target];
       const n = mon.side === "boss" ? 1 : 3;
       foes = Array.from({ length: n }, (_, i) => {
         const hp = monHp(mon);
@@ -14930,19 +14949,107 @@ void main() {
       f.vx = hero.face * 86;
       S4.total++;
       S4.kills[mon.id] = (S4.kills[mon.id] ?? 0) + 1;
-      const st = stats(S4), n = 1 + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0), faith = Math.round(faithOf(mon) * (1 + st.faith) + (rnd() - 0.5) * 0.98);
-      S4.parts[mon.id] = (S4.parts[mon.id] ?? 0) + n;
-      S4.faith += faith;
-      S4.xp += xpOf(mon) * (1 + st.xp);
-      on("kill", { x: f.x, y: f.y, mon, n, faith });
+      const st = stats(S4), n = 1 + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
+      if (S4.hunt) S4.hunt.got += n;
+      learn(xpOf(mon) * (1 + st.xp));
+      on("kill", { x: f.x, y: f.y, mon, n });
+      if (mon.side === "boss") {
+        S4.won = true;
+        on("won");
+      }
+    }
+    function learn(xp) {
+      S4.xp += xp;
       while (S4.xp >= xpNeed(S4.lv)) {
         S4.xp -= xpNeed(S4.lv);
         S4.lv++;
         on("level", { lv: S4.lv });
       }
-      if (mon.side === "boss") {
-        S4.won = true;
-        on("won");
+    }
+    function home() {
+      state = "home";
+      clock = 0;
+      queue = [];
+      cur = null;
+      foes = [];
+      hero.y = 0;
+      hero.act = "idle";
+      hero.t = 0;
+      mood = "rest";
+      moodT = 5;
+    }
+    function practice(i, mul) {
+      let done = false;
+      return { name: `slash${i % 3}`, dur: 0.15, begin() {
+        hero.face = 1;
+        hero.swing++;
+        on("swing", { x: hero.x, y: 0, i, face: 1 });
+      }, tick(k) {
+        if (!done && k > 0.3) {
+          done = true;
+          on("train", { x: CAMP.dummy, big: mul > 1 });
+        }
+      } };
+    }
+    function drill() {
+      const r = rnd();
+      queue.push(pause("idle", 0.5 + rnd() * 0.5));
+      if (r < 0.35) queue.push(practice(0, 1), pause("idle", 0.25), practice(1, 1));
+      else if (r < 0.75) queue.push(practice(0, 1), practice(1, 1), practice(2, 2));
+      else {
+        let down = false;
+        queue.push(pause("crouch", 0.12), { name: "rise", dur: 0.24, begin() {
+          hero.swing++;
+          on("swing", { x: hero.x, y: 0, i: 3, face: 1 });
+        }, tick(k) {
+          hero.y = 30 * (1 - (1 - k) ** 2);
+        } }, pause("hang", 0.08), { name: "slam", dur: 0.1, begin() {
+        }, tick(k) {
+          hero.y = 30 * (1 - k * k);
+          if (!down && k > 0.85) {
+            down = true;
+            hero.y = 0;
+            on("train", { x: CAMP.dummy, big: true });
+          }
+        } }, pause("land", 0.16, () => {
+          hero.y = 0;
+        }));
+      }
+    }
+    function walk(x, v, dt) {
+      const d = x - hero.x;
+      if (Math.abs(d) <= v * dt) {
+        hero.x = x;
+        return true;
+      }
+      hero.face = d > 0 ? 1 : -1;
+      hero.x += hero.face * v * dt;
+      hero.dist += v * dt;
+      hero.act = "run";
+      return false;
+    }
+    function run(dt) {
+      let left = dt;
+      while (left > 0) {
+        if (!cur) {
+          cur = queue.shift() ?? null;
+          if (cur?.lazy) cur = cur.lazy();
+          if (!cur) {
+            if (queue.length) continue;
+            break;
+          }
+          cur.t = 0;
+          hero.act = cur.name;
+          hero.t = 0;
+          cur.begin();
+        }
+        const step2 = Math.min(left, cur.dur - cur.t);
+        cur.t += step2;
+        left -= step2;
+        hero.k = Math.min(1, cur.t / cur.dur);
+        cur.tick(hero.k, step2);
+        if (cur.t >= cur.dur - 1e-9 || step2 <= 0) cur = null;
+        if (!cur && !queue.length) break;
       }
     }
     const goal = (f, side) => clamp4(f.x + side * 25, 22, 206);
@@ -15075,8 +15182,14 @@ void main() {
       hero.x = clamp4(hero.x + f.face * 4, 18, 222);
       on("hurt", { x: hero.x, y: hero.y });
     }
-    hero.x = -24;
-    march();
+    if (S4.hunt) {
+      hero.x = -24;
+      march();
+      entered = true;
+    } else {
+      home();
+      hero.x = CAMP.seat;
+    }
     const B2 = {
       hero,
       get foes() {
@@ -15091,11 +15204,46 @@ void main() {
       get clock() {
         return clock;
       },
-      /** 새 목표: 지금 적을 물리고 다시 출발 */
-      retarget() {
-        if (state === "march" || state === "fight") {
+      get mood() {
+        return mood;
+      },
+      get away() {
+        return state === "march" || state === "fight" || state === "clear" || state === "back";
+      },
+      /** 새 부탁을 바로 들을 수 있는지 */
+      get free() {
+        return state === "home" && hero.act !== "pose";
+      },
+      /** 야영지가 보이는지 */
+      get camp() {
+        return state === "home" || state === "answer" || state === "leave" || state === "return" || state === "wait" && !!S4.hunt && S4.hunt.got < S4.hunt.want;
+      },
+      /** S.hunt를 정한 뒤 부르면 대답하고 떠납니다 */
+      go() {
+        if (state !== "home") return;
+        mon = MON[S4.hunt.id];
+        state = "answer";
+        clock = 0;
+        queue = [];
+        cur = null;
+        hero.y = 0;
+        hero.act = "pose";
+        hero.t = 0;
+        hero.face = 1;
+      },
+      /** 화면이 새 장소로 바뀐 뒤: 사냥터에 들어서거나 야영지로 돌아옵니다 */
+      arrive(home2) {
+        if (home2) {
+          state = "return";
+          hero.x = 262;
+          hero.face = -1;
+        } else {
+          hero.x = -24;
           march();
-        } else mon = MON[S4.target];
+          entered = true;
+        }
+        clock = 0;
+        foes = [];
       },
       tick(dt) {
         const fast = 1 + stats(S4).tempo;
@@ -15165,8 +15313,54 @@ void main() {
             }
           }
         }
-        if (state === "march") {
-          const v = 180 * dt * fast;
+        const v = 180 * dt * fast * (1 + stats(S4).travel);
+        if (state === "home") {
+          if ((moodT -= dt) <= 0 && !cur && !queue.length) {
+            mood = mood === "rest" ? "train" : "rest";
+            moodT = mood === "rest" ? 7 + rnd() * 4 : 13 + rnd() * 5;
+          }
+          if (mood === "train") {
+            if (cur || queue.length || walk(CAMP.dummy - 27, 62, dt)) {
+              hero.face = 1;
+              if (!cur && !queue.length) drill();
+              run(dt);
+              learn(trainXp(S4) * dt);
+            }
+          } else if (cur || queue.length) run(dt);
+          else if (walk(CAMP.seat, 62, dt)) {
+            hero.act = "sit";
+            hero.face = -1;
+          }
+        } else if (state === "answer") {
+          if (clock > 1) {
+            state = "leave";
+            hero.act = "run";
+          }
+        } else if (state === "leave" || state === "back") {
+          const out4 = state === "leave";
+          hero.face = out4 ? 1 : -1;
+          hero.act = "run";
+          hero.dist += v;
+          hero.x += hero.face * v;
+          if (out4 ? hero.x > 262 : hero.x < -24) {
+            state = "wait";
+            on("travel", { home: !out4 });
+          }
+        } else if (state === "return") {
+          hero.act = "run";
+          hero.face = -1;
+          hero.dist += v;
+          hero.x -= v;
+          if (hero.x <= 120) {
+            const h = S4.hunt;
+            S4.hunt = null;
+            if (h) S4.parts[h.id] = (S4.parts[h.id] ?? 0) + h.got;
+            home();
+            hero.act = "pose";
+            queue.push(pause("pose", 0.9));
+            on("deliver", { x: hero.x, hunt: h });
+          }
+        } else if (state === "march") {
           hero.dist += v;
           hero.act = "run";
           hero.face = 1;
@@ -15193,26 +15387,10 @@ void main() {
           }
           let left = dt * fast;
           while (left > 0) {
-            if (!cur) {
-              if (!queue.length) plan();
-              cur = queue.shift() ?? null;
-              if (cur?.lazy) cur = cur.lazy();
-              if (!cur) {
-                if (queue.length) continue;
-                break;
-              }
-              cur.t = 0;
-              hero.act = cur.name;
-              hero.t = 0;
-              cur.begin();
-            }
-            const step2 = Math.min(left, cur.dur - cur.t);
-            cur.t += step2;
-            left -= step2;
-            hero.k = Math.min(1, cur.t / cur.dur);
-            cur.tick(hero.k, step2);
-            if (cur.t >= cur.dur - 1e-9) cur = null;
-            if (step2 <= 0 && cur) cur = null;
+            const d = Math.min(left, 1 / 60);
+            left -= d;
+            if (!cur && !queue.length) plan();
+            run(d);
           }
           if (!alive().length) {
             state = "clear";
@@ -15225,7 +15403,13 @@ void main() {
             on("clear", { mon });
           }
         } else if (state === "clear") {
-          if (clock > (mon.side === "boss" ? 3 : 0.55)) march();
+          if (clock > (mon.side === "boss" ? 3 : 0.55)) {
+            if (S4.hunt && S4.hunt.got < S4.hunt.want) march();
+            else {
+              state = "back";
+              clock = 0;
+            }
+          }
         }
       }
     };
@@ -15261,7 +15445,7 @@ void main() {
     bag: ["...#..#....", "..#4##4#...", "...####....", "..#4332#...", ".#443332#..", "#44343322#.", "#43343222#.", "#33333222#.", ".#322221#..", "..######..."],
     star: [".....#.....", "....#4#....", "....#4#....", ".###444###.", "#444444433#", ".#4444433#.", "..#44433#..", "..#43#33#..", ".#4#...#3#.", ".##.....##."],
     slime: [".....#.....", "....#3#....", "....#3#....", "...#332#...", "..#43322#..", ".#4333221#.", ".#4332221#.", ".#3322211#.", "..#22211#..", "...#####..."],
-    rabbit: ["........##.", ".......#4#.", "......#43#.", ".....#43#..", "....#43#...", "...#432#...", "..#4322#...", ".#4332#....", ".#3221#....", "..####....."],
+    rabbit: [".##.....##.", "#43#...#32#", "#443###332#", ".#4433332#.", "..#43332#..", "..#43332#..", ".#4433322#.", "#443333322#", "#33#222#22#", ".##.###.##."],
     goblin: ["...###.....", "..#...#....", "..#...#....", "...#.#.....", "..#####....", ".#43332#...", "#43...22#..", "#33...21#..", "#32...21#..", ".#22211#...", "..#####...."],
     spider: ["..#######..", ".#4434343#.", "..#33232#..", "..#43343#..", "..#32323#..", "..#43434#..", "..#23232#..", ".#3432321#.", "..#######.."],
     bat: ["#.........#", "3#.......#3", "33##...##32", "#333#.#332#", ".#333#322#.", ".#3323222#.", "..#2#2#2#..", "..#.#.#.#.."],
@@ -15275,7 +15459,7 @@ void main() {
     demon: ["...........", "#4#.#4#.#4#", "#3#.#4#.#3#", "#33#443#32#", "#334443322#", "#333443322#", "#433333322#", "#22#11#122#", "###########"]
   };
   var R5 = (r) => r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]);
-  var NEW = { hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, burst: FIRE, spirit: HOLY, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
+  var NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, burst: FIRE, spirit: HOLY, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
   var cache = /* @__PURE__ */ new Map();
   var hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
   function rampOf(kind, tier) {
@@ -15333,7 +15517,7 @@ void main() {
     );
     for (const e of world.querySelectorAll("path")) lines.set(e.dataset.l, e);
     const have = (id) => id === "root" || !!S4.tree[id];
-    const state = (n) => S4.tree[n.id] ? "own" : D2.reachable(S4, n) ? S4[D2.CUR[n.branch]] >= n.cost ? "buy" : "next" : n.from.some((p) => have(p) || D2.reachable(S4, D2.NODE[p])) ? "dark" : "off";
+    const state = (n) => S4.tree[n.id] ? "own" : D2.reachable(S4, n) ? S4.stone >= n.cost ? "buy" : "next" : n.from.some((p) => have(p) || D2.reachable(S4, D2.NODE[p])) ? "dark" : "off";
     const put = () => {
       const r = map.getBoundingClientRect(), b = [-10.6 * U, 8.6 * U, -13.6 * U, 9.6 * U];
       x = Math.max(-b[1] * k, Math.min(-b[0] * k, x));
@@ -15355,7 +15539,7 @@ void main() {
     const front = (id) => D2.NODES.filter((n) => n.branch === id && D2.reachable(S4, n)).sort((a, b) => a.cost - b.cost)[0] ?? D2.NODES.filter((n) => n.branch === id).pop();
     function draw2() {
       if (!open2) return;
-      const sts = D2.NODES.map(state), sig = `${sts.join()}|${sel?.id}|${f(S4.stone)}|${f(S4.faith)}`;
+      const sts = D2.NODES.map(state), sig = `${sts.join()}|${sel?.id}|${f(S4.stone)}`;
       if (sig === seen) return;
       seen = sig;
       D2.NODES.forEach((n2, i) => {
@@ -15369,7 +15553,7 @@ void main() {
         }
         for (const p of n2.from.length ? n2.from : ["root"]) lines.get(`${p}>${n2.id}`).setAttribute("class", st2 === "own" ? "on" : st2 === "off" ? "off" : have(p) ? "half" : "dim");
       });
-      $("#t-coins").innerHTML = `<span>${icon("stone", 0, 22)}<em>신성석</em> <b>${f(S4.stone)}</b></span><span>${icon("faith", 0, 22)}<em>신앙</em> <b>${f(S4.faith)}</b></span>`;
+      $("#t-coins").innerHTML = `<span>${icon("stone", 0, 22)}<em>신성석</em> <b>${f(S4.stone)}</b></span>`;
       $("#t-jump").innerHTML = D2.BRANCHES.map((b) => {
         const l = D2.NODES.filter((n2) => n2.branch === b.id), can = l.some((n2) => D2.canUnlock(S4, n2));
         return `<button data-act="branch:${b.id}" data-key="branch:${b.id}" style="--c:${b.color}" class="${can ? "can" : ""}">${b.name}<small>${l.filter((n2) => S4.tree[n2.id]).length}/${l.length}</small></button>`;
@@ -15378,12 +15562,12 @@ void main() {
         card.innerHTML = "<p>능력을 누르면 설명이 나옵니다. 앞 능력을 해금하면 다음 능력이 드러납니다.</p>";
         return;
       }
-      const n = sel, st = state(n), cur = D2.CUR[n.branch], focus = (
+      const n = sel, st = state(n), focus = (
         /** @type {any} */
         document.activeElement?.dataset?.key === "unlock"
       );
       if (st === "dark" || st === "off") card.innerHTML = `<div class="grow"><h3>아직 모르는 능력</h3><p>먼저 ${n.from.filter((p) => !S4.tree[p]).map((p) => state(D2.NODE[p]) === "dark" ? "앞의 능력" : `'${D2.NODE[p].name}'`).join(", ")}을(를) 해금하세요.</p></div>`;
-      else card.innerHTML = `<div class="grow"><h3>${n.name} <small>${D2.BRANCHES.find((b) => b.id === n.branch).name}</small></h3><p>${n.desc}</p></div>${st === "own" ? '<span class="ok">해금함</span>' : `<button data-act="unlock" data-key="unlock" class="btn gold"${st === "buy" ? "" : " disabled"}>해금 ${icon(cur, 0, 22)}${f(n.cost)}</button>`}`;
+      else card.innerHTML = `<div class="grow"><h3>${n.name} <small>${D2.BRANCHES.find((b) => b.id === n.branch).name}</small></h3><p>${n.desc}</p></div>${st === "own" ? '<span class="ok">해금함</span>' : `<button data-act="unlock" data-key="unlock" class="btn gold"${st === "buy" ? "" : " disabled"}>해금 ${icon("stone", 0, 22)}${f(n.cost)}</button>`}`;
       if (focus) (card.querySelector("button") ?? els.get(n.id))?.focus({ preventScroll: true });
     }
     const pts = /* @__PURE__ */ new Map();
@@ -15536,8 +15720,10 @@ void main() {
         const chips = Array.from({ length: top + 1 }, (_, t) => `<button data-act="tier:${t}" data-key="tier:${t}" class="chip ${t === craftTier ? "on" : ""}" aria-pressed="${t === craftTier}">${t === 6 ? "성검" : D2.MINES[t].ore}</button>`).join("");
         return `<div class="chips">${chips}</div>${D2.SLOTS.filter((s) => craftTier < 6 || s.id === "sword").map((s) => {
           const t = craftTier, r = D2.recipe(S4, s.id, t), g = S4.gear[s.id], ps = Object.entries(r.parts).map(([k, n]) => [D2.monOf(Math.min(t, 6), k), n]), p0 = D2.itemPower(s.id, t, 0), now2 = g ? D2.itemPower(s.id, g.tier, g.q) : 0, diff = p0 - now2;
-          const ask = ps.find(([m, n]) => (S4.parts[m.id] ?? 0) < n && S4.target !== m.id && D2.power(S4) >= m.need);
-          return `<section class="item"><div class="row0">${icon(s.id, t, 44)}<div class="grow"><h3>${D2.itemName(s.id, t)}</h3><p>전투력 ${f(p0)}부터 <span class="${diff > 0 ? "ok" : "dim"}">${diff > 0 ? `(+${f(diff)})` : "(착용 장비 이하)"}</span></p></div><button ${esc(`craft:${s.id}`, !!S4.forging || !G2.canCraft(s.id, t), "gold")}>제작</button></div><div class="needs">${need("ingot", r.metal, "주괴", S4.ingot[r.metal], r.ingot)}${ps.map(([m, n]) => need(m.id, 0, m.part, S4.parts[m.id] ?? 0, n)).join("")}${ask ? `<button ${esc(`ask:${ask[0].id}`, false, "small")}>${ask[0].name} 토벌 요청</button>` : ""}</div></section>`;
+          return `<section class="item"><div class="row0">${icon(s.id, t, 44)}<div class="grow"><h3>${D2.itemName(s.id, t)}</h3><p>전투력 ${f(p0)}부터 <span class="${diff > 0 ? "ok" : "dim"}">${diff > 0 ? `(+${f(diff)})` : "(착용 장비 이하)"}</span></p></div><button ${esc(`craft:${s.id}`, !!S4.forging || !G2.canCraft(s.id, t), "gold")}>제작</button></div><div class="needs">${need("ingot", r.metal, "주괴", S4.ingot[r.metal], r.ingot)}</div>${ps.map(([m, n]) => {
+            const have = S4.parts[m.id] ?? 0, lack = n - have, h = S4.hunt?.id === m.id;
+            return `<div class="askrow">${need(m.id, 0, m.part, have, n)}${lack > 0 ? h ? `<span class="busy">${G2.B.away ? `사냥 중 ${Math.min(S4.hunt.got, S4.hunt.want)}/${S4.hunt.want}` : "다녀오는 중"}</span>` : S4.asks.some((a) => a.id === m.id) ? '<span class="busy">다음 차례</span>' : `<button ${esc(`ask:${m.id}/${lack}`, false, "small")}>용사에게 부탁</button>` : ""}</div>`;
+          }).join("")}</section>`;
         }).join("")}`;
       },
       hero() {
@@ -15546,9 +15732,13 @@ void main() {
           const g = S4.gear[s.id];
           return `<div class="slot">${g ? icon(s.id, g.tier, 33) : `<span class="empty">${icon(s.id, -1, 33)}</span>`}<span>${g ? D2.itemName(s.id, g.tier) : `${s.name} 없음`}</span>${g ? `<i class="q${g.q}">${D2.QUALITY[g.q].name}</i>` : ""}</div>`;
         }).join("")}</section>
-      <h2>부산물 요청 <small>전투력이 되면 용사가 바로 사냥합니다</small></h2>${D2.MONSTERS.filter((m) => m.region <= D2.MON[S4.target].region + 1 || P >= m.need * 0.3 || m.side === "boss").map((m) => {
-          const on = S4.target === m.id, ok = P >= m.need;
-          return `<section class="row mon ${on ? "on" : ""}">${ok || (S4.kills[m.id] ?? 0) ? face(m.id) : `<span class="dark">${face(m.id)}</span>`}<div class="grow"><h3>${m.name} <small>${D2.REGIONS[m.region - 1].name}</small></h3><p>${icon(m.id, 0, 22)}${m.part} ${f(S4.parts[m.id] ?? 0)}</p><p class="${ok ? "ok" : "no"}">필요 전투력 ${f(m.need)}</p></div><button ${esc(`ask:${m.id}`, on || !ok, m.side === "boss" ? "red" : "")}>${on ? "토벌 중" : ok ? "요청" : "부족"}</button></section>`;
+      ${(() => {
+          const m = D2.MON.demon, on = S4.hunt?.id === "demon" || S4.asks.some((a) => a.id === "demon");
+          return `<section class="row mon ${on ? "on" : ""}">${P >= m.need ? face("demon") : `<span class="dark">${face("demon")}</span>`}<div class="grow"><h3>마왕 토벌</h3><p class="${P >= m.need ? "ok" : "no"}">필요 전투력 ${f(m.need)}</p></div><button ${esc("ask:demon", on, "red")}>${on ? "토벌 중" : "부탁"}</button></section>`;
+        })()}
+      <h2>몬스터 도감 <small>재료는 제작 창에서 부탁합니다</small></h2>${D2.MONSTERS.filter((m) => m.side !== "boss" && (m.region <= S4.mineOpen + 1 || P >= m.need)).map((m) => {
+          const ok = P >= m.need;
+          return `<section class="row mon ${S4.hunt?.id === m.id ? "on" : ""}">${ok || S4.kills[m.id] ? face(m.id) : `<span class="dark">${face(m.id)}</span>`}<div class="grow"><h3>${m.name} <small>${D2.REGIONS[m.region - 1].name}</small></h3><p>${icon(m.id, 0, 22)}${m.part} ${f(S4.parts[m.id] ?? 0)}</p><p class="${ok ? "ok" : "no"}">필요 전투력 ${f(m.need)}</p></div></section>`;
         }).join("")}
       <h2>기록</h2><p class="log">토벌 ${f(S4.total)}마리 · 제작 ${f(S4.crafted)}개 · 함께한 시간 ${Math.floor(S4.play / 60)}분</p>${asked ? `<section class="row"><div class="grow"><h3>처음부터 다시 할까요?</h3><p>지금까지의 기록이 모두 지워집니다.</p></div><button ${esc("keep", false)}>취소</button><button ${esc("wipe", false, "red")}>모두 지우기</button></section>` : `<button ${esc("reset", false, "small")}>처음부터 다시 하기</button>`}`;
       },
@@ -15572,7 +15762,10 @@ void main() {
     }, craft: (v) => {
       G2.startCraft(v, craftTier);
       $2("#scroll").scrollTop = 0;
-    }, ask: G2.request, node: tree.pick, branch: tree.jump, tab: (v) => {
+    }, ask: (v) => {
+      const [id, n] = v.split("/");
+      G2.request(id, +(n ?? 1));
+    }, node: tree.pick, branch: tree.jump, tab: (v) => {
       G2.setTab(v);
       asked = false;
     } };
@@ -15664,12 +15857,12 @@ void main() {
     function draw2(force) {
       tree.draw();
       const P = D2.power(S4), tab = S4.tab, forging = tab === "craft" && !!S4.forging;
-      html("#coins", `<span title="신성석">${icon("stone", 0, 22)}<em>신성석</em> <b>${f(S4.stone)}</b></span><span title="신앙">${icon("faith", 0, 22)}<em>신앙</em> <b>${f(S4.faith)}</b></span>`);
+      html("#coins", `<span title="신성석">${icon("stone", 0, 22)}<em>신성석</em> <b>${f(S4.stone)}</b></span>`);
       set("#power", f(P));
       set("#lv", `용사 Lv.${S4.lv}`);
       $2("#xp").style.width = `${S4.xp / D2.xpNeed(S4.lv) * 100}%`;
-      const m = G2.B.mon;
-      set("#where", `${D2.REGIONS[m.region - 1].name} · ${m.name}`);
+      const m = G2.B.mon, hu = S4.hunt, bs = G2.B.state;
+      set("#where", G2.B.away || bs === "wait" && hu ? `${D2.REGIONS[m.region - 1].name} · ${m.name}${hu && hu.id !== "demon" ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ""}` : `용사의 야영지 · ${bs === "home" ? G2.B.mood === "train" ? "수련 중" : "쉬는 중" : bs === "return" ? "귀환" : "출발"}`);
       set("#snd", S4.sound ? "소리 켬" : "소리 끔");
       $2("#snd").setAttribute("aria-pressed", String(S4.sound));
       set("#hint", G2.advice());
@@ -15696,7 +15889,7 @@ void main() {
       }
       if (tab === "craft" && S4.gift) {
         const g = S4.gift, now2 = S4.gear[g.slot], a = D2.itemPower(g.slot, g.tier, g.q), b = now2 ? D2.itemPower(g.slot, now2.tier, now2.q) : 0;
-        html("#a-gift", `<div class="row0">${icon(g.slot, g.tier, 55)}<div class="grow"><h3><i class="q${g.q}">${D2.QUALITY[g.q].name}</i> ${D2.itemName(g.slot, g.tier)}</h3><p>전투력 ${f(a)} <span class="${a >= b ? "ok" : "no"}">${a >= b ? "+" : "-"}${f(Math.abs(a - b))}</span></p></div></div><div class="two"><button ${esc("give", false, "gold")}>용사에게 하사</button><button ${esc("offer", false)}>제물로 녹이기 ${icon("faith", 0, 22)}+${f(G2.offerValue(g))}</button></div>`);
+        html("#a-gift", `<div class="row0">${icon(g.slot, g.tier, 55)}<div class="grow"><h3><i class="q${g.q}">${D2.QUALITY[g.q].name}</i> ${D2.itemName(g.slot, g.tier)}</h3><p>전투력 ${f(a)} <span class="${a >= b ? "ok" : "no"}">${a >= b ? "+" : "-"}${f(Math.abs(a - b))}</span></p></div></div><div class="two"><button ${esc("give", false, "gold")}>용사에게 하사</button><button ${esc("offer", false)}>녹이기 ${icon("stone", 0, 22)}+${f(D2.meltValue(S4, g))}</button></div>`);
       }
       const n = S4.mineOpen < 6 ? D2.mineNeed(S4.mineOpen) : null, top = Math.min(6, S4.mineOpen === 6 ? 6 : S4.mineOpen - 1), dot = { mine: n && D2.pickTier(S4) >= n.pick && S4.ore[S4.mineOpen - 1] >= n.ore, smelt: G2.melted() || !S4.furnace.n && G2.canLoad(S4.mineOpen - 1) >= 2, craft: !!S4.gift || !!S4.forging || D2.SLOTS.some((s) => {
         for (let t = top; t > (S4.gear[s.id]?.tier ?? -1); t--) if ((t < 6 || s.id === "sword") && G2.canCraft(s.id, t)) return true;
@@ -15731,6 +15924,12 @@ void main() {
       }
     };
     let barW = 0;
+    let sayT = 0, sayW = 0;
+    function follow() {
+      const c = $2("#view"), k = c.offsetWidth / G2.viewW, off = (240 - G2.viewW) / 2, x = c.offsetLeft + (G2.B.hero.x - off) * k, half = sayW / 2, X = Math.max(c.offsetLeft + half + 4, Math.min(c.offsetLeft + c.offsetWidth - half - 4, x));
+      $2("#say").style.transform = `translate(${Math.round(X - half)}px, ${Math.round(c.offsetTop + 50 * k)}px) translateY(-100%)`;
+      $2("#say").style.setProperty("--tail", `${Math.round(Math.max(10, Math.min(sayW - 10, half + x - X)))}px`);
+    }
     function frame() {
       const forging = S4.tab === "craft" && S4.forging;
       if (S4.tab === "mine" || forging) {
@@ -15742,6 +15941,10 @@ void main() {
         if (!barW || acc % 30 === 0) barW = $2("#gauge").clientWidth;
         put("#line", "transform", `translateX(${(g.pos * barW).toFixed(1)}px)`);
         put("#rockhp", "width", `${forging ? forging.got.length / forging.n * 100 : Math.max(0, G2.rock.hp / G2.rock.max) * 100}%`);
+      }
+      if (sayT > 0) {
+        if (--sayT <= 0) $2("#say").hidden = true;
+        else follow();
       }
       if (++acc % 9 === 0) draw2(false);
       if (acc % 60 === 5) fit();
@@ -15771,7 +15974,27 @@ void main() {
       fit,
       tree,
       flash,
-      veil: (v) => $2("#veil").classList.toggle("on", v),
+      veil(v, sky) {
+        const e = $2("#veil");
+        e.classList.toggle("sky", !!sky);
+        e.classList.toggle("on", v);
+      },
+      hush() {
+        sayT = 0;
+        $2("#say").hidden = true;
+      },
+      /** 용사의 말풍선. 용사를 따라다닙니다 */
+      say(text) {
+        const e = $2("#say");
+        e.textContent = text;
+        e.hidden = false;
+        sayT = 2.6 * 60;
+        e.classList.remove("in");
+        void e.offsetWidth;
+        e.classList.add("in");
+        sayW = e.offsetWidth;
+        follow();
+      },
       pop(text, x, y, cls = "") {
         const box = $2("#pops");
         if (box.children.length > 5) box.firstElementChild.remove();
@@ -15820,13 +16043,13 @@ void main() {
         if (S4.refund) {
           const b = S4.refund;
           delete S4.refund;
-          ui.modal(`<h1>능력 나무가 열렸습니다</h1><p>곡괭이 강화와 축복이 능력 나무로 바뀌었습니다. 그동안 쓴 재화를 모두 돌려드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}<br>${icon("faith", 0, 33)} 신앙 +${f(b.faith)}</p><button class="btn gold" data-act="close">받기</button>`);
+          ui.modal(`<h1>${b.old ? "능력 나무가 열렸습니다" : "재화가 하나가 되었습니다"}</h1><p>${b.old ? "예전 강화가 능력 나무로 바뀌었습니다. 쓰셨던 재화와 신앙을" : "이제 능력은 모두 신성석으로 해금합니다. 가지고 계시던 신앙을"} 신성석으로 바꿔 드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>`);
           return;
         }
         const a = G2.away;
         if (a) {
           G2.away = null;
-          ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ""}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.kills ? `${icon(a.mon.id, 0, 33)} ${a.mon.part} +${f(a.part)}<br>${icon("faith", 0, 33)} 신앙 +${f(a.faith)}<br>` : ""}${a.ore ? `${icon("ore", S4.mine, 33)} ${D2.MINES[S4.mine].ore} 광석 +${f(a.ore)}` : ""}</p><button class="btn gold" data-act="close">받기</button>`);
+          ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ""}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.got.map(([id, n]) => `${icon(id, 0, 33)} ${D2.MON[id].part} +${f(n)}<br>`).join("")}${a.lv ? `${icon("star", 0, 33)} 수련으로 레벨 +${a.lv}<br>` : ""}${a.ore ? `${icon("ore", S4.mine, 33)} ${D2.MINES[S4.mine].ore} 광석 +${f(a.ore)}` : ""}</p><button class="btn gold" data-act="close">받기</button>`);
         }
       }
     };
@@ -16062,7 +16285,7 @@ void main() {
   G.unlock = (id) => {
     const n = NODE[id];
     if (!n || !canUnlock(S3, n)) return false;
-    S3[CUR[n.branch]] -= n.cost;
+    S3.stone -= n.cost;
     S3.tree[id] = 1;
     sfx.play("level");
     if (n.fx.red) G.gauge.half = G.redHalf();
@@ -16184,7 +16407,6 @@ void main() {
     burst(roomX2(2) + 120, FY2 - 36, 16, METAL[J.tier].slice(2), 150);
     save();
   }
-  G.offerValue = (g) => Math.ceil(5 * Math.pow(g.tier + 1, 2.2) * QUALITY[g.q].mul * (1 + stats(S3).offer));
   G.give = () => {
     const g = S3.gift;
     if (!g) return;
@@ -16198,23 +16420,37 @@ void main() {
     const g = S3.gift;
     if (!g) return;
     S3.gift = null;
-    const f = G.offerValue(g);
-    S3.faith += f;
+    const f = meltValue(S3, g);
+    S3.stone += f;
     sfx.play("buy");
-    G.ui.pop(`신앙 +${fmt(f)}`, 50, 58, "gold");
+    G.ui.pop(`신성석 +${fmt(f)}`, 50, 58, "gold");
     save();
   };
-  G.request = (id) => {
+  G.request = (id, want = 1) => {
     const m = MON[id];
-    if (power(S3) < m.need || id === S3.target) return;
-    const was = MON[S3.target].region;
-    S3.target = id;
-    sfx.play("buy");
-    G.ui.pop(id === "demon" ? "마왕 토벌을 명합니다" : `${m.name} 토벌을 명합니다`, 50, 18, "gold");
-    save();
-    if (was !== m.region) rebuild(() => B.retarget());
-    else B.retarget();
+    if (S3.hunt?.id === id || S3.asks.some((a) => a.id === id)) return;
+    if (power(S3) < m.need) {
+      G.ui.say(id === "demon" ? "마왕은 아직 무리예요.. 더 강한 장비가 필요해요!" : "그 몬스터는 너무 강해요..");
+      sfx.play("miss");
+      return;
+    }
+    const ask = { id, want, got: 0 };
+    if (S3.hunt || !B.free) {
+      S3.asks.push(ask);
+      G.ui.say("이것만 끝내고 바로 갈게요!");
+      sfx.play("tap");
+      save();
+      return;
+    }
+    depart(ask);
   };
+  function depart(ask) {
+    S3.hunt = ask;
+    G.ui.say(ask.id === "demon" ? "드디어 마왕이군요. 다녀올게요!" : "지금 잡아올게요!");
+    sfx.play("buy");
+    B.go();
+    save();
+  }
   G.setTab = (t) => {
     if (S3.tab === t) return;
     S3.tab = t;
@@ -16248,28 +16484,32 @@ void main() {
     const F = S3.furnace, st = stats(S3);
     if (F.n) F.heat = Math.min(1, F.heat + sec * warmth(S3));
     if (sec < 90) return;
-    const t = Math.min(7200, sec), m = MON[S3.target], a = { sec: t, kills: 0, part: 0, faith: 0, ore: 0, mon: m };
-    if (m.side !== "boss" && power(S3) >= m.need) {
-      a.kills = Math.floor(t * 0.18);
-      a.part = Math.floor(a.kills * (1.15 + st.luck + st.loot));
-      a.faith = Math.floor(a.kills * faithOf(m) * (1 + st.faith));
-      S3.parts[m.id] = part(m.id) + a.part;
-      S3.faith += a.faith;
-      S3.xp += a.kills * xpOf(m) * (1 + st.xp);
-      while (S3.xp >= xpNeed(S3.lv)) {
-        S3.xp -= xpNeed(S3.lv);
-        S3.lv++;
-      }
-      S3.kills[m.id] = (S3.kills[m.id] ?? 0) + a.kills;
-      S3.total += a.kills;
+    const t = Math.min(7200, sec), a = { sec: t, got: (
+      /** @type {any[]} */
+      []
+    ), ore: 0, lv: S3.lv };
+    for (const h of [S3.hunt, ...S3.asks]) if (h && h.id !== "demon") {
+      const n = Math.max(h.got, h.want);
+      S3.parts[h.id] = part(h.id) + n;
+      S3.total += h.want - h.got > 0 ? h.want - h.got : 0;
+      S3.kills[h.id] = (S3.kills[h.id] ?? 0) + 1;
+      a.got.push([h.id, n]);
     }
+    S3.asks = S3.asks.filter((h) => h.id === "demon");
+    if (S3.hunt && S3.hunt.id !== "demon") S3.hunt = null;
+    S3.xp += t * trainXp(S3) * 0.5;
+    while (S3.xp >= xpNeed(S3.lv)) {
+      S3.xp -= xpNeed(S3.lv);
+      S3.lv++;
+    }
+    a.lv = S3.lv - a.lv;
     if (st.spirit) {
       const rocks = Math.floor(t * Math.min(0.5, spiritHit(S3) / spiritEvery(S3) / rockHp(S3.mine)) * 0.5), l = rockLoot(S3, S3.mine, false, () => 0.5);
       a.ore = rocks * l.ore;
       S3.ore[S3.mine] += a.ore;
       S3.stone += rocks * l.stone;
     }
-    if (a.kills || a.ore) G.away = a;
+    if (a.got.length || a.ore || a.lv) G.away = a;
   }
   if (S3.at && !Q4.get("dev")) offline((Date.now() - S3.at) / 1e3);
   var josa = (w, a, b) => {
@@ -16279,7 +16519,7 @@ void main() {
   G.advice = () => {
     if (S3.gift) return "완성한 장비가 기다립니다. 제작 창에서 용사에게 하사하세요.";
     if (S3.forging) return "제작 창에서 망치질을 마무리하세요.";
-    if (S3.gear.sword?.tier === 6) return power(S3) >= MON.demon.need ? "이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 명하세요." : "성검을 얻었습니다. 남은 장비를 높여 마왕에게 도전할 전투력을 채우세요.";
+    if (S3.gear.sword?.tier === 6) return power(S3) >= MON.demon.need ? "이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 부탁하세요." : "성검을 얻었습니다. 남은 장비를 높여 마왕에게 도전할 전투력을 채우세요.";
     const all5 = SLOTS.every((s) => (S3.gear[s.id]?.tier ?? -1) >= 5);
     let slot = "sword", tier = 6;
     if (!all5) {
@@ -16300,7 +16540,7 @@ void main() {
     }
     for (const [k, n] of Object.entries(r.parts)) {
       const m = monOf(Math.min(tier, 6), k);
-      if (part(m.id) < n) return power(S3) >= m.need ? `${name}에 쓸 ${josa(m.part, "이", "가")} ${n - part(m.id)}개 더 필요합니다. ${m.name} 토벌을 요청하세요.` : `${josa(m.name, "을", "를")} 잡으려면 전투력이 ${fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`;
+      if (part(m.id) < n) return S3.hunt?.id === m.id || S3.asks.some((a) => a.id === m.id) ? `용사가 ${josa(m.part, "을", "를")} 구하러 갔습니다. 그동안 광석을 캐고 주괴를 만드세요.` : power(S3) >= m.need ? `${name}에 쓸 ${josa(m.part, "이", "가")} ${n - part(m.id)}개 더 필요합니다. 제작 창에서 용사에게 부탁하세요.` : `${josa(m.name, "을", "를")} 잡으려면 전투력이 ${fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`;
     }
     if (S3.ingot[r.metal] < r.ingot) {
       const ore = MINES[r.metal].ore, lack = r.ingot - S3.ingot[r.metal];
@@ -16365,7 +16605,9 @@ void main() {
     heroFig: createHeroFig(S3.gear),
     gearKey: JSON.stringify(S3.gear),
     spiritHit: 0,
-    warn: 0
+    warn: 0,
+    dummy: spring(300, 9),
+    mine: -1
   };
   var cam = { x: roomX2(G.room()), y: 0, shakeX: 0, shakeY: 0 };
   var viewW = () => {
@@ -16469,7 +16711,6 @@ void main() {
       burst(e.x, y, e.mon.side === "boss" ? 70 : 14, c.slice(1), 170, { scr: 1 });
       ring(e.x, y, mr * 1.9, c[c.length - 2], 1);
       for (let i = 0; i < e.n; i++) loot(e.mon.id, 0, e.x, y, 1);
-      loot("faith", 0, e.x, y, 1);
       sfx.play("kill");
     } else if (type === "hurt") {
       V3.hero.v -= 9;
@@ -16490,6 +16731,27 @@ void main() {
       ring(e.x, GY2, 26, 16773288, 1);
       shake(3);
       sfx.play("slam");
+    } else if (type === "train") {
+      V3.dummy.v += e.big ? 11 : 6;
+      sparks(e.x - 6, GY2 - 20, e.big ? 9 : 4, bladeRamp(), { scr: 1 });
+      dust(e.x, GY2 - 1, 2, 1);
+      if (e.big) shake(0.8);
+      if (S3.tab === "hero") sfx.play("hit");
+    } else if (type === "travel") {
+      G.ui.hush();
+      rebuild(() => {
+        hitCount = 0;
+        B.arrive(e.home);
+      }, true, e.home);
+    } else if (type === "deliver") {
+      const h = e.hunt;
+      if (h) {
+        const m = MON[h.id];
+        G.ui.say(h.id === "demon" ? "마왕을 쓰러뜨렸어요!" : `${m.part} ${h.got}개 가져왔어요!`);
+        for (let i = 0; i < Math.min(8, h.got); i++) loot(h.id, 0, e.x, GY2 - 18, 1);
+        sfx.play("gift");
+      }
+      save();
     } else if (type === "won") {
       shake(6);
       sfx.play("won");
@@ -16508,8 +16770,9 @@ void main() {
   var busy = false;
   var stack = layerStack({ planes: 3, near: 0, sky: true, haze: { color: 10134704, to: 0.05 } });
   for (const p of stack.planes) if (p.name in zOf) zOf[p.name] = p.z;
+  var place = S3.hunt ? MON[S3.hunt.id].region : 1;
   function bakeNow() {
-    const region = MON[S3.target].region;
+    const region = place, same2 = V3.mine === S3.mine;
     V3.biome = region - 1;
     V3.mine = S3.mine;
     const b = BIOMES[V3.biome], mons = MONSTERS.filter((m) => m.region === region).flatMap((m) => MON_RAMPS[m.id]);
@@ -16517,21 +16780,27 @@ void main() {
     const colors = buildPalette({ colors: loose, ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
     const baked = bakeScene({ layers: stack.layers, stages: stages(V3.biome, S3.mine), size: [WW, VH2], view: [app.width, VH2], seed: 3 });
     app.setScene(baked.layers, colors);
-    G.newRock();
-    V3.breaking = 0;
+    if (!same2) {
+      G.newRock();
+      V3.breaking = 0;
+    }
   }
-  function rebuild(then) {
+  function rebuild(then, sky = false, home = false) {
     if (busy) {
-      V3.later.push([0.5, () => rebuild(then)]);
+      V3.later.push([0.5, () => rebuild(then, sky, home)]);
       return;
     }
     busy = true;
-    G.ui.veil(true);
+    G.ui.veil(true, sky);
     setTimeout(() => {
-      bakeNow();
-      G.ui.veil(false);
-      busy = false;
+      const to = sky ? home ? 1 : MON[S3.hunt.id].region : place;
+      if (!sky || to !== place) {
+        place = to;
+        bakeNow();
+      }
       then?.();
+      G.ui.veil(false, sky);
+      busy = false;
     }, 230);
   }
   function sweep(g, dt, v) {
@@ -16567,7 +16836,7 @@ void main() {
       const e = spiritEvery(S3);
       if (G.spirit >= e) {
         G.spirit = Math.min(e, G.spirit - e);
-        if (G.rock.hp > 0 && !busy) {
+        if (G.rock.hp > 0 && V3.mine === S3.mine) {
           damageRock(spiritHit(S3), "spirit");
           if (S3.tab === "mine") {
             sfx.play("spirit");
@@ -16613,6 +16882,11 @@ void main() {
       bt = dt * 0.08;
     }
     if (!busy) B.tick(bt);
+    step(V3.dummy, dt);
+    if (B.free && !S3.hunt && S3.asks.length && !V3.gift && (V3.askT = (V3.askT ?? 0) + dt) > 1.6) {
+      V3.askT = 0;
+      depart(S3.asks.shift());
+    }
     if ((hitClock -= dt) <= 0) hitCount = 0;
     for (const s of [V3.hero, V3.rock, V3.anvil, V3.bellows, V3.furnace, V3.pickPop]) step(s, dt);
     for (const s of V3.foe.values()) step(s, dt);
@@ -16894,6 +17168,7 @@ void main() {
         batch.rect(Math.round(c + Math.sin(i * 7 + t * 0.6) * 28), Math.round(FY2 - 18 - u * 62), 1, 1, 16774876);
       }
     }
+    if (B.camp) drawCamp(r, bx, t);
     for (const f of B.foes) {
       if (f.act === "die" && f.gone >= 1) continue;
       const M = V3.monFig, s = rig(f), lift = M.lift(f, t), y = GY2 - f.y - lift;
@@ -16979,7 +17254,7 @@ void main() {
         y = l.y;
       } else {
         const u = (l.t - l.wait) / 0.42, e = u * u * u;
-        x = bx + l.x0 + ((l.kind === "faith" || l.kind === "stone" ? 40 : 200) - l.x0) * e;
+        x = bx + l.x0 + ((l.kind === "stone" ? 40 : 200) - l.x0) * e;
         y = l.y0 + (VH2 + 6 - l.y0) * e - Math.sin(u * Math.PI) * 14;
         k = 1 + Math.sin(u * Math.PI) * 0.3;
       }
@@ -16996,6 +17271,66 @@ void main() {
       fx.style(FL2.alpha);
       const a = quant(Math.abs(Math.sin(V3.warn * 6)) * 0.3, 5);
       fx.rect(bx - 8, -8, VW2 + 16, GY2 + 8, 8001328, a);
+    }
+  }
+  function drawCamp({ batch: b, fx }, bx, t) {
+    const P = (c, ...a) => b.poly(a.map((v, i) => i % 2 ? GY2 - v : v), c), y = GY2;
+    b.style(ST.prop);
+    {
+      const x = bx + 34;
+      P(INK, x - 27, 0, x - 3, 39, x + 3, 39, x + 26, 0);
+      P(4878256, x - 25, 1, x - 2, 37, x + 1, 37, x - 5, 1);
+      P(7181264, x - 5, 1, x + 1, 37, x + 3, 36, x + 24, 1);
+      P(INK, x - 1, 1, x + 5, 25, x + 13, 1);
+      P(2826560, x + 1, 1, x + 5, 21, x + 11, 1);
+      b.rect(x - 1, y - 45, 2, 8, WOOD[2]);
+      b.poly([x + 1, y - 45, x + 9, y - 42 + Math.sin(t * 5), x + 1, y - 39], GOLD[2]);
+    }
+    {
+      const x = bx + CAMP.fire;
+      b.poly([x - 9, y, x + 6, y - 5, x + 9, y - 3, x - 6, y + 1], INK);
+      b.poly([x + 9, y, x - 6, y - 5, x - 9, y - 3, x + 6, y + 1], INK);
+      b.poly([x - 7, y, x + 6, y - 4, x + 8, y - 3, x - 5, y + 1], WOOD[1]);
+      b.poly([x + 7, y, x - 6, y - 4, x - 8, y - 3, x + 5, y + 1], WOOD[3]);
+      b.style(ST.fire);
+      for (let i = 0; i < 4; i++) {
+        const h = 9 + Math.sin(t * 9 + i * 2) * 3 + i % 2 * 3, u = x - 5 + i * 3.3;
+        b.tri(u - 3, y - 3, u + 3, y - 3, u + Math.sin(t * 7 + i) * 2, y - 3 - h, FIRE[1]);
+        b.tri(u - 1.6, y - 3, u + 1.6, y - 3, u, y - 3 - h * 0.6, FIRE[3]);
+      }
+      fx.style(FL2.back);
+      fx.circle(x, y - 6, 20 + Math.round(Math.sin(t * 8)), 16751162, 0.08);
+      b.style(ST.prop);
+    }
+    {
+      const x = bx + CAMP.seat;
+      b.rect(x - 9, y - 6, 20, 7, INK);
+      b.rect(x - 8, y - 5, 18, 5, WOOD[1]);
+      b.rect(x - 8, y - 5, 18, 2, WOOD[3]);
+    }
+    {
+      const x = bx + CAMP.dummy, k = V3.dummy.x * 26, p = (v) => x + k * v / 34;
+      b.poly([x - 2, y, p(30) - 2, y - 30, p(30) + 2, y - 30, x + 2, y], INK);
+      b.poly([x - 1, y, p(30) - 1, y - 30, p(30) + 1, y - 30, x + 1, y], WOOD[2]);
+      b.poly([p(24) - 15, y - 24, p(24) + 15, y - 24, p(20) + 15, y - 20, p(20) - 15, y - 20], INK);
+      b.poly([p(23) - 14, y - 23, p(23) + 14, y - 23, p(21) + 14, y - 21, p(21) - 14, y - 21], WOOD[3]);
+      b.ellipse(p(19), y - 18, 9, 11, 0, INK);
+      b.ellipse(p(19), y - 18, 7.6, 9.6, 0, GOLD[1]);
+      b.ellipse(p(20) - 2, y - 20, 4, 6, 0, GOLD[2]);
+      b.rect(p(17) - 8, y - 17, 16, 2, WOOD[1]);
+      b.ellipse(p(34), y - 34, 7, 7, 0, INK);
+      b.ellipse(p(34), y - 34, 5.6, 5.6, 0, GOLD[2]);
+      b.rect(p(34) - 4, y - 36, 2, 2, INK);
+      b.rect(p(34) + 1, y - 36, 2, 2, INK);
+    }
+    if (B.state === "home" && B.hero.act === "sit") {
+      const u = t * 0.45 % 1;
+      b.style(ST.bit);
+      const x = Math.round(bx + CAMP.seat + 9 + u * 7), z = Math.round(y - 42 - u * 14), n = u > 0.5 ? 5 : 4;
+      b.rect(x, z, n, 1, 16777215);
+      b.rect(x + 1, z + 2, 2, 1, 16777215);
+      b.rect(x + 2, z + 1, 2, 1, 16777215);
+      b.rect(x, z + 3, n, 1, 16777215);
     }
   }
   var wrap3 = (

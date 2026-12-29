@@ -24,7 +24,7 @@ export const REGIONS = [
 /** region: 1부터. need: 토벌에 필요한 전투력 */
 export const MONSTERS = [
   { id: 'slime', name: '슬라임', region: 1, side: 'a', need: 0, part: '슬라임 점액' },
-  { id: 'rabbit', name: '뿔토끼', region: 1, side: 'b', need: 22, part: '뿔토끼 뿔' },
+  { id: 'rabbit', name: '뿔토끼', region: 1, side: 'b', need: 22, part: '토끼 가죽' },
   { id: 'goblin', name: '고블린', region: 2, side: 'a', need: 66, part: '고블린 귀걸이' },
   { id: 'spider', name: '숲거미', region: 2, side: 'b', need: 108, part: '거미 비단' },
   { id: 'bat', name: '묘지박쥐', region: 3, side: 'a', need: 185, part: '박쥐 날개막' },
@@ -58,7 +58,7 @@ export const missCombo = (S, combo) => (stats(S).keep ? Math.floor(Math.min(comb
 export const spiritEvery = (S) => [3, 1.8, 0.6][Math.round(stats(S).haste / 0.4)];
 export const spiritHit = (S) => pickPower(S) * 0.5 * stats(S).spiritMul;
 /** 부순 광석의 보상 */
-export const rockLoot = (S, t, gold, rnd = Math.random) => { const s = stats(S), k = gold ? 5 : 1; return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(9 * Math.pow(3.3, t) * (1 + s.stone) * k) }; };
+export const rockLoot = (S, t, gold, rnd = Math.random) => { const s = stats(S), k = gold ? 5 : 1; return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(17 * Math.pow(3.3, t) * (1 + s.stone) * k) }; };
 export const mineNeed = (t) => ({ pick: t, ore: 30 + 40 * t });          // t번 광산을 여는 조건: 곡괭이 능력, 이전 광석 수
 
 // ---- 재련: 불길은 0에서 1까지. 풀무질 pumps()번이면 다 녹습니다 ----
@@ -87,7 +87,10 @@ export const itemPower = (slot, tier, q) => SET_POWER[tier] * SLOTS.find((x) => 
 // ---- 용사 ----
 export const xpNeed = (lv) => Math.ceil(6 * Math.pow(lv, 1.55));
 export const xpOf = (m) => Math.round(Math.pow(m.region, 1.7) * (m.side === 'b' ? 1.4 : 1));
-export const faithOf = (m) => Math.ceil(Math.pow(m.region, 2.1) * (m.side === 'b' ? 1.6 : 1));
+/** 수련으로 초당 얻는 경험치: 지금 잡을 수 있는 가장 강한 몬스터의 한 조각 */
+export const trainXp = (S) => { let b = 1; const p = power(S); for (const m of MONSTERS) if (p >= m.need && m.side !== 'boss') b = xpOf(m); return b * 0.12 * (1 + stats(S).train); };
+/** 필요 없는 장비를 녹였을 때의 신성석: 그 등급 광석 몇 개 몫 */
+export const meltValue = (S, g) => Math.round(26 * Math.pow(3.3, Math.min(5, g.tier)) * QUALITY[g.q].mul * (1 + stats(S).offer));
 export const power = (S) => {
   let p = 10;
   for (const s of SLOTS) { const g = S.gear[s.id]; if (g) p += itemPower(s.id, g.tier, g.q); }
@@ -96,21 +99,24 @@ export const power = (S) => {
 export const monHp = (m) => Math.max(12, m.need) * (m.side === "boss" ? 60 : 11);
 
 export const fresh = () => ({
-  v: 1, tree: {}, mine: 0, mineOpen: 1, stone: 0, faith: 0,
+  v: 1, tree: {}, mine: 0, mineOpen: 1, stone: 0,
   ore: [0, 0, 0, 0, 0, 0], ingot: [0, 0, 0, 0, 0, 0], parts: {},
   gear: { sword: null, helm: null, armor: null, charm: null }, gift: null,
   furnace: { metal: 0, n: 0, heat: 0 }, load: 0,
-  forging: null, autoLoad: true, tab: 'mine', ended: false, target: 'slime', lv: 1, xp: 0, kills: {}, total: 0, won: false, crafted: 0, play: 0, seen: 0, sound: true, at: 0,
+  forging: null, autoLoad: true, tab: 'mine', ended: false, hunt: null, asks: [], lv: 1, xp: 0, kills: {}, total: 0, won: false, crafted: 0, play: 0, seen: 0, sound: true, at: 0,
 });
 
-/** 저장된 기록을 지금 규칙에 맞춥니다. 예전 강화(곡괭이 단계, 축복)에 쓴 재화는 돌려줍니다 */
+/** 저장된 기록을 지금 규칙에 맞춥니다. 예전 강화에 쓴 재화와 신앙은 신성석으로 돌려줍니다 */
 export function restore(o) {
-  const S = fresh(), { up, pick, dead, ...rest } = o; void dead; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).filter(([id]) => NODES.some((n) => n.id === id))) });
+  const S = fresh(), { up, pick, dead, target, faith, ...rest } = o; void dead, target; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: 'train1', faith2: 'road1' }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
+  let st = 0, fa = faith ?? 0;
   if (up || pick) {
     const OLD = { eye: [6, 1.9], calm: [8, 2], spirit: [30, 2.3], furnace: [10, 1.9], bellows: [18, 2.1], loader: [60, 1], pour: [90, 1], hammer: [40, 3], sense: [24, 2.2], grace: [14, 2], luck: [20, 2.2] };
-    let st = 0, fa = 0; for (let l = 1; l < (pick ?? 1); l++) st += Math.ceil(6 * Math.pow(1.285, l - 1)); for (const [k, n] of Object.entries(up ?? {})) for (let l = 0; l < n; l++) fa += Math.ceil(OLD[k][0] * Math.pow(OLD[k][1], l));
-    S.stone += st; S.faith += fa; S.refund = { stone: st, faith: fa }; S.furnace = { ...S.furnace, heat: 0 };
+    for (let l = 1; l < (pick ?? 1); l++) st += Math.ceil(6 * Math.pow(1.285, l - 1)); for (const [k, n] of Object.entries(up ?? {})) for (let l = 0; l < n; l++) fa += Math.ceil(OLD[k][0] * Math.pow(OLD[k][1], l));
+    S.furnace = { ...S.furnace, heat: 0 };
   }
+  if (st || fa) { const sum = Math.round(st + fa * (1 + S.mineOpen)); S.stone += sum; S.refund = { stone: sum, old: !!(up || pick) }; }   // 신앙은 신성석으로 바꿔 드립니다
+  if (S.hunt && !MON[S.hunt.id]) S.hunt = null;
   return S;
 }
 
