@@ -5847,8 +5847,8 @@ void main() {
   var OPTIONS = takes("createLoop", "update render frozenUpdate step maxSteps raf caf now");
   function createLoop(opts) {
     OPTIONS(opts);
-    const step2 = opts.step ?? STEP;
-    const stepMs = step2 * 1e3;
+    const step3 = opts.step ?? STEP;
+    const stepMs = step3 * 1e3;
     const maxSteps = opts.maxSteps ?? MAX_CATCHUP_STEPS;
     const update2 = opts.update;
     const render2 = opts.render ?? (() => {
@@ -5870,12 +5870,12 @@ void main() {
       loop.tick++;
       if (loop.hitstopLeft > 0) {
         loop.hitstopLeft--;
-        if (frozenUpdate) frozenUpdate(step2);
+        if (frozenUpdate) frozenUpdate(step3);
         return;
       }
-      update2(step2);
+      update2(step3);
       loop.frame++;
-      loop.time = loop.frame * step2;
+      loop.time = loop.frame * step3;
       if (slowLeft > 0 && --slowLeft === 0) loop.timeScale = 1;
     }
     function onFrame(t) {
@@ -12482,10 +12482,10 @@ void main() {
   function glyphPop(o = {}) {
     GLYPH_POP_OPTIONS(o);
     const c = poses({ hz: o.hz ?? 30, loop: o.loop }), rise = o.rise ?? 4;
-    const first = Math.round((o.at ?? 0) * c.hz), step2 = Math.round((o.every ?? 0.05) * c.hz - 1e-6), settle = Math.max(1, Math.round((o.dur ?? 0.25) * c.hz));
+    const first = Math.round((o.at ?? 0) * c.hz), step3 = Math.round((o.every ?? 0.05) * c.hz - 1e-6), settle = Math.max(1, Math.round((o.dur ?? 0.25) * c.hz));
     const stay = o.off === void 0 ? Infinity : Math.round((o.off - (o.at ?? 0)) * c.hz);
     return (i, t, out4) => {
-      let a = c.pose(t) - first - i * step2;
+      let a = c.pose(t) - first - i * step3;
       if (c.N) a = (a % c.N + c.N) % c.N;
       if (a < 0 || a >= stay) {
         out4[3] = 0;
@@ -13329,6 +13329,7 @@ void main() {
     fmt: () => fmt,
     fresh: () => fresh,
     furnaceCap: () => furnaceCap,
+    gearPower: () => gearPower,
     itemName: () => itemName,
     itemPower: () => itemPower,
     meltValue: () => meltValue,
@@ -13351,10 +13352,7 @@ void main() {
     stats: () => stats,
     strikeOf: () => strikeOf,
     strikes: () => strikes,
-    trainXp: () => trainXp,
-    warmth: () => warmth,
-    xpNeed: () => xpNeed,
-    xpOf: () => xpOf
+    warmth: () => warmth
   });
 
   // src/skills.js
@@ -13455,24 +13453,24 @@ void main() {
   add("craft", "sense2", 6, 1, "ham3", depthCost(7.2), ["eye", 0], "신의 감각", "망치질 판정이 50% 더 너그러워집니다", { tol: 0.5 });
   add("craft", "soul2", 7, 0, "ham3", depthCost(8), ["sword", 5], "명장의 혼", "품질이 오를 확률이 60%가 됩니다", { soul: 0.35 });
   add("craft", "ham4", 8, 0, "soul2", depthCost(9), ["hammer", 0], "창세의 망치", "망치질 두 번이면 장비가 완성됩니다", { hammer: 1 });
-  add("hero", "pow1", 0, 1, "", depthCost(0.2), ["sword", 0], "신의 격려", "용사의 전투력이 8% 오릅니다", { power: 1.08 });
+  add("hero", "pow1", 0, 1, "", depthCost(0.2), ["sword", 0], "검의 축복", "검이 주는 전투력이 20% 오릅니다", { b_sword: 0.2 });
   add("hero", "tempo1", 0, 2, "pow1", depthCost(1.4), ["boot", 0], "바람의 발", "용사가 15% 빨라집니다", { tempo: 0.15 });
   add("hero", "luck1", -1, 2, "pow1", depthCost(1.3), ["bag", 0], "전리품 주머니", "부산물을 하나 더 얻을 확률이 40%가 됩니다", { luck: 0.25 });
-  add("hero", "train1", 1, 2, "pow1", depthCost(1.6), ["star", 0], "끈질긴 수련", "야영지에서 수련으로 얻는 경험치가 2배가 됩니다", { train: 1 });
-  add("hero", "pow2", 0, 3, "tempo1", depthCost(2.8), ["sword", 1], "빛나는 칼날", "용사의 전투력이 10% 오릅니다", { power: 1.1 });
+  add("hero", "train1", 1, 2, "pow1", depthCost(1.6), ["boot", 0], "가벼운 짐", "사냥터를 오가는 걸음이 50% 빨라집니다", { travel: 0.5 });
+  add("hero", "pow2", 0, 3, "tempo1", depthCost(2.8), ["armor", 1], "방어구의 축복", "투구와 갑옷이 주는 전투력이 25% 오릅니다", { b_helm: 0.25, b_armor: 0.25 });
   add("hero", "smite1", 0, 4, "pow2", depthCost(3.8), ["bolt", 0], "천벌", "8초마다 하늘에서 벼락이 떨어져 모든 적을 때립니다", { smite: 1 });
   add("hero", "crit1", -1, 4, "pow2", depthCost(4), ["target", 0], "급소 찌르기", "치명타 확률이 20%에서 35%로 오릅니다", { crit: 0.15 });
   add("hero", "crit2", -2, 4, "crit1", depthCost(5.2), ["target", 0], "일섬", "치명타 데미지가 2배에서 3배로 오릅니다", { critMul: 1 });
-  add("hero", "xp1", 1, 4, "pow2", depthCost(4), ["star", 0], "전투의 깨달음", "사냥으로 얻는 경험치가 50% 늘어납니다", { xp: 0.5 });
-  add("hero", "road1", 2, 4, "xp1", depthCost(5), ["boot", 0], "지름길", "사냥터를 오가는 걸음이 2배 빨라집니다", { travel: 1 });
-  add("hero", "pow3", 0, 5, "smite1", depthCost(5), ["sword", 3], "신성한 칼날", "용사의 전투력이 12% 오릅니다", { power: 1.12 });
+  add("hero", "xp1", 1, 4, "pow2", depthCost(4), ["bag", 0], "몰이사냥", "몬스터가 한 번에 세 마리 대신 네 마리씩 나옵니다", { mob: 1 });
+  add("hero", "road1", 2, 4, "xp1", depthCost(5), ["boot", 0], "지름길", "사냥터를 오가는 걸음이 100% 더 빨라집니다", { travel: 1 });
+  add("hero", "pow3", 0, 5, "smite1", depthCost(5), ["charm", 3], "부적의 축복", "부적이 주는 전투력이 60% 오릅니다", { b_charm: 0.6 });
   add("hero", "tempo2", 0, 6, "pow3", depthCost(6), ["boot", 0], "질풍", "용사가 25% 더 빨라집니다", { tempo: 0.25 });
   add("hero", "luck2", -1, 6, "pow3", depthCost(6.2), ["bag", 0], "바닥 없는 주머니", "토벌할 때마다 부산물을 하나 더 얻습니다", { loot: 1 });
   add("hero", "wave", 0, 7, "tempo2", depthCost(7), ["twin", 0], "여명의 검기", "베기가 검기가 되어 모든 적을 함께 벱니다", { wave: 1 });
-  add("hero", "pow4", 0, 8, "wave", depthCost(8), ["sword", 5], "여명의 가호", "용사의 전투력이 15% 오릅니다", { power: 1.15 });
+  add("hero", "pow4", 0, 8, "wave", depthCost(8), ["sword", 5], "여명의 가호", "모든 장비가 주는 전투력이 25% 오릅니다", { b_all: 0.25 });
   add("hero", "smite2", 0, 9, "pow4", depthCost(9), ["bolt", 0], "신의 심판", "벼락이 3초마다 떨어지고 두 배로 세집니다", { smite: 1 });
   var NODE = Object.fromEntries(NODES.map((n) => [n.id, n]));
-  var MUL = { dmg: 1, power: 1, spiritMul: 1 };
+  var MUL = { dmg: 1, spiritMul: 1 };
   var ZERO = Object.fromEntries(NODES.flatMap((n) => Object.keys(n.fx).map((k) => [k, k in MUL ? 1 : 0])));
   var memo = (
     /** @type {any} */
@@ -13535,10 +13533,10 @@ void main() {
     { id: "hound", name: "지옥견", region: 4, side: "a", need: 510, part: "불타는 송곳니" },
     { id: "golem", name: "용암 골렘", region: 4, side: "b", need: 830, part: "용암 핵" },
     { id: "wisp", name: "서리 정령", region: 5, side: "a", need: 1400, part: "얼음 결정" },
-    { id: "yeti", name: "설인", region: 5, side: "b", need: 2300, part: "설인 털가죽" },
+    { id: "yeti", name: "설인", region: 5, side: "b", need: 2100, part: "설인 털가죽" },
     { id: "knight", name: "흑기사", region: 6, side: "a", need: 3900, part: "어둠의 갑주 조각" },
-    { id: "wyvern", name: "와이번", region: 6, side: "b", need: 8e3, part: "와이번 역린" },
-    { id: "demon", name: "마왕", region: 7, side: "boss", need: 27e3, part: "마왕의 뿔" }
+    { id: "wyvern", name: "와이번", region: 6, side: "b", need: 7e3, part: "와이번 역린" },
+    { id: "demon", name: "마왕", region: 7, side: "boss", need: 17e3, part: "마왕의 뿔" }
   ];
   var MON = Object.fromEntries(MONSTERS.map((m) => [m.id, m]));
   var monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);
@@ -13585,22 +13583,18 @@ void main() {
   var ITEM_NAMES = { sword: "검", helm: "투구", armor: "갑옷", charm: "부적" };
   var itemName = (slot, tier) => tier === 6 ? "여명의 성검" : `${MINES[tier].ore} ${ITEM_NAMES[slot]}`;
   var itemPower = (slot, tier, q) => SET_POWER[tier] * SLOTS.find((x) => x.id === slot).share * QUALITY[q].mul;
-  var xpNeed = (lv) => Math.ceil(6 * Math.pow(lv, 1.55));
-  var xpOf = (m) => Math.round(Math.pow(m.region, 1.7) * (m.side === "b" ? 1.4 : 1));
-  var trainXp = (S4) => {
-    let b = 1;
-    const p = power(S4);
-    for (const m of MONSTERS) if (p >= m.need && m.side !== "boss") b = xpOf(m);
-    return b * 0.12 * (1 + stats(S4).train);
+  var gearPower = (S4, slot, tier, q) => {
+    const t = stats(S4);
+    return itemPower(slot, tier, q) * (1 + t[`b_${slot}`]) * (1 + t.b_all);
   };
   var meltValue = (S4, g) => Math.round(26 * Math.pow(3.3, Math.min(5, g.tier)) * QUALITY[g.q].mul * (1 + stats(S4).offer));
   var power = (S4) => {
     let p = 10;
     for (const s of SLOTS) {
       const g = S4.gear[s.id];
-      if (g) p += itemPower(s.id, g.tier, g.q);
+      if (g) p += gearPower(S4, s.id, g.tier, g.q);
     }
-    return p * (1 + 0.02 * (S4.lv - 1)) * stats(S4).power;
+    return p;
   };
   var monHp = (m) => Math.max(12, m.need) * (m.side === "boss" ? 60 : 11);
   var fresh = () => ({
@@ -13622,8 +13616,6 @@ void main() {
     ended: false,
     hunt: null,
     asks: [],
-    lv: 1,
-    xp: 0,
     kills: {},
     total: 0,
     won: false,
@@ -13634,8 +13626,8 @@ void main() {
     at: 0
   });
   function restore(o) {
-    const S4 = fresh(), { up, pick, dead, target, faith, ...rest2 } = o;
-    void dead, target;
+    const S4 = fresh(), { up, pick, dead, target, faith, lv, xp, ...rest2 } = o;
+    void dead, target, lv, xp;
     Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: "train1", faith2: "road1" }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
     let st = 0, fa = faith ?? 0;
     if (up || pick) {
@@ -14336,6 +14328,260 @@ void main() {
     ".kkkkquueekkk..",
     "..kkkBwwskkkk.."
   ] };
+  var MOBS = {
+    slime: { pal: pal({ a: 4736360, b: 16711422, c: 8294888, d: 12109821, e: 5990567, f: 15001853, g: 9480952, h: 4212097, i: 8031459 }), rows: [
+      "..............kkk..",
+      ".............kafgk.",
+      ".............kffgk.",
+      ".......kkkk...kkk..",
+      "....kkkddddkk......",
+      "....kdddddddkkk....",
+      "...kbbbddddddckk...",
+      "..kdbbbddddddgcek..",
+      ".kkdbbddddddddcck..",
+      ".kddddddddddddcchk.",
+      "kkdddddddddddddcik.",
+      "kddddkddddkddddcckk",
+      "kddddkddddkddddccck",
+      "kddddkddddkddddiick",
+      "kcddddddddddddiiick",
+      "kkcddddddddddiiiikk",
+      ".kccciiicciiiiiikk.",
+      "..kkiiiiiiiiiikkk..",
+      "...kkkkkkkkkkkk...."
+    ] },
+    rabbit: { pal: pal({ a: 12488661, b: 2760769, c: 16709884, d: 8545131, e: 9267376, f: 14534637, g: 6376289, h: 10131109, i: 4860232, j: 13678563, l: 15457010, m: 10582206 }), rows: [
+      "....kk...............",
+      "...kakk......kk......",
+      "...kaak.....keek.....",
+      "..kaaak....kbmekk....",
+      "..kallfk..kkffeek....",
+      ".kjfccck..kccceek....",
+      ".kjfccck..kcccfjk....",
+      ".kifccck.kccccfbk....",
+      "..kjccck.kccccfk.....",
+      "..kkcckkkkccckk......",
+      ".kgkklcccccclkdk.....",
+      "kkdkkcccccckkbdk.....",
+      "kddkccccccckdddk.....",
+      "kkkcccccccckggkk.....",
+      ".kcccccccccckkk......",
+      ".kcccccccccccfk......",
+      ".kcbbcccbbccccbk.....",
+      "kcciiccciiccccckkkk..",
+      ".kcccccccccclfkkccbk.",
+      ".kkccccccccfbkklccchk",
+      "...kkkkkkfffffgklccck",
+      ".....kfffffffffkkjjjk",
+      ".....kfffcccffffkjjkk",
+      ".....kffkccckfffkjkk.",
+      "....kffkbcckkkffkkk..",
+      "....kkkkkkkkkkkkk...."
+    ] },
+    goblin: { pal: pal({ a: 11123587, b: 3680061, c: 8937056, d: 8557423, e: 5070162, f: 6781538, g: 5389652, h: 6638949, i: 9874295, j: 3949124, l: 7439461, m: 9593954, n: 6055769 }), rows: [
+      "............kkk...........",
+      "............kaakk.........",
+      ".........kkkaaaaak........",
+      ".........kaaaaaaadkk..kkkk",
+      "........kaaaaaaaaddkkkaaak",
+      "..kkk...kaaaaaaaaajkaaafkk",
+      "kkmmk.kkaaaaaaaaaakaaafek.",
+      "kmmmk.kaaaaaaaaaaaaanffk..",
+      "kmmmbk.kaakaaaakaaalllfk..",
+      ".kmmmk.kaakaaaakaaallkkk..",
+      "..kmmk.kaakaaaakaadkk.....",
+      "..kgmbkkaaaaaaaaaank......",
+      "...kmck.klaaaaaaakkk......",
+      "...kcgkkkkkkkkkkkfiik.....",
+      "....kfakkflkllllllaaak....",
+      "....kaallfkkaaaaalkiaak...",
+      "....kkiikk.kaaaaifklaak...",
+      ".....kkkk..kggggggklajk...",
+      ".......kkkkakhhhhgkkkk....",
+      "........kkaakkhhhkaak.....",
+      ".........kaaakkhkkaak.....",
+      ".........kaaak.kkkaaik....",
+      ".........kkkkk...kkkkk...."
+    ] },
+    spider: { pal: pal({ a: 8414603, b: 2891839, c: 16550768, d: 5587817, e: 4272726, f: 6967930, g: 15954037, h: 3549516, i: 6244977, j: 5061729, l: 7954310, m: 16480120 }), rows: [
+      "...............kkkk.....",
+      ".......kkk...kkkaakk....",
+      "......kikek.kkddaajkk...",
+      "....kkbk.kk.kejjjfjjk...",
+      "....kkkk.kkkkfffbbflk...",
+      "...kkijk.kkkkiiidbfijk..",
+      "..kikidhkkkkkkdddbjkek..",
+      "..kk.kdkkaaaikkdjbkkkk..",
+      ".kk..kkifaaaiikkekkkk...",
+      ".kkkkkkffiiiiiikkkkalkk.",
+      ".kifkkkiiiiiiiikkefaaak.",
+      "kklfiikgiiiimikkkkdbllk.",
+      "kllkdjkgimmimikllkhkjlfk",
+      "kffkkkkiicciidkllkkkejjk",
+      "kfk..kdkiiiiekkklkkkkfjk",
+      "kjk..kekkkkkkjkkdk..kjjk",
+      "kjk..kk......kkkdk..kek.",
+      ".kk............kjk...kk.",
+      "...............kkk...kk.",
+      "...............kk......."
+    ] },
+    bat: { pal: pal({ a: 6967941, b: 16217723, c: 4535907, d: 13726339, e: 8673409, f: 4995950, g: 14904959, h: 6310015, i: 7360651, j: 7951488 }), rows: [
+      "......kk..........kk.......",
+      "....kkak..........kakk.....",
+      "..kkkiak..........kaiikk...",
+      "..kiiikkkk........kkiiikk..",
+      ".kiiiik.kkk....kk..kiiiikk.",
+      ".kiiiik.kak..kkak..kiiiiik.",
+      "kiiiiik.kakkkkhak..kiiiiik.",
+      "kiiiiikkaaaaaaaak.kkiiiiiik",
+      "kiiiihhkkaaaaaaakkkaiiiiiik",
+      "kkkiihhhkaaaaaaakkaiiiiiiik",
+      "...khhhhkjkaaakakkaaiiikkik",
+      "...kckkhkbkaagkafhaaakk..kk",
+      "...kk.kkkdkaaekaffkkkk.....",
+      ".......kkkaaaaafck..kk.....",
+      "........kkkkffffck.........",
+      "...........kkkkfck.........",
+      "............k..kk.........."
+    ] },
+    skeleton: { pal: pal({ a: 16575722, b: 2498108, c: 9534868, d: 15574623, e: 13613760, f: 6768205, g: 5061459, h: 11706543, i: 8679294, j: 14929615, l: 8674653, m: 12038093, n: 5720419, o: 7230564 }), rows: [
+      "........kkkkkk.......",
+      "......kkaaaaakk......",
+      ".....kkaaaaaaekk.....",
+      ".....kaaaaaaaaekk....",
+      "....kaaaaaaaaaeek....",
+      "....kaaaaaaaaaeek....",
+      "....kakaaakaaeeek....",
+      "....kakaaakaaeeek....",
+      "....kakaaakaahhk.....",
+      "kk...kaaaaaaekkk.....",
+      "kak..kkanaaekkhk.k...",
+      "kamk..kkkkkkkkhhkhk..",
+      "kamkk.kckbecckkkkkkk.",
+      ".kmmk.kkkejjkhhhhhcck",
+      ".kmmkkhhkbekkhcichfck",
+      "..kklghhkkookhffchfck",
+      "..kddkckkheckhfhhhhck",
+      "..kkllkkkkeekhffihfck",
+      "....kkkaaikbkbhffffkk",
+      "......kgkkbgkkghffck.",
+      "......kjk.kkjjkkcck..",
+      ".....kkhkk.kbjhkkk...",
+      ".....keek...keek.....",
+      ".....kkkk...kkkk....."
+    ] },
+    hound: { pal: pal({ a: 10969205, b: 2497851, c: 16754009, d: 6179439, e: 15558252, f: 9261162, g: 4337743, h: 12090473, i: 12738160, j: 6836598 }), rows: [
+      "....k.....k........k....",
+      "...kk....kak.......kk...",
+      "..kkk...kkekk......kkk..",
+      "..kfdk.kkeekk......kfkk.",
+      "..kfkkkkjeeek......kkek.",
+      "..kkjjjjjeebkkkk....kekk",
+      "..kjjjjjjjekkkik...kkeek",
+      ".kjjjjjjjjjjkdik..kkjedk",
+      ".kjjjjjjjjjjkdeekkkjeddk",
+      ".kejjjeijjjkkdeekdkkfdk.",
+      "kjejjjchjjdkddegddddkk..",
+      "kjjjjjjjjkkdjefddddddk..",
+      ".kkdgjjjkkdddedddddddk..",
+      "..kkkkkkdddeiddddkjjdk..",
+      "......kkgeeedddddkjddkk.",
+      "......kgkeekdddkdkddddk.",
+      "......kddkgkdddkkkkdddkk",
+      ".....kdddkkkddjkkkkkkjjk",
+      ".....kddkk.kdddkkk..kafk",
+      "....kbdkk..kddkkkk..kekk",
+      "....kedk...keakk....kkk.",
+      "....kkkk...kkkk........."
+    ] },
+    golem: { pal: pal({ a: 16619341, b: 2760251, c: 7033718, d: 12411975, e: 16701778, f: 5587556, g: 14055774, h: 4140620, i: 6573680, j: 16286028, l: 9658996, m: 5061468 }), rows: [
+      "........kkkkkk............",
+      "......kkaaaaakk...........",
+      "......klaccccck...........",
+      ".....kcaccccccik..........",
+      ".....klcccccccckkkk.......",
+      ".....klccccchcckjckkk.....",
+      "....kkkhicchhkkklciik.....",
+      "...kkakahhheeakkccckkk....",
+      "..kccakhejjeekkkiikkcck...",
+      "..kcaakkkbbbkkkkkhkccikk..",
+      ".kcccakkbbbbkkffkkccccck..",
+      ".kiifaaabfmmfiiffkcccaak..",
+      ".kkkkkkfaiiiiiiaakaaaiik..",
+      ".kccckkfaaciiaaamkkahkkkk.",
+      "kccccckkmgaaaiiijdkkkccckk",
+      "kcccccikmmaiiimmjdkkccccik",
+      "kcccciikkmjmmmmmkkkcccccik",
+      "kffimfmbhkmmmmkkkmkcccciik",
+      "kfmmmkkbmmkmmmkmiikiiiiik.",
+      ".kkmmkkammkkkkfiiikaaaikk.",
+      "..kkkkaifk...kmfaakkffgk..",
+      ".kiiaaiffk...kjjccckfffk..",
+      ".kiiiiimkk...kkccccmkkkk..",
+      ".kmiiiihk.....kicccifk....",
+      "..kkiiik......khccccmk....",
+      "...kkkk........kkkkkkk...."
+    ] },
+    wisp: { pal: pal({ a: 10664188, b: 2763372, c: 15461630, e: 7773691, f: 13490173, g: 8430844, i: 12175869 }), rows: [
+      ".............a..",
+      ".........gg.....",
+      ".........gig....",
+      "..ie...egiig....",
+      ".ee...giiie...g.",
+      "eie..egffie..gcg",
+      "ii.eeffcciee..g.",
+      "..efccccfiie....",
+      ".eicccccccfigef.",
+      ".eccccccccfieig.",
+      "ecccccccccciiiie",
+      "eccbccccbccciiie",
+      "eccbccccbccciie.",
+      ".ecbccccbccaeec.",
+      ".agccccccfeee...",
+      "...eeeeeeefe....",
+      "...geeffffffe...",
+      "..geccccccecce..",
+      "..eccecccceecee.",
+      ".ecccecccccecce.",
+      ".eeceeccccceee..",
+      "..ee.eiccce.e...",
+      ".cf..egccce...eg",
+      "ggfg..eeccg..gfe",
+      ".gge...eceg..ee.",
+      "..e....ece......",
+      ".......ege......",
+      "........ee......"
+    ] },
+    yeti: { pal: pal({ a: 15658750, b: 2498115, c: 7173314, d: 11646191, e: 4474242, f: 7631765, g: 3749218, h: 9409497, i: 13224695, j: 5922473 }), rows: [
+      ".......kk....kk...kk.......",
+      ".......kkk.kkafk..kek......",
+      "......kkkkkkaaikkkkck......",
+      ".....kkckkaaaaaaakkckk.....",
+      ".....kcceaaaaaaaecccck.....",
+      ".....kjjfaaaaaaaecccck.....",
+      ".....kkkaaaaaaaaakjjk......",
+      "......kaaaaaaaaaaakkk......",
+      "....kkhaabaaaakaaadidkk....",
+      "....kiaaakaaaakaaaaaiibk...",
+      "...kgaaaakaaaabaaaaaaiik...",
+      "...kkdaadaaaaaaidaaaadkk...",
+      "....kdaaiddaidaiiaaddddk...",
+      "...kddjaaaddddaaaaaddddbk..",
+      "..kdddhaaaadaaaaaajddaaakk.",
+      ".kkaaddaaaaaaaaaaajdaaaaak.",
+      ".kaaadkaaaaaaaaaadhgaaaaabk",
+      "kfaaaakikaaaaaddahhgaaaaaak",
+      "kaaaaadkkdadaaddhhhaaaaaaak",
+      "kadaaidkkdddiidddhbaaaaaaak",
+      "kddaaidkaidddddddhkaahaaddk",
+      "kedddeeaaaadcdddhdkcckddddk",
+      ".kcjjkkaaaadcdddddkkjkcjjk.",
+      "..kjjkkiiddddkkkdddkkkjjkk.",
+      "...kkk.kddddkk.kbddddkkkk..",
+      ".......kiaddk...kdaaddk....",
+      ".......kkkkkk...kkkkkkk...."
+    ] }
+  };
   function stamp(b, art2, x, y, o = {}) {
     const { rows, pal: P } = art2, w = rows[0].length, k = o.k ?? 1;
     if (k !== 1) {
@@ -14684,15 +14930,15 @@ void main() {
       f.sprite(BOOT, nu, nv);
       f.sprite(BODY3, 0, bob);
       f.sprite(PAULDRON_F, 0, bob);
-      const up = Math.max(0, sin(arm)), L = 4.5 + up * 9, au = 6 + cos(arm) * L + up * 4, av = 12 + bob + sin(arm) * L, swing = arm > 0.2 || Math.abs(arm) < 0.6;
-      if (!swing) {
+      const up = Math.max(0, sin(arm)), L = 4.5 + up * 9, au = 6 + cos(arm) * L + up * 4, av = 12 + bob + sin(arm) * L, swing2 = arm > 0.2 || Math.abs(arm) < 0.6;
+      if (!swing2) {
         f.blade(au, av, bl, len, half, steel);
         f.sprite(PAULDRON, 0, bob);
         f.dot(au, av, 1.6, HC.w);
       }
       f.sprite(HEAD3, hu, bob + hv);
       f.sprite(RIBBON, hu, bob + hv);
-      if (swing) {
+      if (swing2) {
         f.sprite(PAULDRON, 1, bob);
         f.blade(au + 1.5, av, bl, len, half, steel);
         f.dot(au + 1.5, av, 1.7, HC.w);
@@ -14729,7 +14975,7 @@ void main() {
     eye: [16774848],
     glow: [16756800]
   };
-  var MON_RAMPS = { slime: [C.slime], rabbit: [C.fur, C.pink], goblin: [C.gob, C.rag], spider: [C.web, C.pink], bat: [C.bat, C.pink], skeleton: [C.bone, C.rag], hound: [C.hound], golem: [C.magma], wisp: [C.ice], yeti: [C.yeti, C.ice, C.pink], knight: [C.dark, C.wing], wyvern: [C.wyv, C.wing], demon: [C.demon, C.wing] };
+  var MON_RAMPS = { slime: [R42(5990567, 8294888, 12109821, 16711422)], rabbit: [R42(9267376, 12488661, 14534637, 16709884)], goblin: [R42(5070162, 7439461, 9874295, 12899992), R42(5389652, 8937056, 11041908)], spider: [R42(4272726, 6244977, 8414603, 11836608), R42(12738160, 15954037, 16550768)], bat: [R42(4535907, 6310015, 8673409, 12095672), R42(12738160, 14904959, 16217723)], skeleton: [R42(9534868, 11706543, 14929615, 16575722), C.rag], hound: [R42(6179439, 12738160, 15558252, 16754009)], golem: [R42(5587556, 12411975, 16619341, 16701778)], wisp: [R42(7773691, 10664188, 13490173, 16777215)], yeti: [R42(7173314, 11646191, 13224695, 16777215), C.ice], knight: [C.dark, C.wing], wyvern: [C.wyv, C.wing], demon: [C.demon, C.wing] };
   var flat = (ramp, base, o = {}) => ({ ramp, flat: true, base, ...o });
   var EYES = { ink: flat([INK], 0, { outline: false }), eye: flat(C.eye, 0, { outline: false }), glow: flat(C.glow, 0, { outline: false }), red: flat(BLOOD, 3, { outline: false }), blush: flat(C.pink, 1, { outline: false }) };
   var bright = (parts) => Object.fromEntries(Object.entries(parts).map(([k, p]) => [k, p.flat || p.base !== void 0 || p.ramp.length !== 4 ? p : { ...p, base: 2 }]));
@@ -14739,11 +14985,11 @@ void main() {
     f.poly([[u + gap - 1, v], [u + gap + 1, v], [u + gap + 1, v + h], [u + gap - 1, v + h]], p);
   };
   function chibi(f, P, t, o, w, h, body, head, weapon, tilt = 0.9) {
-    const c = t * 8, step2 = sin2(c) * 2.6 * o.walk, bob = Math.abs(cos2(c)) * 1.2 * o.walk, sh = h + 3 + bob;
+    const c = t * 8, step3 = sin2(c) * 2.6 * o.walk, bob = Math.abs(cos2(c)) * 1.2 * o.walk, sh = h + 3 + bob;
     const A2 = o.wind ? 2.1 : o.lunge ? mix2(2.1, -0.6, out2(o.lunge)) : -0.8 + sin2(t * 3) * 0.12, L = w * 0.55 + 2 + Math.max(0, sin2(A2)) * 6;
     f.capsule(-w * 0.9, sh - 2, -w * 1.15 - cos2(c) * o.walk, sh - 6, 2.2, 2.4, P.far);
-    f.ellipse(-w * 0.45 - step2, 2 + Math.max(0, -cos2(c)) * 1.6 * o.walk, 3.4, 2.4, P.far);
-    f.ellipse(w * 0.5 + step2, 2 + Math.max(0, cos2(c)) * 1.6 * o.walk, 3.6, 2.5, P.near);
+    f.ellipse(-w * 0.45 - step3, 2 + Math.max(0, -cos2(c)) * 1.6 * o.walk, 3.4, 2.4, P.far);
+    f.ellipse(w * 0.5 + step3, 2 + Math.max(0, cos2(c)) * 1.6 * o.walk, 3.6, 2.5, P.near);
     body(sh, bob);
     head(sh, bob);
     const hx = w * 0.75 + cos2(A2) * L, hy = sh - 3 + sin2(A2) * L;
@@ -14751,194 +14997,6 @@ void main() {
     f.capsule(w * 0.75, sh - 3, hx, hy, 2.2, 2.7, P.near);
   }
   var DEF = {
-    slime() {
-      const f = make([60, 52], { body: { ramp: C.slime }, shine: flat(C.slime, 3, { outline: false }), ...EYES }), P = f.part;
-      return { f, r: 13, hop: 1, draw() {
-        f.ellipse(0, 9, 13, 11, P.body);
-        f.ellipse(0, 4, 15, 4.6, P.body);
-        f.ellipse(-6, 15, 2.6, 1.6, P.shine, 0.4);
-        bars(f, P, 2, 7, 8, 4);
-        f.line(-2, 5, -1, 5, P.blush);
-        f.line(13, 5, 13, 5, P.blush);
-        f.line(5, 6, 7, 6, P.ink);
-      } };
-    },
-    rabbit() {
-      const f = make([64, 66], { ear2: { ramp: C.fur, dim: 1 }, tail: { ramp: C.fur }, foot: { ramp: C.fur, dim: 1 }, body: { ramp: C.fur }, head: { ramp: C.fur }, ear: { ramp: C.fur }, inn: flat(C.pink, 1, { outline: false }), horn: { ramp: GOLD }, ...EYES }), P = f.part;
-      return { f, r: 14, hop: 1.6, draw(t) {
-        const e = sin2(t * 4) * 1.5;
-        f.capsule(-3, 24, -8 + e, 33, 2.6, 2.2, P.ear2);
-        f.ellipse(-11, 6, 3, 3, P.tail);
-        f.ellipse(-5, 2, 4.6, 2.2, P.foot);
-        f.ellipse(6, 2, 3.4, 2.2, P.foot);
-        f.ellipse(-1, 7, 9, 6, P.body);
-        f.ellipse(2, 17, 11.5, 9, P.head);
-        f.capsule(-1, 25, -4 + e, 36, 3, 2.4, P.ear);
-        f.capsule(-1, 27, -3.4 + e, 35, 1, 0.8, P.inn);
-        f.poly([[5, 24], [10, 23], [11, 33]], P.horn);
-        bars(f, P, 4, 14, 7, 4);
-        f.line(0, 13, 1, 13, P.blush);
-        f.line(7, 13, 8, 13, P.inn);
-      } };
-    },
-    goblin() {
-      const f = make([88, 72], { far: { ramp: C.gob, dim: 1 }, near: { ramp: C.gob }, body: { ramp: C.rag }, belt: flat(GOLD, 3, { outline: false }), ear: { ramp: C.gob }, head: { ramp: C.gob }, club: { ramp: WOOD }, spike: flat(IRON, 4, { outline: false }), ...EYES }), P = f.part;
-      return { f, r: 14, draw(t, o) {
-        chibi(f, P, t, o, 7, 9, (sh) => {
-          f.poly([[-6, sh], [7, sh], [8, 4], [-8, 4]], P.body);
-          f.line(-6, 8, 7, 8, P.belt);
-        }, (sh) => {
-          const w = sin2(t * 5);
-          f.poly([[-6, sh + 12], [-19, sh + 16 + w], [-6, sh + 5]], P.ear);
-          f.ellipse(1, sh + 9, 11.5, 9, P.head);
-          f.poly([[11, sh + 12], [19, sh + 15 + w], [11, sh + 6]], P.ear);
-          bars(f, P, 2, sh + 5, 7, 5);
-          f.line(4, sh + 2, 8, sh + 2, P.ink);
-          f.line(4, sh + 3, 4, sh + 3, P.eye);
-        }, (x, y, a) => {
-          f.capsule(x, y, x + cos2(a) * 11, y + sin2(a) * 11, 1.5, 3.6, P.club);
-          f.line(x + cos2(a) * 11 + 1, y + sin2(a) * 11 + 1, x + cos2(a) * 11 + 1, y + sin2(a) * 11 + 1, P.spike);
-        });
-      } };
-    },
-    spider() {
-      const f = make([88, 56], { far: { ramp: C.web, dim: 1 }, ab: { ramp: C.web }, mark: flat(C.pink, 1, { outline: false }), near: { ramp: C.web }, head: { ramp: C.web }, fang: flat(C.bone, 3), ...EYES }), P = f.part;
-      return { f, r: 16, draw(t, o) {
-        const leg = (i, p, d) => {
-          const s = [-1, -0.45, 0.5, 1][i], w = sin2(t * 9 + i * 1.7 + d) * 2.2 * o.walk, up = o.wind && i === 3 ? 11 : 0;
-          f.capsule(s * 5, 9, s * 15, 17 + i % 2 * 2 + up * 0.7, 1.7, 1.5, p);
-          f.capsule(s * 15, 17 + i % 2 * 2 + up * 0.7, s * 19 + w + up * 0.3, 1 + up, 1.5, 1.2, p);
-        };
-        for (let i = 0; i < 4; i++) leg(i, P.far, 2);
-        f.ellipse(-9, 15, 10, 9, P.ab);
-        f.poly([[-12, 19], [-9, 15], [-6, 19]], P.mark);
-        f.poly([[-12, 11], [-9, 15], [-6, 11]], P.mark);
-        for (let i = 0; i < 4; i++) leg(i, P.near, 0);
-        f.ellipse(6, 11, 9, 7.6, P.head);
-        f.capsule(8, 4, 8, 2, 1, 0.8, P.fang);
-        f.capsule(12, 5, 12, 3, 1, 0.8, P.fang);
-        bars(f, P, 5, 9, 6, 4);
-        f.line(2, 14, 2, 14, P.red);
-        f.line(8, 15, 8, 15, P.red);
-      } };
-    },
-    bat() {
-      const f = make([88, 60], { wf: { ramp: C.bat, dim: 1 }, ear: { ramp: C.bat }, body: { ramp: C.bat }, inn: flat(C.pink, 1, { outline: false }), wn: { ramp: C.bat }, fang: flat(C.bone, 3, { outline: false }), ...EYES }), P = f.part;
-      return { f, r: 13, fly: 16, draw(t) {
-        const b = sin2(t * 15) * 9, w = (p, d) => f.poly([[-3, 14], [-13 + d, 18 + b], [-27 + d, 13 + b * 1.3], [-22 + d, 8 + b * 0.8], [-16 + d, 9 + b * 0.5], [-10 + d, 5 + b * 0.2], [-3, 7]], p);
-        w(P.wf, 5);
-        f.poly([[-5, 17], [-6, 27], [2, 20]], P.ear);
-        f.poly([[4, 20], [9, 27], [10, 16]], P.ear);
-        f.ellipse(2, 11, 10.5, 9.4, P.body);
-        f.line(-4, 21, -4, 23, P.inn);
-        f.line(8, 21, 8, 23, P.inn);
-        w(P.wn, -2);
-        bars(f, P, 2, 9, 7, 4);
-        f.line(4, 7, 7, 7, P.ink);
-        f.line(4, 6, 4, 6, P.fang);
-        f.line(7, 6, 7, 6, P.fang);
-      } };
-    },
-    skeleton() {
-      const f = make([92, 76], { cloak: { ramp: C.rag }, far: { ramp: C.bone, dim: 1 }, body: { ramp: C.bone, dim: 1 }, gap: flat([INK], 0, { outline: false }), near: { ramp: C.bone }, head: { ramp: C.bone }, sword: { ramp: IRON, base: 3 }, hilt: flat(GOLD, 3), ...EYES }), P = f.part;
-      return { f, r: 14, draw(t, o) {
-        f.poly([[2, 16], [-8, 16], [-13 + sin2(t * 4), 3], [-3, 4]], P.cloak);
-        chibi(f, P, t, o, 6, 9, (sh) => {
-          f.poly([[-6, sh], [7, sh], [5, 4], [-4, 4]], P.body);
-          for (const v of [3, 6]) f.line(-3, sh - v, 5, sh - v, P.gap);
-        }, (sh) => {
-          f.ellipse(1, sh + 10, 11, 9, P.head);
-          f.poly([[-3, sh + 4], [8, sh + 4], [7, sh], [-1, sh]], P.head);
-          f.ellipse(2, sh + 9, 2, 2.8, P.gap);
-          f.ellipse(9, sh + 9, 1.8, 2.8, P.gap);
-          f.line(2, sh + 9, 2, sh + 9, P.red);
-          f.line(9, sh + 9, 9, sh + 9, P.red);
-          for (const u of [1, 4]) f.line(u, sh + 1, u, sh + 2, P.gap);
-        }, (x, y, a) => {
-          f.capsule(x, y, x + cos2(a) * 14, y + sin2(a) * 14, 1.9, 1.3, P.sword);
-          f.capsule(x + cos2(a) * 3 - sin2(a) * 3, y + sin2(a) * 3 + cos2(a) * 3, x + cos2(a) * 3 + sin2(a) * 3, y + sin2(a) * 3 - cos2(a) * 3, 0.9, 0.9, P.hilt);
-        });
-      } };
-    },
-    hound() {
-      const f = make([92, 64], { far: { ramp: C.hound, dim: 1 }, tail: { ramp: FIRE, base: 3 }, body: { ramp: C.hound }, near: { ramp: C.hound }, mane: { ramp: FIRE, base: 3 }, ear: { ramp: C.hound, dim: 1 }, head: { ramp: C.hound }, fang: flat(C.bone, 3), ...EYES }), P = f.part;
-      return { f, r: 17, draw(t, o) {
-        const leg = (u, p, d) => {
-          const a = sin2(t * 11 + d) * 3.4 * o.walk;
-          f.capsule(u, 9, u + a, 2.4, 2.8, 2.5, p);
-        };
-        leg(-10, P.far, 2);
-        leg(5, P.far, 4);
-        for (let i = 0; i < 3; i++) f.capsule(-13, 13, -20 - i * 1.6, 15 + i * 4 + sin2(t * 12 + i) * 2, 2.8, 1, P.tail);
-        f.ellipse(-3, 11, 12.5, 6.4, P.body);
-        leg(-8, P.near, 0);
-        leg(7, P.near, 3);
-        for (let i = 0; i < 4; i++) f.capsule(4 - i * 2, 20 - i * 2, -3 - i * 3, 29 - i * 5 + sin2(t * 14 + i * 2) * 2, 3.4, 1, P.mane);
-        f.poly([[3, 24], [2, 33], [9, 27]], P.ear);
-        f.poly([[13, 27], [18, 32], [18, 23]], P.ear);
-        f.ellipse(10, 19, 10.5, 8.6, P.head);
-        f.ellipse(17, 15, 6, 4.4, P.head);
-        bars(f, P, 9, 17, 7, 4);
-        f.line(21, 17, 22, 17, P.ink);
-        f.capsule(15, 11, 15, 10 - (o.wind ? 1.5 : 0), 0.9, 0.7, P.fang);
-        f.capsule(20, 11, 20, 10 - (o.wind ? 1.5 : 0), 0.9, 0.7, P.fang);
-      } };
-    },
-    golem() {
-      const f = make([104, 84], { far: { ramp: C.magma, dim: 1 }, body: { ramp: C.magma }, head: { ramp: C.magma }, near: { ramp: C.magma }, hot: flat(FIRE, 3, { outline: false }), ...EYES }), P = f.part;
-      return { f, r: 19, draw(t, o) {
-        const w = sin2(t * 5) * 2.6 * o.walk, a = o.wind ? 16 : o.lunge ? mix2(16, -5, out2(o.lunge)) : sin2(t * 3) * 1.4;
-        f.ellipse(-17, 12 + a * 0.5, 6, 6, P.far);
-        f.ellipse(-7 - w, 4, 5.4, 4.6, P.far);
-        f.ellipse(7 + w, 4, 5.6, 4.8, P.near);
-        f.poly([[-14, 17], [-10, 27], [11, 27], [15, 17], [9, 5], [-8, 5]], P.body);
-        f.poly([[-11, 26], [-13, 38], [-6, 45], [10, 45], [16, 38], [14, 26]], P.head);
-        f.ellipse(1, 15, 4, 4, P.hot);
-        f.line(-10, 42, -6, 37, P.hot);
-        f.line(-6, 37, -8, 33, P.hot);
-        f.line(-9, 22, -4, 18, P.hot);
-        f.line(9, 22, 5, 18, P.hot);
-        f.poly([[1, 32], [4, 32], [4, 37], [1, 37]], P.hot);
-        f.poly([[9, 32], [12, 32], [12, 37], [9, 37]], P.hot);
-        f.ellipse(19, 12 + a, 7, 7, P.near);
-        f.line(16, 14 + a, 20, 11 + a, P.hot);
-      } };
-    },
-    wisp() {
-      const f = make([72, 72], { back: { ramp: C.ice, dim: 1 }, core: { ramp: C.ice }, shard: { ramp: C.ice }, ...EYES }), P = f.part;
-      return { f, r: 14, fly: 9, draw(t) {
-        for (let i = 0; i < 5; i++) {
-          const a = t * 2.2 + i * TAU27 / 5, u = cos2(a) * 17, v = 15 + sin2(a) * 5;
-          f.poly([[u - 2.4, v], [u, v - 5], [u + 2.4, v], [u, v + 5]], sin2(a) > 0 ? P.back : P.shard);
-        }
-        f.poly([[-9, 24], [-15, 33], [-3, 30]], P.back);
-        f.poly([[9, 24], [15, 33], [3, 30]], P.back);
-        f.poly([[-11, 18], [-8, 10], [0, 1 + sin2(t * 5)], [8, 10], [11, 18], [8, 27], [0, 34], [-8, 27]], P.core);
-        bars(f, P, -1, 14, 7, 5);
-        f.line(-4, 13, -3, 13, P.blush);
-        f.line(9, 13, 9, 13, P.blush);
-      } };
-    },
-    yeti() {
-      const f = make([104, 84], { far: { ramp: C.yeti, dim: 1 }, body: { ramp: C.yeti }, near: { ramp: C.yeti }, horn: { ramp: C.bone, dim: 1 }, head: { ramp: C.yeti }, face: flat(C.ice, 1), ...EYES }), P = f.part;
-      return { f, r: 19, draw(t, o) {
-        const w = sin2(t * 5) * 2.6 * o.walk, a = o.wind ? 19 : o.lunge ? mix2(19, -5, out2(o.lunge)) : sin2(t * 3) * 1.6;
-        f.capsule(-11, 20, -17, 10 + a * 0.5, 4.6, 5, P.far);
-        f.ellipse(-7 - w, 3.4, 5.4, 4, P.far);
-        f.ellipse(8 + w, 3.4, 5.6, 4.2, P.near);
-        f.ellipse(0, 14, 13.5, 12, P.body);
-        f.capsule(-6, 42, -13, 47, 2.8, 1.2, P.horn);
-        f.capsule(13, 42, 19, 47, 2.8, 1.2, P.horn);
-        f.ellipse(3, 33, 14.5, 12, P.head);
-        f.poly([[-4, 43], [-2, 48], [2, 44], [5, 49], [9, 43]], P.head);
-        f.ellipse(7, 31, 8.4, 6.4, P.face);
-        bars(f, P, 4, 30, 7, 4);
-        f.line(6, 28, 10, 28, P.ink);
-        f.line(6, 27, 6, 27, P.eye);
-        f.line(10, 27, 10, 27, P.eye);
-        f.capsule(12, 20, 18, 9 + a, 5, 5.4, P.near);
-      } };
-    },
     knight() {
       const f = make([108, 84], { cape: { ramp: C.wing }, far: { ramp: C.dark, dim: 1 }, body: { ramp: C.dark }, gold: flat(GOLD, 3, { outline: false }), near: { ramp: C.dark }, plume: { ramp: C.wing }, horn: { ramp: C.dark, dim: 1 }, head: { ramp: C.dark }, slit: flat([INK], 0, { outline: false }), blade: { ramp: C.dark, base: 2 }, edge: flat(BLOOD, 3, { outline: false }), ...EYES }), P = f.part;
       return { f, r: 16, draw(t, o) {
@@ -14993,10 +15051,6 @@ void main() {
       null
     );
     const CX = 33, H2 = DEMON.rows.length, w = DEMON.rows[0].length, fw = DEMON_FLAME.rows[0].length;
-    const hash = (i, j) => {
-      const v = sin2(i * 12.99 + j * 78.23) * 43758.5;
-      return v - Math.floor(v);
-    };
     const draw2 = (b, x, y) => {
       const { t, f, sq } = s, flip = f.face > 0, dir = flip ? 1 : -1, X = x - (flip ? w - 1 - CX : CX), Y = y - H2 + 1;
       if (s.portrait) {
@@ -15009,7 +15063,7 @@ void main() {
         const d = i < 17 && j > 41 ? 17 - i : i > 53 && j > 33 ? i - 53 : 0;
         return Math.round(sin2(t * 3.2 - d * 0.22) * d * 0.13 - wind * d * 0.25 + lunge * d * 0.15);
       };
-      const keep = f.act === "die" ? (i, j) => hash(i, j) > f.gone * 1.1 : void 0, part2 = (a, c, v) => stamp(b, { pal: DEMON.pal, rows: DEMON.rows.slice(a, c) }, X, Y + a + v, { flip, dx: (j) => dx(j + a), dy: (i, j) => wing(i, j + a), keep: keep && ((i, j) => keep(i, j + a)) });
+      const keep = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part2 = (a, c, v) => stamp(b, { pal: DEMON.pal, rows: DEMON.rows.slice(a, c) }, X, Y + a + v, { flip, dx: (j) => dx(j + a), dy: (i, j) => wing(i, j + a), keep: keep && ((i, j) => keep(i, j + a)) });
       part2(46, H2, 0);
       part2(0, 47, breath);
       if (f.act === "die") return;
@@ -15024,8 +15078,71 @@ void main() {
       s = { f, t: t + f.seed, sq, portrait: f.portrait };
     }, lift: (f, t) => 2 + Math.round(sin2((t + f.seed) * 2) * 1.5) };
   }
+  var noise3 = (i, j) => {
+    const v = sin2(i * 12.99 + j * 78.23) * 43758.5;
+    return v - Math.floor(v);
+  };
+  var step = (s, p) => s.walk && sin2(s.t * 9 + p) > 0.2 ? -1 : 0;
+  var swing = (s) => Math.round(-s.wind * 4 + (s.lunge || s.wind ? 0 : sin2(s.t * 3) * 0.5 - 0.5));
+  var ACT = {
+    slime: { r: 11, hop: 1, cut: 0, jelly: [10, 14], move: (i, j, s) => i > 12 && j < 4 ? Math.round(sin2(s.t * 4) * 1.4) : 0 },
+    rabbit: { r: 11, hop: 1.6, cut: 20, sway: (j, s) => j < 7 ? sin2(s.t * 4) * (7 - j) * 0.17 : 0, move: () => 0 },
+    goblin: { r: 11, cut: 17, move: (i, j, s) => j > 17 ? step(s, i < 14 ? 0 : Math.PI) : i < 7 && j < 18 ? swing(s) : 0 },
+    spider: { r: 12, cut: 9, move: (i, j, s) => j > 9 && (i < 4 || i > 19) ? step(s, i < 4 ? 0 : 2) : j > 13 && i > 13 ? step(s, 3.6) : 0 },
+    bat: { r: 11, fly: 16, cut: 0, stiff: 1, move: (i, j, s) => {
+      const d = i < 8 ? 8 - i : i > 17 ? i - 17 : 0;
+      return Math.round((sin2(s.t * 14) * 0.55 - s.wind * 0.5) * d);
+    } },
+    skeleton: { r: 11, cut: 18, move: (i, j, s) => j > 19 ? step(s, i < 11 ? 0 : Math.PI) : i < 5 && j > 8 ? Math.max(-2, swing(s)) : 0 },
+    hound: { r: 12, cut: 13, move: (i, j, s) => j > 15 ? step(s, i < 9 ? 0 : i < 15 ? Math.PI : i < 19 ? 0.8 : Math.PI + 0.8) : i > 17 && j < 9 ? Math.round(sin2(s.t * 6) * (i - 17) * 0.2) : 0 },
+    golem: { r: 14, cut: 19, slow: 0.6, move: (i, j, s) => j > 18 ? step(s, i < 13 ? 0 : Math.PI) : 0 },
+    wisp: { r: 10, fly: 5, cut: 0, sway: (j, s) => j > 19 ? sin2(s.t * 4 - j * 0.5) * (j - 19) * 0.22 : 0, move: (i, j, s) => i < 5 && j > 2 && j < 7 || i > 12 && j < 8 || j > 19 && (i < 5 || i > 11) ? Math.round(sin2(s.t * 3 + i * 0.1 + (j > 12 ? 2 : 0) + (i > 8 ? 1 : 0)) * 1.5 - s.wind * 2) : 0 },
+    yeti: { r: 14, cut: 22, slow: 0.7, move: (i, j, s) => j > 23 ? step(s, i < 14 ? 0 : Math.PI) : 0 }
+  };
+  function createMob(id) {
+    const art2 = MOBS[id], A2 = ACT[id], H2 = art2.rows.length, w = art2.rows[0].length, s = { t: 0, walk: 0, wind: 0, lunge: 0 };
+    let f = (
+      /** @type {any} */
+      null
+    ), sq = 0;
+    const draw2 = (b, x, y) => {
+      const flip = f.face > 0, dir = flip ? 1 : -1, X = x - (w >> 1), Y = y - H2 + 1;
+      if (f.portrait) {
+        stamp(b, art2, X, Y, { flip });
+        return;
+      }
+      let rows = art2.rows, at = rows.map((_, j) => j);
+      if (A2.jelly) {
+        const n = Math.max(-2, Math.min(2, Math.round((s.walk ? sin2(s.t * 7) * 1.3 : 0) + sq * 6 - s.wind * 2 + s.lunge)));
+        if (n) at = at.flatMap((j) => A2.jelly.slice(0, Math.abs(n)).includes(j) ? n > 0 ? [j, j] : [] : [j]);
+        rows = at.map((j) => art2.rows[j]);
+      }
+      const T = y - rows.length + 1, lean = (s.lunge * 6 - s.wind * 3) * dir, dx = (j) => Math.round(lean * (A2.stiff ? 0.6 : 1 - j / H2) + (A2.sway ? A2.sway(j, s) : 0)), v = A2.cut ? (sin2(s.t * (s.walk ? 9 : 4)) > 0.3 ? 1 : 0) + Math.round(s.wind + Math.max(0, -sq) * 5) : 0;
+      const keep = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part2 = (a, c, d) => stamp(b, { pal: art2.pal, rows: rows.slice(a, c) }, X, T + a + d, { flip, dx: (j) => dx(at[j + a]), dy: (i, j) => A2.move(i, at[j + a], s), keep: keep && ((i, j) => keep(i, j + a)) });
+      if (A2.cut) {
+        part2(A2.cut, H2, 0);
+        part2(0, A2.cut, Math.min(2, v));
+      } else part2(0, rows.length, 0);
+    };
+    return {
+      fig: { draw: draw2 },
+      r: A2.r,
+      fly: A2.fly ?? 0,
+      hop: A2.hop ?? 0,
+      build(g, t, q) {
+        f = g;
+        sq = q;
+        s.t = (t + g.seed) * (A2.slow ?? 1);
+        s.walk = g.act === "idle" || g.act === "enter" ? 1 : 0;
+        s.wind = g.act === "wind" ? out2(Math.min(1, g.t / 0.3)) : 0;
+        s.lunge = g.act === "lunge" ? out2(Math.min(1, g.t / 0.16)) : 0;
+      },
+      lift: (g, t) => (A2.fly ? A2.fly + sin2((t + g.seed) * 4) * 2.5 : 0) + (A2.hop && (g.act === "idle" || g.act === "enter") ? Math.max(0, sin2((t + g.seed) * 7 - 0.7)) * 7 * A2.hop : 0)
+    };
+  }
   function createMonster(id) {
     if (id === "demon") return createDemon();
+    if (MOBS[id]) return createMob(id);
     const d = DEF[id](), pose = { sy: 1, sx: 1, shear: 0, rot: 0, turn: -1 }, o = { walk: 0, wind: false, lunge: 0 };
     return {
       fig: d.f,
@@ -15165,10 +15282,10 @@ void main() {
       entered = hero.x < HOME - 1;
     }
     function spawn() {
-      const n = mon.side === "boss" ? 1 : 3;
+      const n = mon.side === "boss" ? 1 : 3 + stats(S4).mob;
       foes = Array.from({ length: n }, (_, i) => {
         const hp = monHp(mon);
-        return { id: i, x: 252 + i * 34, home: n === 1 ? 160 : 116 + i * 38, y: 0, vy: 0, vx: 0, face: -1, hp, max: hp, act: "enter", t: 0, cd: 0.8 + i * 0.45 + rnd() * 0.3, flash: 0, squash: 0, gone: 0, seed: rnd() * 10 };
+        return { id: i, x: 252 + i * 34, home: n === 1 ? 160 : (n > 3 ? 104 : 116) + i * (n > 3 ? 33 : 38), y: 0, vy: 0, vx: 0, face: -1, hp, max: hp, act: "enter", t: 0, cd: 0.8 + i * 0.45 + rnd() * 0.3, flash: 0, squash: 0, gone: 0, seed: rnd() * 10 };
       });
       state = "fight";
       clock = 0;
@@ -15196,19 +15313,10 @@ void main() {
       S4.kills[mon.id] = (S4.kills[mon.id] ?? 0) + 1;
       const st = stats(S4), n = 1 + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
       if (S4.hunt) S4.hunt.got += n;
-      learn(xpOf(mon) * (1 + st.xp));
       on("kill", { x: f.x, y: f.y, mon, n });
       if (mon.side === "boss") {
         S4.won = true;
         on("won");
-      }
-    }
-    function learn(xp) {
-      S4.xp += xp;
-      while (S4.xp >= xpNeed(S4.lv)) {
-        S4.xp -= xpNeed(S4.lv);
-        S4.lv++;
-        on("level", { lv: S4.lv });
       }
     }
     function home() {
@@ -15288,12 +15396,12 @@ void main() {
           hero.t = 0;
           cur.begin();
         }
-        const step2 = Math.min(left, cur.dur - cur.t);
-        cur.t += step2;
-        left -= step2;
+        const step3 = Math.min(left, cur.dur - cur.t);
+        cur.t += step3;
+        left -= step3;
         hero.k = Math.min(1, cur.t / cur.dur);
-        cur.tick(hero.k, step2);
-        if (cur.t >= cur.dur - 1e-9 || step2 <= 0) cur = null;
+        cur.tick(hero.k, step3);
+        if (cur.t >= cur.dur - 1e-9 || step3 <= 0) cur = null;
         if (!cur && !queue.length) break;
       }
     }
@@ -15569,7 +15677,6 @@ void main() {
               hero.face = 1;
               if (!cur && !queue.length) drill();
               run(dt);
-              learn(trainXp(S4) * dt);
             }
           } else if (cur || queue.length) run(dt);
           else if (walk(CAMP.seat, 62, dt)) {
@@ -16116,7 +16223,7 @@ void main() {
         if (craftTier > top) craftTier = top;
         const chips = Array.from({ length: top + 1 }, (_, t) => `<button data-act="tier:${t}" data-key="tier:${t}" class="chip ${t === craftTier ? "on" : ""}" aria-pressed="${t === craftTier}">${t === 6 ? "성검" : D2.MINES[t].ore}</button>`).join("");
         return `<div class="chips">${chips}</div>${D2.SLOTS.filter((s) => craftTier < 6 || s.id === "sword").map((s) => {
-          const t = craftTier, r = D2.recipe(S4, s.id, t), g = S4.gear[s.id], ps = Object.entries(r.parts).map(([k, n]) => [D2.monOf(Math.min(t, 6), k), n]), p0 = D2.itemPower(s.id, t, 0), now2 = g ? D2.itemPower(s.id, g.tier, g.q) : 0, diff = p0 - now2;
+          const t = craftTier, r = D2.recipe(S4, s.id, t), g = S4.gear[s.id], ps = Object.entries(r.parts).map(([k, n]) => [D2.monOf(Math.min(t, 6), k), n]), p0 = D2.gearPower(S4, s.id, t, 0), now2 = g ? D2.gearPower(S4, s.id, g.tier, g.q) : 0, diff = p0 - now2;
           return `<section class="item"><div class="row0">${icon(s.id, t, 44)}<div class="grow"><h3>${D2.itemName(s.id, t)}</h3><p>전투력 ${f(p0)}부터 <span class="${diff > 0 ? "ok" : "dim"}">${diff > 0 ? `(+${f(diff)})` : "(착용 장비 이하)"}</span></p></div><button ${esc(`craft:${s.id}`, !!S4.forging || !G2.canCraft(s.id, t), "gold")}>제작</button></div><div class="needs">${need("ingot", r.metal, "주괴", S4.ingot[r.metal], r.ingot)}</div>${ps.map(([m, n]) => {
             const have = S4.parts[m.id] ?? 0, lack = n - have, h = S4.hunt?.id === m.id;
             return `<div class="askrow">${need(m.id, 0, m.part, have, n)}${lack > 0 ? h ? `<span class="busy">${G2.B.away ? `사냥 중 ${Math.min(S4.hunt.got, S4.hunt.want)}/${S4.hunt.want}` : "다녀오는 중"}</span>` : S4.asks.some((a) => a.id === m.id) ? '<span class="busy">다음 차례</span>' : `<button ${esc(`ask:${m.id}/${lack}`, false, "small")}>용사에게 부탁</button>` : ""}</div>`;
@@ -16142,7 +16249,7 @@ void main() {
       bless: () => ""
     };
     const tree = createTree(G2, D2), bar = createBarFx(calm2);
-    const ACT = { unlock: tree.unlock, zin: () => tree.zoom(1), zout: () => tree.zoom(-1), open: G2.openMine, auto: () => {
+    const ACT2 = { unlock: tree.unlock, zin: () => tree.zoom(1), zout: () => tree.zoom(-1), open: G2.openMine, auto: () => {
       S4.autoLoad = !S4.autoLoad;
     }, give: () => {
       G2.give();
@@ -16176,7 +16283,7 @@ void main() {
       G2.touch();
       const [a, v] = b.dataset.act.split(":");
       if (v !== void 0) ACT1[a]?.(v);
-      else ACT[a]?.();
+      else ACT2[a]?.();
       down = false;
       draw2(true);
     });
@@ -16257,8 +16364,6 @@ void main() {
       const P = D2.power(S4), tab = S4.tab, forging = tab === "craft" && !!S4.forging;
       html("#coins", `<span title="신성석">${icon("stone", 0, 22)}<em>신성석</em> <b>${f(S4.stone)}</b></span>`);
       set("#power", f(P));
-      set("#lv", `용사 Lv.${S4.lv}`);
-      $2("#xp").style.width = `${S4.xp / D2.xpNeed(S4.lv) * 100}%`;
       const m = G2.B.mon, hu = S4.hunt, bs = G2.B.state;
       set("#where", G2.B.away || bs === "wait" && hu ? `${D2.REGIONS[m.region - 1].name} · ${m.name}${hu && hu.id !== "demon" ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ""}` : `용사의 야영지 · ${bs === "home" ? G2.B.mood === "train" ? "수련 중" : "쉬는 중" : bs === "return" ? "귀환" : "출발"}`);
       set("#snd", S4.sound ? "소리 켬" : "소리 끔");
@@ -16286,7 +16391,7 @@ void main() {
         $2("#b-pump").disabled = !F.n || full;
       }
       if (tab === "craft" && S4.gift) {
-        const g = S4.gift, now2 = S4.gear[g.slot], a = D2.itemPower(g.slot, g.tier, g.q), b = now2 ? D2.itemPower(g.slot, now2.tier, now2.q) : 0;
+        const g = S4.gift, now2 = S4.gear[g.slot], a = D2.gearPower(S4, g.slot, g.tier, g.q), b = now2 ? D2.gearPower(S4, g.slot, now2.tier, now2.q) : 0;
         html("#a-gift", `<div class="row0">${icon(g.slot, g.tier, 55)}<div class="grow"><h3><i class="q${g.q}">${D2.QUALITY[g.q].name}</i> ${D2.itemName(g.slot, g.tier)}</h3><p>전투력 ${f(a)} <span class="${a >= b ? "ok" : "no"}">${a >= b ? "+" : "-"}${f(Math.abs(a - b))}</span></p></div></div><div class="two"><button ${esc("give", false, "gold")}>용사에게 하사</button><button ${esc("offer", false)}>녹이기 ${icon("stone", 0, 22)}+${f(D2.meltValue(S4, g))}</button></div>`);
       }
       const n = S4.mineOpen < 6 ? D2.mineNeed(S4.mineOpen) : null, top = Math.min(6, S4.mineOpen === 6 ? 6 : S4.mineOpen - 1), dot = { mine: n && D2.pickTier(S4) >= n.pick && S4.ore[S4.mineOpen - 1] >= n.ore, smelt: G2.melted() || !S4.furnace.n && G2.canLoad(S4.mineOpen - 1) >= 2, craft: !!S4.gift || !!S4.forging || D2.SLOTS.some((s) => {
@@ -16455,7 +16560,7 @@ void main() {
         const a = G2.away;
         if (a) {
           G2.away = null;
-          ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ""}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.got.map(([id, n]) => `${icon(id, 0, 33)} ${D2.MON[id].part} +${f(n)}<br>`).join("")}${a.lv ? `${icon("star", 0, 33)} 수련으로 레벨 +${a.lv}<br>` : ""}${a.ore ? `${icon("ore", S4.mine, 33)} ${D2.MINES[S4.mine].ore} 광석 +${f(a.ore)}` : ""}</p><button class="btn gold" data-act="close">받기</button>`);
+          ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ""}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.got.map(([id, n]) => `${icon(id, 0, 33)} ${D2.MON[id].part} +${f(n)}<br>`).join("")}${a.ore ? `${icon("ore", S4.mine, 33)} ${D2.MINES[S4.mine].ore} 광석 +${f(a.ore)}` : ""}</p><button class="btn gold" data-act="close">받기</button>`);
         }
       }
     };
@@ -16908,7 +17013,7 @@ void main() {
     const t = Math.min(7200, sec), a = { sec: t, got: (
       /** @type {any[]} */
       []
-    ), ore: 0, lv: S3.lv };
+    ), ore: 0 };
     for (const h of [S3.hunt, ...S3.asks]) if (h && h.id !== "demon") {
       const n = Math.max(h.got, h.want);
       S3.parts[h.id] = part(h.id) + n;
@@ -16918,19 +17023,13 @@ void main() {
     }
     S3.asks = S3.asks.filter((h) => h.id === "demon");
     if (S3.hunt && S3.hunt.id !== "demon") S3.hunt = null;
-    S3.xp += t * trainXp(S3) * 0.5;
-    while (S3.xp >= xpNeed(S3.lv)) {
-      S3.xp -= xpNeed(S3.lv);
-      S3.lv++;
-    }
-    a.lv = S3.lv - a.lv;
     if (st.spirit) {
       const rocks = Math.floor(t * Math.min(0.5, spiritHit(S3) / spiritEvery(S3) / rockHp(S3.mine)) * 0.5), l = rockLoot(S3, S3.mine, false, () => 0.5);
       a.ore = rocks * l.ore;
       S3.ore[S3.mine] += a.ore;
       S3.stone += rocks * l.stone;
     }
-    if (a.got.length || a.ore || a.lv) G.away = a;
+    if (a.got.length || a.ore) G.away = a;
   }
   if (S3.at && !Q4.get("dev")) offline((Date.now() - S3.at) / 1e3);
   var josa = (w, a, b) => {
@@ -16972,7 +17071,7 @@ void main() {
   };
   var rand2 = (a, b) => a + Math.random() * (b - a);
   var spring = (k = 420, c = 15) => ({ x: 0, v: 0, k, c });
-  var step = (s, dt) => {
+  var step2 = (s, dt) => {
     s.v += (-s.k * s.x - s.c * s.v) * dt;
     s.x += s.v * dt;
     s.x = Math.max(-0.42, Math.min(0.5, s.x));
@@ -17141,10 +17240,6 @@ void main() {
     else if (type === "lunge" && e.mon.side === "boss") {
       shake(3.4);
       ring(e.x + e.face * 28, GY2, 30, 15755870, 1);
-    } else if (type === "level") {
-      ring(B.hero.x, GY2 - 16, 34, 16768876, 1);
-      G.ui.pop(`용사 레벨 ${e.lv}`, 50, 14, "gold");
-      sfx.play("level");
     } else if (type === "wavecut") {
       for (const o of [0, 26, 52]) add2(arcs, { kind: "arc", i: 0, x: e.x + e.face * (20 + o), y: GY2 - e.y - 14, f: e.face, t: -o / 900, life: 0.2 }, 24);
     } else if (type === "smite") {
@@ -17198,8 +17293,9 @@ void main() {
     V3.mine = S3.mine;
     const b = BIOMES[V3.biome], mons = MONSTERS.filter((m) => m.region === region).flatMap((m) => MON_RAMPS[m.id]);
     const loose = [INK, 16777215, 16774848, 16756800, 16776160, 16774064, 15332800, 16050904, 14207168, 16765040, 16097340, 16053486, 15759992, 14697540, 10231344, 1837600, 15764020, 16762970, 15764100, 12600424];
+    const mobs = MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
     const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};
-    const colors = buildPalette({ colors: [...loose, ...Object.values(own)], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
+    const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
     const baked = bakeScene({ layers: stack.layers, stages: stages(V3.biome, S3.mine), size: [WW, VH2], view: [app.width, VH2], seed: 3 });
     app.setScene(baked.layers, colors);
     if (!same2) {
@@ -17304,14 +17400,14 @@ void main() {
       bt = dt * 0.08;
     }
     if (!busy) B.tick(bt);
-    step(V3.dummy, dt);
+    step2(V3.dummy, dt);
     if (B.free && !S3.hunt && S3.asks.length && !V3.gift && (V3.askT = (V3.askT ?? 0) + dt) > 1.6) {
       V3.askT = 0;
       depart(S3.asks.shift());
     }
     if ((hitClock -= dt) <= 0) hitCount = 0;
-    for (const s of [V3.hero, V3.rock, V3.anvil, V3.bellows, V3.furnace, V3.pickPop]) step(s, dt);
-    for (const s of V3.foe.values()) step(s, dt);
+    for (const s of [V3.hero, V3.rock, V3.anvil, V3.bellows, V3.furnace, V3.pickPop]) step2(s, dt);
+    for (const s of V3.foe.values()) step2(s, dt);
     V3.trail += ((/run|dash|blink|slash|spin/.test(B.hero.act) ? 0.75 : B.hero.act === "pray" ? 0 : 0.18) - V3.trail) * Math.min(1, dt * 12);
     V3.pickT += dt;
     V3.hammerT += dt;

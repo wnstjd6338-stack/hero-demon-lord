@@ -32,6 +32,6 @@ function play(seed, verbose, acc = 0.75) {
     { const l = D.NODES.filter((n) => D.reachable(S, n)).sort((a, b) => a.cost - b.cost)[0]; if (l && S.stone >= l.cost) { S.stone -= l.cost; S.tree[l.id] = 1; got.push([T, l]); } }
   }
   const m = (t) => (t / 60).toFixed(1); if (verbose) { for (const [t, x] of log) console.log(`${m(t)}분`.padStart(8), x); for (const b of D.BRANCHES) console.log(b.name, got.filter((g) => g[1].branch === b.id).map(([t, n]) => `${n.id}@${m(t)}`).join(' ')); }
-  console.log(`정확도 ${acc}: ${S.won ? '클리어' : '실패'} ${m(T)}분, 능력 ${got.length}/${D.NODES.length}, 첫 능력 ${m(got[0][0])}분, 능력 사이 최장 ${m(Math.max(...got.map((g, i) => g[0] - (got[i - 1]?.[0] ?? 0))))}분, 풀무질 ${pumped}번, 남은 신성석 ${D.fmt(S.stone)}, 사냥 ${trips}번 (시간의 ${Math.round(away / T * 100)}%), 용사 레벨 ${S.lv}`);
+  console.log(`정확도 ${acc}: ${S.won ? '클리어' : '실패'} ${m(T)}분, 능력 ${got.length}/${D.NODES.length}, 첫 능력 ${m(got[0][0])}분, 능력 사이 최장 ${m(Math.max(...got.map((g, i) => g[0] - (got[i - 1]?.[0] ?? 0))))}분, 풀무질 ${pumped}번, 남은 신성석 ${D.fmt(S.stone)}, 사냥 ${trips}번 (시간의 ${Math.round(away / T * 100)}%)`);
 }
 play(7, true); play(8, false, 0.55); play(9, false, 0.92);

@@ -1,7 +1,7 @@
 // 용사의 하루와 자동 전투: 화면과 무관한 순수 로직.
 // 평소에는 야영지에서 수련하고 쉽니다. S.hunt(부탁받은 사냥)가 생기면 다녀와서 부산물을 전합니다.
 // 그림은 main.js가 이 기록(hero, foes)을 읽어 그립니다.
-import { MON, power, monHp, xpNeed, xpOf, trainXp, stats } from './data.js';
+import { MON, power, monHp, stats } from './data.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const HOME = 58, CAMP = { left: 8, fire: 39, seat: 72, dummy: 176 };
@@ -21,10 +21,10 @@ export function createBattle(S, on, rnd = Math.random) {
     hero.act = 'run'; hero.y = 0; hero.face = 1; entered = hero.x < HOME - 1;
   }
   function spawn() {
-    const n = mon.side === 'boss' ? 1 : 3;
+    const n = mon.side === 'boss' ? 1 : 3 + stats(S).mob;
     foes = Array.from({ length: n }, (_, i) => {
       const hp = monHp(mon);
-      return { id: i, x: 252 + i * 34, home: n === 1 ? 160 : 116 + i * 38, y: 0, vy: 0, vx: 0, face: -1, hp, max: hp, act: 'enter', t: 0, cd: 0.8 + i * 0.45 + rnd() * 0.3, flash: 0, squash: 0, gone: 0, seed: rnd() * 10 };
+      return { id: i, x: 252 + i * 34, home: n === 1 ? 160 : (n > 3 ? 104 : 116) + i * (n > 3 ? 33 : 38), y: 0, vy: 0, vx: 0, face: -1, hp, max: hp, act: 'enter', t: 0, cd: 0.8 + i * 0.45 + rnd() * 0.3, flash: 0, squash: 0, gone: 0, seed: rnd() * 10 };
     });
     state = 'fight'; clock = 0;
     on('wave', { mon });
@@ -43,11 +43,10 @@ export function createBattle(S, on, rnd = Math.random) {
     f.hp = 0; f.act = 'die'; f.t = 0; f.vy = Math.max(f.vy, 130); f.vx = hero.face * 86;
     S.total++; S.kills[mon.id] = (S.kills[mon.id] ?? 0) + 1;
     const st = stats(S), n = 1 + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
-    if (S.hunt) S.hunt.got += n; learn(xpOf(mon) * (1 + st.xp));
+    if (S.hunt) S.hunt.got += n;
     on('kill', { x: f.x, y: f.y, mon, n });
     if (mon.side === 'boss') { S.won = true; on('won'); }
   }
-  function learn(xp) { S.xp += xp; while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; on('level', { lv: S.lv }); } }
   // ---- 야영지: 수련과 휴식 ----
   function home() { state = 'home'; clock = 0; queue = []; cur = null; foes = []; hero.y = 0; hero.act = 'idle'; hero.t = 0; mood = 'rest'; moodT = 5; }
   function practice(i, mul) {
@@ -156,7 +155,7 @@ export function createBattle(S, on, rnd = Math.random) {
       const v = 180 * dt * fast * (1 + stats(S).travel);
       if (state === 'home') {
         if ((moodT -= dt) <= 0 && !cur && !queue.length) { mood = mood === 'rest' ? 'train' : 'rest'; moodT = mood === 'rest' ? 7 + rnd() * 4 : 13 + rnd() * 5; }
-        if (mood === 'train') { if (cur || queue.length || walk(CAMP.dummy - 27, 62, dt)) { hero.face = 1; if (!cur && !queue.length) drill(); run(dt); learn(trainXp(S) * dt); } }
+        if (mood === 'train') { if (cur || queue.length || walk(CAMP.dummy - 27, 62, dt)) { hero.face = 1; if (!cur && !queue.length) drill(); run(dt); } }
         else if (cur || queue.length) run(dt);
         else if (walk(CAMP.seat, 62, dt)) { hero.act = 'sit'; hero.face = -1; }
       } else if (state === 'answer') { if (clock > 1) { state = 'leave'; hero.act = 'run'; } }

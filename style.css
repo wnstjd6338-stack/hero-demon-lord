@@ -15,7 +15,6 @@ i { font-style: normal; }
 #hud { position: absolute; inset: var(--by) var(--bx) auto; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
 .who { width: 122px; background: #140e1cb3; padding: 3px 7px 5px; font-size: 13px; line-height: 1.35; }
 .who > span { display: block; } .pw b { color: var(--gold); font-variant-numeric: tabular-nums; }
-.xpbar { height: 4px; background: #2a2136; margin-top: 3px; } .xpbar i { display: block; height: 100%; background: #6fb1e8; }
 #snd { white-space: nowrap; pointer-events: auto; min-height: 44px; padding: 0 8px; background: #140e1c80; border: 0; font-size: 13px; }
 #where { position: absolute; top: calc(var(--by) + (100% - 2 * var(--by)) * .515); left: 50%; transform: translateX(-50%); background: #140e1cdd; padding: 2px 10px; font-size: 13px; white-space: nowrap; pointer-events: none; }
 #pops { position: absolute; inset: 0; pointer-events: none; }

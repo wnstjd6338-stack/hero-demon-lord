@@ -69,25 +69,25 @@ add('craft', 'soul2', 7, 0, 'ham3', depthCost(8), ['sword', 5], '명장의 혼',
 add('craft', 'ham4', 8, 0, 'soul2', depthCost(9), ['hammer', 0], '창세의 망치', '망치질 두 번이면 장비가 완성됩니다', { hammer: 1 });
 
 // ---- 용사 (아래로) ----
-add('hero', 'pow1', 0, 1, '', depthCost(0.2), ['sword', 0], '신의 격려', '용사의 전투력이 8% 오릅니다', { power: 1.08 });
+add('hero', 'pow1', 0, 1, '', depthCost(0.2), ['sword', 0], '검의 축복', '검이 주는 전투력이 20% 오릅니다', { b_sword: 0.2 });
 add('hero', 'tempo1', 0, 2, 'pow1', depthCost(1.4), ['boot', 0], '바람의 발', '용사가 15% 빨라집니다', { tempo: 0.15 });
 add('hero', 'luck1', -1, 2, 'pow1', depthCost(1.3), ['bag', 0], '전리품 주머니', '부산물을 하나 더 얻을 확률이 40%가 됩니다', { luck: 0.25 });
-add('hero', 'train1', 1, 2, 'pow1', depthCost(1.6), ['star', 0], '끈질긴 수련', '야영지에서 수련으로 얻는 경험치가 2배가 됩니다', { train: 1 });
-add('hero', 'pow2', 0, 3, 'tempo1', depthCost(2.8), ['sword', 1], '빛나는 칼날', '용사의 전투력이 10% 오릅니다', { power: 1.1 });
+add('hero', 'train1', 1, 2, 'pow1', depthCost(1.6), ['boot', 0], '가벼운 짐', '사냥터를 오가는 걸음이 50% 빨라집니다', { travel: 0.5 });
+add('hero', 'pow2', 0, 3, 'tempo1', depthCost(2.8), ['armor', 1], '방어구의 축복', '투구와 갑옷이 주는 전투력이 25% 오릅니다', { b_helm: 0.25, b_armor: 0.25 });
 add('hero', 'smite1', 0, 4, 'pow2', depthCost(3.8), ['bolt', 0], '천벌', '8초마다 하늘에서 벼락이 떨어져 모든 적을 때립니다', { smite: 1 });
 add('hero', 'crit1', -1, 4, 'pow2', depthCost(4), ['target', 0], '급소 찌르기', '치명타 확률이 20%에서 35%로 오릅니다', { crit: 0.15 });
 add('hero', 'crit2', -2, 4, 'crit1', depthCost(5.2), ['target', 0], '일섬', '치명타 데미지가 2배에서 3배로 오릅니다', { critMul: 1 });
-add('hero', 'xp1', 1, 4, 'pow2', depthCost(4), ['star', 0], '전투의 깨달음', '사냥으로 얻는 경험치가 50% 늘어납니다', { xp: 0.5 });
-add('hero', 'road1', 2, 4, 'xp1', depthCost(5), ['boot', 0], '지름길', '사냥터를 오가는 걸음이 2배 빨라집니다', { travel: 1 });
-add('hero', 'pow3', 0, 5, 'smite1', depthCost(5), ['sword', 3], '신성한 칼날', '용사의 전투력이 12% 오릅니다', { power: 1.12 });
+add('hero', 'xp1', 1, 4, 'pow2', depthCost(4), ['bag', 0], '몰이사냥', '몬스터가 한 번에 세 마리 대신 네 마리씩 나옵니다', { mob: 1 });
+add('hero', 'road1', 2, 4, 'xp1', depthCost(5), ['boot', 0], '지름길', '사냥터를 오가는 걸음이 100% 더 빨라집니다', { travel: 1 });
+add('hero', 'pow3', 0, 5, 'smite1', depthCost(5), ['charm', 3], '부적의 축복', '부적이 주는 전투력이 60% 오릅니다', { b_charm: 0.6 });
 add('hero', 'tempo2', 0, 6, 'pow3', depthCost(6), ['boot', 0], '질풍', '용사가 25% 더 빨라집니다', { tempo: 0.25 });
 add('hero', 'luck2', -1, 6, 'pow3', depthCost(6.2), ['bag', 0], '바닥 없는 주머니', '토벌할 때마다 부산물을 하나 더 얻습니다', { loot: 1 });
 add('hero', 'wave', 0, 7, 'tempo2', depthCost(7), ['twin', 0], '여명의 검기', '베기가 검기가 되어 모든 적을 함께 벱니다', { wave: 1 });
-add('hero', 'pow4', 0, 8, 'wave', depthCost(8), ['sword', 5], '여명의 가호', '용사의 전투력이 15% 오릅니다', { power: 1.15 });
+add('hero', 'pow4', 0, 8, 'wave', depthCost(8), ['sword', 5], '여명의 가호', '모든 장비가 주는 전투력이 25% 오릅니다', { b_all: 0.25 });
 add('hero', 'smite2', 0, 9, 'pow4', depthCost(9), ['bolt', 0], '신의 심판', '벼락이 3초마다 떨어지고 두 배로 세집니다', { smite: 1 });
 
 export const NODE = Object.fromEntries(NODES.map((n) => [n.id, n]));
-const MUL = { dmg: 1, power: 1, spiritMul: 1 }, ZERO = Object.fromEntries(NODES.flatMap((n) => Object.keys(n.fx).map((k) => [k, k in MUL ? 1 : 0])));
+const MUL = { dmg: 1, spiritMul: 1 }, ZERO = Object.fromEntries(NODES.flatMap((n) => Object.keys(n.fx).map((k) => [k, k in MUL ? 1 : 0])));
 let memo = /** @type {any} */ ({ tree: null, n: -1, v: null });
 /** 해금한 능력의 합 */
 export function stats(S) {

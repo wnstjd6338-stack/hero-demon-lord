@@ -32,10 +32,10 @@ export const MONSTERS = [
   { id: 'hound', name: '지옥견', region: 4, side: 'a', need: 510, part: '불타는 송곳니' },
   { id: 'golem', name: '용암 골렘', region: 4, side: 'b', need: 830, part: '용암 핵' },
   { id: 'wisp', name: '서리 정령', region: 5, side: 'a', need: 1400, part: '얼음 결정' },
-  { id: 'yeti', name: '설인', region: 5, side: 'b', need: 2300, part: '설인 털가죽' },
+  { id: 'yeti', name: '설인', region: 5, side: 'b', need: 2100, part: '설인 털가죽' },
   { id: 'knight', name: '흑기사', region: 6, side: 'a', need: 3900, part: '어둠의 갑주 조각' },
-  { id: 'wyvern', name: '와이번', region: 6, side: 'b', need: 8000, part: '와이번 역린' },
-  { id: 'demon', name: '마왕', region: 7, side: 'boss', need: 27000, part: '마왕의 뿔' },
+  { id: 'wyvern', name: '와이번', region: 6, side: 'b', need: 7000, part: '와이번 역린' },
+  { id: 'demon', name: '마왕', region: 7, side: 'boss', need: 17000, part: '마왕의 뿔' },
 ];
 export const MON = Object.fromEntries(MONSTERS.map((m) => [m.id, m]));
 export const monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);
@@ -87,16 +87,14 @@ export const itemName = (slot, tier) => (tier === 6 ? '여명의 성검' : `${MI
 export const itemPower = (slot, tier, q) => SET_POWER[tier] * SLOTS.find((x) => x.id === slot).share * QUALITY[q].mul;
 
 // ---- 용사 ----
-export const xpNeed = (lv) => Math.ceil(6 * Math.pow(lv, 1.55));
-export const xpOf = (m) => Math.round(Math.pow(m.region, 1.7) * (m.side === 'b' ? 1.4 : 1));
-/** 수련으로 초당 얻는 경험치: 지금 잡을 수 있는 가장 강한 몬스터의 한 조각 */
-export const trainXp = (S) => { let b = 1; const p = power(S); for (const m of MONSTERS) if (p >= m.need && m.side !== 'boss') b = xpOf(m); return b * 0.12 * (1 + stats(S).train); };
+/** 장비 하나가 용사에게 주는 전투력: 능력으로 받은 장비의 축복까지 */
+export const gearPower = (S, slot, tier, q) => { const t = stats(S); return itemPower(slot, tier, q) * (1 + t[`b_${slot}`]) * (1 + t.b_all); };
 /** 필요 없는 장비를 녹였을 때의 신성석: 그 등급 광석 몇 개 몫 */
 export const meltValue = (S, g) => Math.round(26 * Math.pow(3.3, Math.min(5, g.tier)) * QUALITY[g.q].mul * (1 + stats(S).offer));
 export const power = (S) => {
-  let p = 10;
-  for (const s of SLOTS) { const g = S.gear[s.id]; if (g) p += itemPower(s.id, g.tier, g.q); }
-  return p * (1 + 0.02 * (S.lv - 1)) * stats(S).power;
+  let p = 10;                                            // 용사는 장비로만 강해집니다
+  for (const s of SLOTS) { const g = S.gear[s.id]; if (g) p += gearPower(S, s.id, g.tier, g.q); }
+  return p;
 };
 export const monHp = (m) => Math.max(12, m.need) * (m.side === "boss" ? 60 : 11);
 
@@ -105,12 +103,12 @@ export const fresh = () => ({
   ore: [0, 0, 0, 0, 0, 0], ingot: [0, 0, 0, 0, 0, 0], parts: {},
   gear: { sword: null, helm: null, armor: null, charm: null }, gift: null,
   furnace: { metal: 0, n: 0, heat: 0 }, load: 0,
-  forging: null, autoLoad: true, tab: 'mine', ended: false, hunt: null, asks: [], lv: 1, xp: 0, kills: {}, total: 0, won: false, crafted: 0, play: 0, seen: 0, sound: true, at: 0,
+  forging: null, autoLoad: true, tab: 'mine', ended: false, hunt: null, asks: [], kills: {}, total: 0, won: false, crafted: 0, play: 0, seen: 0, sound: true, at: 0,
 });
 
 /** 저장된 기록을 지금 규칙에 맞춥니다. 예전 강화에 쓴 재화와 신앙은 신성석으로 돌려줍니다 */
 export function restore(o) {
-  const S = fresh(), { up, pick, dead, target, faith, ...rest } = o; void dead, target; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: 'train1', faith2: 'road1' }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
+  const S = fresh(), { up, pick, dead, target, faith, lv, xp, ...rest } = o; void dead, target, lv, xp; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: 'train1', faith2: 'road1' }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
   let st = 0, fa = faith ?? 0;
   if (up || pick) {
     const OLD = { eye: [6, 1.9], calm: [8, 2], spirit: [30, 2.3], furnace: [10, 1.9], bellows: [18, 2.1], loader: [60, 1], pour: [90, 1], hammer: [40, 3], sense: [24, 2.2], grace: [14, 2], luck: [20, 2.2] };
