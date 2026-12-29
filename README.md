@@ -4,9 +4,7 @@
 
 ## 실행
 
-폴더를 내려받아 `index.html` 을 더블클릭하면 됩니다. 설치할 것은 없습니다. PC와 휴대폰의 WebGL2 지원 브라우저에서 돌아갑니다.
-
-느리거나 멈춘 듯하면 브라우저 설정에서 하드웨어(그래픽) 가속이 켜져 있는지 확인하세요.
+폴더를 내려받아 `index.html` 을 더블클릭하면 됩니다. 설치할 것은 없습니다. PC와 휴대폰의 최신 브라우저에서 돌아가며, 그래픽 가속이 없어도 됩니다.
 
 소스를 고칠 때는 정적 서버로 여세요(`python3 -m http.server 8000`). 더블클릭 실행은 묶음 파일 `play.js` 를 쓰므로, 고친 뒤 `tools/build.sh` 로 다시 만들어야 반영됩니다(esbuild 필요).
 
@@ -24,6 +22,7 @@
 
 - `src/data.js` 수치, `src/battle.js` 전투 규칙, `src/main.js` 상태와 화면
 - `src/hero.js` 용사, `src/actors.js` 몬스터와 도구, `src/world.js` 맵
+- `src/soft.js` 240x200 도트 전용 렌더러
 - `src/ui.js` 창과 버튼, `src/icons.js` 아이콘, `src/sfx.js` 소리
 - `engine/` 픽셀코어, `src/px.js` 엔진을 불러오는 유일한 곳
 - `node tools/balance.mjs` 밸런스 모의 실행, `tools/build.sh` `play.js` 만들기, `tools/build.sh <폴더>` 게시본 만들기
