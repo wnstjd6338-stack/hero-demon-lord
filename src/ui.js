@@ -89,6 +89,11 @@ export function createUi(G, D) {
     pop(text, x, y, cls = '') { const box = $('#pops'); if (box.children.length > 5) box.firstElementChild.remove(); for (const o of box.children) if (/** @type {any} */ (o).dataset.y === String(y)) o.remove(); const e = document.createElement('div'); e.className = `pop ${cls}`; e.dataset.y = String(y); e.textContent = text; e.style.top = `${y}%`; box.append(e); setTimeout(() => e.remove(), calm ? 1500 : 1300); void x; },
     modal(h) { $('#sheet').innerHTML = h; $('#modal').hidden = false; /** @type {HTMLElement} */ ($('#sheet').querySelector('button'))?.focus(); },
     ending() { ui.modal(`${face('demon')}<h1>마왕을 토벌했습니다</h1><p>당신이 벼린 장비를 두른 용사가 마왕의 왕관을 바쳤습니다. 세상에 여명이 찾아옵니다.</p><p class="log">${Math.floor(S.play / 60)}분 동안 몬스터 ${f(S.total)}마리를 토벌하고 장비 ${f(S.crafted)}개를 만들었습니다.</p><button class="btn gold" data-act="close">계속 다스리기</button>`); },
+    /** 화면 위쪽의 알림: 빈 글이면 지웁니다. reload면 새로고침 단추를 답니다 */
+    trouble(text, reload = false) {
+      const d = $('#trouble'); d.textContent = text; d.hidden = !text; if (!text) return;
+      const b = document.createElement('button'); b.textContent = reload ? '새로고침' : '닫기'; b.onclick = () => { if (reload) location.reload(); else d.hidden = true; }; d.append(b);
+    },
     start() { $('#loading').hidden = true; fit(); draw(true); frame(); const a = G.away; if (a) { G.away = null; ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ''}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.kills ? `${icon(a.mon.id, 0, 33)} ${a.mon.part} +${f(a.part)}<br>${icon('faith', 0, 33)} 신앙 +${f(a.faith)}<br>` : ''}${a.ore ? `${icon('ore', S.mine, 33)} ${D.MINES[S.mine].ore} 광석 +${f(a.ore)}` : ''}</p><button class="btn gold" data-act="close">받기</button>`); } },
   };
   return ui;

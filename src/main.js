@@ -306,9 +306,14 @@ function scene(a) { app = a; return { camera: eye, enter() { eye.x = cam.x + OFF
 async function boot() {
   const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('view'));
   G.ui = createUi(G, D); V.palette = 'p'; const vw = viewW(); OFF = Math.floor((VW - vw) / 2); G.viewW = vw; G.ui.fit();
-  try { app = await createApp({ canvas, width: vw, height: VH, seed: 1, scenes: { main: scene }, initial: 'main', rendererOptions: { depth: stack.depth, autoResize: false } }); }
-  catch (e) { G.ui.fail(); throw e; }
-  app.setAutoQuality?.(true); G.app = app; G.ui.start(); if (!Q.get('hold')) app.start(); if (S.dead > 0) V.soul = -1;
+  try { app = await createApp({ canvas, width: vw, height: VH, seed: 1, scenes: { main: scene }, initial: 'main', rendererOptions: { depth: stack.depth, autoResize: false, nopasses: true } }); }
+  catch (e) { const no = !document.createElement('canvas').getContext('webgl2'); if (no) G.ui.fail(); else G.ui.trouble(`게임을 시작하지 못했습니다. ${String(e?.message ?? e).slice(0, 160)}`, true); throw e; }
+  // 그래픽 장치가 끊겼다 돌아오면(절전, 드라이버 재시작) 배경을 다시 구워 올립니다
+  let lostAt = 0; canvas.addEventListener('webglcontextlost', () => { const id = lostAt = Date.now(); setTimeout(() => { if (lostAt === id) G.ui.trouble('그래픽 연결이 끊겼습니다. 새로고침하면 저장된 곳부터 이어집니다.', true); }, 4000); });
+  app.renderer.onContextRestored = () => { lostAt = 0; const R = G.rock; bakeNow(); G.rock = R; V.rockFig = A.createRock(S.mine, R.seed); G.ui.trouble(''); };
+  const gl = canvas.getContext('webgl2'), dbg = gl?.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl?.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+  if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(gpu) && !Q.get('dev')) G.ui.trouble('브라우저의 하드웨어 가속이 꺼져 있어 느릴 수 있습니다. 브라우저 설정에서 그래픽 가속을 켜 주세요.');
+  G.app = app; G.ui.start(); if (!Q.get('hold')) app.start(); if (S.dead > 0) V.soul = -1;
   if (Q.get('dev')) /** @type {any} */ (globalThis).G = G;
   let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); save(); } else if (hid) { offline((Date.now() - hid) / 1000); hid = 0; } });
   addEventListener('pagehide', save);

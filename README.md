@@ -4,13 +4,11 @@
 
 ## 실행
 
-빌드 없이 정적 서버로 폴더를 열면 됩니다.
+폴더를 내려받아 `index.html` 을 더블클릭하면 됩니다. 설치할 것은 없습니다. PC와 휴대폰의 WebGL2 지원 브라우저에서 돌아갑니다.
 
-```sh
-python3 -m http.server 8000
-```
+느리거나 멈춘 듯하면 브라우저 설정에서 하드웨어(그래픽) 가속이 켜져 있는지 확인하세요.
 
-그다음 브라우저에서 `http://localhost:8000` 을 엽니다. `index.html` 을 파일로 직접 열면 모듈이 차단되어 실행되지 않습니다. WebGL2를 지원하는 브라우저가 필요합니다.
+소스를 고칠 때는 정적 서버로 여세요(`python3 -m http.server 8000`). 더블클릭 실행은 묶음 파일 `play.js` 를 쓰므로, 고친 뒤 `tools/build.sh` 로 다시 만들어야 반영됩니다(esbuild 필요).
 
 ## 하는 법
 
@@ -28,7 +26,7 @@ python3 -m http.server 8000
 - `src/hero.js` 용사, `src/actors.js` 몬스터와 도구, `src/world.js` 맵
 - `src/ui.js` 창과 버튼, `src/icons.js` 아이콘, `src/sfx.js` 소리
 - `engine/` 픽셀코어, `src/px.js` 엔진을 불러오는 유일한 곳
-- `node tools/balance.mjs` 밸런스 모의 실행, `tools/build.sh <폴더>` 게시본 만들기(esbuild 필요)
+- `node tools/balance.mjs` 밸런스 모의 실행, `tools/build.sh` `play.js` 만들기, `tools/build.sh <폴더>` 게시본 만들기
 
 ## 라이선스
 

@@ -29,6 +29,16 @@
   </main>
   <div id="modal" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 </div>
-<script type="module" src="src/main.js"></script>
+<div id="trouble" role="status" hidden></div>
+<script>
+  // 서버로 열면 모듈을, 파일을 더블클릭해 열면(브라우저가 모듈을 막음) 하나로 묶은 play.js를 씁니다
+  {
+    const say = (t) => { const d = document.getElementById('trouble'); if (!document.querySelector('#loading[hidden]') && d.hidden) { d.textContent = t; d.hidden = false; } };
+    addEventListener('error', (e) => say('게임을 불러오지 못했습니다. ' + (e.message || '파일이 빠졌거나 막혔습니다.')), true);
+    const s = document.createElement('script');
+    if (location.protocol === 'file:') s.src = 'play.js'; else { s.type = 'module'; s.src = 'src/main.js'; }
+    document.body.append(s);
+  }
+</script>
 </body>
 </html>
