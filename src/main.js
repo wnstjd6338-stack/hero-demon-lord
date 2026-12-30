@@ -47,7 +47,6 @@ function dug(type, e) {
     sound('jackpot'); if (S.tab !== 'mine') return; shake(6); flash(0.4); freeze(0.1); for (const [r, c] of [[34, 0xffffff], [58, 0xffdf6c], [90, W.METAL[S.mineOpen - 1][3]]]) ring(inX(e.x), inY(e.y), r, c); burst(inX(e.x), inY(e.y), 30, [...W.GOLD.slice(1), ...W.METAL[S.mineOpen - 1].slice(2)], 260, { s: 2 });
   }
   else if (type === 'next') {
-    if (D.spinDue(S)) roulette();
     if (e.grew) { sfx.play('gift'); if (S.tab === 'mine') { shake(5); flash(0.3); } G.ui.pop(`블랙홀이 자랐습니다! 광석과 신성석 +${D.holeLevel(S) * 10}%`, 50, 46, 'gold'); }
     if (S.tab === 'mine') { V.hole.v += 14; for (const r of e.grew ? [40, 80, 130] : [44, 80]) ring(inX(HOLE.x), inY(HOLE.y), r, 0xc8a8ff); }
   }
@@ -66,14 +65,15 @@ G.unlock = (id) => {
   const n = D.NODE[id]; if (!n || !D.canUnlock(S, n)) return false; S.stone -= n.cost; S.tree[id] = 1; sfx.play('level'); if (n.fx.open) deeper();
   save(); return true;
 };
-// ---- 룰렛: 지반이 무너지면 쌓인 광물을 붓습니다. 채굴 창에서는 팝업으로, 다른 창에서는 바로 굴뚝으로 떨어집니다 ----
-function roulette() {
+// ---- 룰렛: 상자를 누르면 쌓인 광물과 신성석을 붓습니다 ----
+G.spin = () => {
+  if (G.wheel.on || busy || !D.canSpin(S)) return; if (S.tab !== 'mine') G.setTab('mine'); sfx.play('buy');
   const pace = D.spinSpeed(S), r = D.spin(S); save(); if (!r.balls.length) return;
-  if (S.tab !== 'mine' || calm || !G.plate) { land(r); return; }
+  if (calm || !G.plate) { land(r); return; }
   G.ui.wheel(r, 'pour'); G.wheel.start(r, G.plate, pace, (k) => { G.ui.wheel(r, k); if (k === 'end') { D.bankPour(S); save(); } });
-}
-/** 창 없이: 굴뚝으로 쏟아지는 모습만 */
-function land(r) { D.bankPour(S); if (S.tab !== 'forge') return; V.rain = r.balls.map((b, i) => ({ m: b.m, t: -i * 0.03, x: rand(-8, 8) })); if (r.stone) V.later.push([0.8, () => { G.ui.pop(`신성석 +${D.fmt(r.stone)}`, 50, 14, 'gold'); sfx.play('gift'); }]); sfx.play('pour'); }
+};
+/** 움직임을 줄인 기기: 창 없이 받기만 */
+function land(r) { D.bankPour(S); if (r.stone) G.ui.pop(`신성석 +${D.fmt(r.stone)}`, 50, 46, 'gold'); sfx.play('pour'); }
 /** 주사위로 룰렛 칸을 굴립니다 */
 G.roll = (i) => { const was = S.wheel[i], v = D.rollSlot(S, i); if (!v) return null; sfx.play(v > was ? (v > 2 ? 'jackpot' : 'level') : 'miss'); save(); return { i, v, up: v > was }; };
 // ---- 대장간: 규칙은 smith.js, 여기서는 연출 ----
@@ -126,7 +126,8 @@ if (S.at && !Q.get('dev')) offline((Date.now() - S.at) / 1000);
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
 G.advice = () => {
   const p = D.plan(S), g = D.goal(S);
-  if (S.spins < 1) return S.pile.ore[0] < 1 ? '천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 아래 상자에 담깁니다.' : '지반이 무너지면 쌓인 광물이 룰렛으로 쏟아집니다.';
+  if (S.spins < 1) return S.pile.ore[0] < 1 ? '천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 아래 상자에 담깁니다.' : '상자를 눌러 룰렛을 돌리세요. 광물과 신성석이 불어나 대장간으로 갑니다.';
+  if (D.needSpin(S)) return `대장장이가 광석을 기다립니다. ${S.tab === 'mine' ? '' : '채굴 창에서 '}상자를 눌러 룰렛을 돌리세요.`;
   if (S.dice > 0) return `주사위가 ${S.dice}개 있습니다. 대장간에서 룰렛 칸을 굴리세요.`;
   if (S.gift) return `${josa(D.fullName(S.gift), '이', '가')} 완성되어 용사를 기다립니다.`;
   if (D.power(S) >= D.MON.demon.need && !S.won) return '이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 부탁하세요.';
@@ -135,7 +136,7 @@ G.advice = () => {
   if (S.forging) return `대장장이가 ${josa(D.itemName(S.forging.slot, S.forging.tier), '을', '를')} 벼리고 있습니다.`;
   if (!p) return '대장장이가 만들 수 있는 가장 좋은 장비를 모두 만들었습니다.';
   const r = D.recipe(S, p.slot, p.tier), name = D.itemName(p.slot, p.tier); for (const [k, n] of Object.entries(r.parts)) { const m = D.monOf(Math.min(p.tier, 6), k); if (part(m.id) < n) return `${name}에 쓸 ${josa(m.part, '을', '를')} 용사가 구하러 갑니다.`; }
-  return S.ore[r.metal] >= D.ORE_PER_INGOT || S.furnace.n ? `${name}에 쓸 주괴를 녹이고 있습니다.` : `${name}에 쓸 ${D.MINES[r.metal].ore} 광석이 모자랍니다. 땅을 무너뜨려 룰렛을 돌리세요.`;
+  return S.ore[r.metal] >= D.ORE_PER_INGOT || S.furnace.n ? `${name}에 쓸 주괴를 녹이고 있습니다.` : `${name}에 쓸 ${D.MINES[r.metal].ore} 광석이 모자랍니다. 광맥을 더 부수세요.`;
 };
 
 // ---- 연출 상태 ----

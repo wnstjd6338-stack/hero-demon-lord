@@ -24,18 +24,20 @@ export function createBattle(S, on, rnd = Math.random) {
     hero.act = 'run'; hero.y = 0; hero.face = 1; entered = hero.x < HOME - 1;
   }
   function spawn() {
-    const n = big() ? 1 : 3 + stats(S).mob;
+    if (climb) over = power(S) / mon.need; const n = big() ? 1 : 3 + stats(S).mob, st = stats(S);
+    // 아직 넘지 못할 층: 물러날 때까지 때려도 한참 남을 만큼 체력이 커집니다
+    const tough = climb && over < 1 ? power(S) * DMG * 150 * (1 + st.tempo) * (1 + (0.2 + st.crit) * (1 + st.critMul)) * (1 + st.burn) * (big() ? 1 + st.bane : 1) * (1 + st.chill) / Math.max(0.3, over) : 0;
     foes = Array.from({ length: n }, (_, i) => {
-      const hp = monHp(mon);
+      const hp = Math.max(monHp(mon), tough);
       return { id: i, x: 252 + i * 34, home: n === 1 ? 160 : (n > 3 ? 104 : 116) + i * (n > 3 ? 33 : 38), y: 0, vy: 0, vx: 0, face: -1, hp, max: hp, act: 'enter', t: 0, cd: 0.8 + i * 0.45 + rnd() * 0.3, flash: 0, burn: 0, cold: 0, squash: 0, gone: 0, seed: rnd() * 10 };
     });
-    state = 'fight'; clock = 0; if (climb) over = power(S) / mon.need;
+    state = 'fight'; clock = 0;
     on('wave', { mon });
   }
   function hit(f, mul, o = {}) {
     if (!f || f.hp <= 0) return;
     const st = stats(S), crit = rnd() < 0.2 + st.crit, d = power(S) * DMG * mul * (0.86 + rnd() * 0.28) * (crit ? 2 + st.critMul : 1) * (big() ? 1 + st.bane : 1) * (f.cold > 0 ? 1 + st.chill : 1);
-    f.hp -= d; if (climb && over < 1) f.hp = Math.max(f.hp, f.max * 0.06); f.flash = 1; if (st.burn) f.burn += d * st.burn; if (st.chill) f.cold = 1.5; f.squash = o.up ? -1 : 1;
+    f.hp -= d; if (climb && over < 1) f.hp = Math.max(f.hp, f.max * 0.3); f.flash = 1; if (st.burn) f.burn += d * st.burn; if (st.chill) f.cold = 1.5; f.squash = o.up ? -1 : 1;
     const heavy = mon.side === 'boss' ? 0.15 : mon.side === 'guard' ? 0.3 : 1;
     f.vx += 0.72 * (o.push ?? 50) * hero.face * heavy;
     if (o.up && heavy === 1) f.vy = o.up;
@@ -150,7 +152,7 @@ export function createBattle(S, on, rnd = Math.random) {
         if (f.act === 'die') { f.gone = Math.min(1, f.t / 0.42); continue; }
         if (f.act === 'enter') { f.x += (f.home - f.x) * (1 - Math.exp(-7 * dt)); if (Math.abs(f.x - f.home) < 3) { f.act = 'idle'; f.t = 0; } continue; }
         if (f.cold > 0) f.cold -= dt;
-        if (f.burn > 0) { const b = Math.min(f.burn, Math.max(f.burn * 2.2, f.max * 0.002) * dt); f.burn -= b; f.hp -= b; if (climb && over < 1) f.hp = Math.max(f.hp, f.max * 0.06); if (b > 0 && rnd() < dt * 14) on('burn', { x: f.x, y: f.y }); if (f.hp <= 0) { kill(f); continue; } }
+        if (f.burn > 0) { const b = Math.min(f.burn, Math.max(f.burn * 2.2, f.max * 0.002) * dt); f.burn -= b; f.hp -= b; if (climb && over < 1) f.hp = Math.max(f.hp, f.max * 0.3); if (b > 0 && rnd() < dt * 14) on('burn', { x: f.x, y: f.y }); if (f.hp <= 0) { kill(f); continue; } }
         if (state !== 'fight') { f.act = 'idle'; continue; }
         const d = hero.x - f.x, reach = mon.side === 'boss' ? 52 : mon.side === 'guard' ? 38 : 32, slow = f.cold > 0 ? 0.5 : 1;
         if (f.act === 'idle') {

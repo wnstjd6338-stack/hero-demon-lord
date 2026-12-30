@@ -1,5 +1,5 @@
 // 대장장이와 룰렛의 규칙: 화면을 모르므로 게임(main.js)과 밸런스 점검(tools/balance.mjs)이 같은 것을 씁니다.
-// 흐름: 블랙홀 옆에 쌓인 광물 -> 지반이 무너지면 룰렛 -> 굴뚝 -> 용광로 -> 대장장이가 제작 -> 용사가 받아 감 -> 주사위
+// 흐름: 블랙홀 아래 상자에 쌓인 광물 -> 원할 때 룰렛 -> 굴뚝 -> 용광로 -> 대장장이가 제작 -> 용사가 받아 감 -> 주사위
 import * as D from './data.js';
 
 // ---- 룰렛: 열두 칸. 처음에는 절반 넘게 1배입니다 ----
@@ -9,15 +9,21 @@ export const ODDS = [[1, 0.3], [1.5, 0.28], [2, 0.22], [3, 0.12], [4, 0.055], [5
 export const TOP_MUL = 5;
 export const wheelMean = (S) => S.wheel.reduce((a, b) => a + b, 0) / S.wheel.length;
 export const pileSum = (S) => S.pile.ore.reduce((a, b) => a + b, 0);
-export const spinDue = (S) => S.play >= S.spun && pileSum(S) > 0;
-/** 룰렛의 빠르기: 무너질 때마다 빠짐없이 돌리되, 잇달아 무너지면 짧게 */
-export const spinSpeed = (S) => (S.play - S.spun < 14 ? 2.4 : S.spins > 24 ? 1.5 : 1);
+/** 룰렛은 원할 때 돌립니다: 상자에 담긴 것이 있으면 언제든 */
+export const canSpin = (S) => pileSum(S) + S.pile.stone > 0;
+export const spinSpeed = (S) => (S.spins > 24 ? 1.4 : 1);
+/** 지금 돌리면 좋은 때: 대장장이가 기다리는 광석이 상자에 넉넉할 때 */
+export function needSpin(S) {
+  if (S.spins < 1) return pileSum(S) >= 20; const p = plan(S); if (!p || S.furnace.n) return false; const r = D.recipe(S, p.slot, p.tier), lack = (r.ingot - S.ingot[r.metal]) * D.ORE_PER_INGOT - S.ore[r.metal];
+  return lack > 0 && S.pile.ore[r.metal] * wheelMean(S) >= lack * 0.3;
+}
 /** 쌓인 광물을 룰렛에 붓습니다. 알마다 칸이 정해지고, 불어난 몫은 S.pour에 담겼다가 굴뚝으로 떨어집니다 */
 export function spin(S, rnd = Math.random) {
-  bankPour(S); const { ore, stone } = S.pile, sum = pileSum(S), n = Math.max(10, Math.min(44, Math.round(9 * Math.log10(sum + 1)))), balls = /** @type {any[]} */ ([]), out = ore.map(() => 0); let all = 0;
+  bankPour(S); const { ore, stone } = S.pile, sum = pileSum(S), n = Math.max(10, Math.min(44, Math.round(9 * Math.log10(sum + 1)))), balls = /** @type {any[]} */ ([]), out = ore.map(() => 0); let all = 0, holy = 0;
   ore.forEach((v, m) => { if (!v) return; const k = Math.max(1, Math.round(n * v / sum)); let got = 0; for (let i = 0; i < k; i++) { const slot = Math.floor(rnd() * S.wheel.length), mul = S.wheel[slot]; balls.push({ m, slot, mul }); got += mul; all += mul; } out[m] = Math.round(v * got / k); });
+  const mul = balls.length ? all / balls.length : 1; if (stone > 0) { const k = Math.max(3, Math.min(12, Math.round(3 * Math.log10(stone + 1)))); let got = 0; for (let i = 0; i < k; i++) { const slot = Math.floor(rnd() * S.wheel.length); balls.push({ m: -1, slot, mul: S.wheel[slot] }); got += S.wheel[slot]; } holy = Math.max(stone, Math.round(stone * got / k)); }   // 신성석(m이 -1)도 함께 떨어져 제 칸의 배수를 받습니다
   for (let i = balls.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [balls[i], balls[j]] = [balls[j], balls[i]]; }
-  const mul = balls.length ? all / balls.length : 1; S.pour = { ore: out, stone: Math.round(stone * mul) }; S.pile = { ore: [0, 0, 0, 0, 0, 0], stone: 0 }; S.spun = S.play; S.spins++;
+  S.pour = { ore: out, stone: holy }; S.pile = { ore: [0, 0, 0, 0, 0, 0], stone: 0 }; S.spins++;
   return { balls, from: ore, fromStone: stone, ore: out, stone: S.pour.stone, mul, wheel: [...S.wheel] };
 }
 /** 굴뚝으로 떨어진 것을 거둡니다: 광석은 대장간에, 신성석은 신에게 */

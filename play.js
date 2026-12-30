@@ -13355,6 +13355,7 @@ void main() {
     AIM_SPEED: () => AIM_SPEED,
     BRANCHES: () => BRANCHES,
     BUILDINGS: () => BUILDINGS,
+    GROW: () => GROW,
     GUARDS: () => GUARDS,
     HOLE_AT: () => HOLE_AT,
     LEFT: () => LEFT,
@@ -13381,6 +13382,7 @@ void main() {
     canBuild: () => canBuild,
     canClimb: () => canClimb,
     canCraft: () => canCraft,
+    canSpin: () => canSpin,
     canUnlock: () => canUnlock,
     craftTime: () => craftTime,
     crust: () => crust,
@@ -13411,6 +13413,7 @@ void main() {
     lowSlot: () => lowSlot,
     monHp: () => monHp,
     monOf: () => monOf,
+    needSpin: () => needSpin,
     newJob: () => newJob,
     nextBuilding: () => nextBuilding,
     nextLoad: () => nextLoad,
@@ -13432,7 +13435,6 @@ void main() {
     rollSlot: () => rollSlot,
     smeltTime: () => smeltTime,
     spin: () => spin,
-    spinDue: () => spinDue,
     spinSpeed: () => spinSpeed,
     stats: () => stats,
     strikeEvery: () => strikeEvery,
@@ -13493,8 +13495,11 @@ void main() {
     { id: "craft", name: "제작", color: "#d9a7ff" },
     { id: "hero", name: "용사", color: "#ffd45c" }
   ];
-  var mineCost = (k, m) => 13 * Math.pow(5.4, k) * m;
-  var depthCost = (d) => 10 * Math.pow(5.4, d * 0.54);
+  var GROW = 3;
+  var LATE = 0.2;
+  var pay = (k) => 5.4 ** k * GROW ** Math.max(0, k - LATE);
+  var mineCost = (k, m) => 13 * pay(k) * m;
+  var depthCost = (d) => 10 * pay(d * 0.54);
   var round = (n) => {
     const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1));
     return Math.round(n / p) * p;
@@ -13553,17 +13558,17 @@ void main() {
     add("mine", `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ["orb", k + 1], RANKS[k + 1], `신의 격이 오릅니다. 천벌의 위력이 ${PICK[k]}배가 됩니다`, { dmg: PICK[k], pick: 1 });
     for (const [n, x, from2, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add("mine", n[0], x, y, from2, mineCost(k, m), [n[1], n[1] === "ore" ? k : 0], n[2], n[3], n[4]);
   }
-  [["철", 1], ["은", 1.6], ["미스릴", 2], ["아다만트", 2], ["오리하르콘", 1.2]].forEach(([ore, m], i) => {
+  [["철", 0.8], ["은", 1.2], ["미스릴", 1.5], ["아다만트", 2], ["오리하르콘", 0.6]].forEach(([ore, m], i) => {
     const k = i + 1;
     const r = k < 5 ? k : 6;
     add("mine", `vein${k}`, -1, -2 * r, `pick${r}${i ? ` vein${i}` : ""}`, mineCost(k, m), ["ore", k], `${ore} 광맥`, `새로운 땅에 ${ore} 광맥이 묻힙니다. 땅도 그만큼 단단해집니다`, { open: 1 });
   });
   add("mine", "quick2", 4, -1, "quick1", mineCost(0, 2.4), ["hourglass", 0], "불같은 성미", "천벌이 15% 더 빨라집니다", { quick: 0.15 });
   add("mine", "stone1", 4, -3, "quick2", mineCost(1, 2.4), ["stone", 0], "신성석 감별", "신성석을 40% 더 얻습니다", { stone: 0.4 });
-  add("mine", "self1", 4, -5, "stone1", mineCost(2, 2.4), ["eye", 0], "스스로 겨누는 천벌", "손을 놓고 있으면 천벌이 스스로 광맥을 찾아갑니다", { self: 1 });
-  add("mine", "quick3", 4, -7, "self1", mineCost(3, 2.4), ["hourglass", 0], "찰나의 심판", "천벌이 20% 더 빨라집니다", { quick: 0.2 });
+  add("mine", "self", 4, -9, "dwarf4", mineCost(4, 14), ["eye", 0], "스스로 겨누는 천벌", "손을 놓고 있으면 천벌이 스스로 광맥을 찾아갑니다", { self: 1 });
+  add("mine", "quick3", 4, -5, "stone1", mineCost(3, 1.6), ["hourglass", 0], "찰나의 심판", "천벌이 20% 더 빨라집니다", { quick: 0.2 });
   add("mine", "genesis", 0, -13, "pick6 reach4", mineCost(6, 1.1), ["orb", 6], "천지개벽", "천벌을 내릴 때마다 운석이 쏟아지고, 광석을 2배로 얻습니다", { dmg: 20, doom: 1, ore: 1, pick: 1 });
-  var REFUND = Object.fromEntries(Object.entries({ eye2: [0, 3], combo1: [0, 1.8], calm1: [0, 3], twin1: [1, 1.8], twin2: [1, 3], crush1: [2, 1.8], crush2: [2, 3], triple: [3, 1.8], combo2: [3, 3], keep: [3, 3], quake1: [4, 1.8], quake2: [4, 3], smash1: [5, 1.8], smash2: [5, 3], short1: [0, 2.4], short2: [1, 2.4], short3: [2, 2.4], short4: [3, 2.4], fspirit: [4, 3], hand1: [0, 1.8], hand2: [0, 3], chop1: [1, 1], fgain1: [0, 3], flen1: [1, 1.8], fpow1: [1, 3], fgain2: [2, 2], fore: [2, 3], flen2: [3, 2], fpow2: [3, 3], fleft: [3, 2.4], fgain3: [4, 2], fgold: [4, 3], grip1: [0, 1.8], grip2: [0, 3], room1: [0, 1.8], chain1: [1, 1.8], chop2: [1, 3], many1: [1, 1.8], pull1: [2, 1.8], pull2: [2, 3], spirit1: [2, 1.8], spirit2: [2, 3], chop3: [3, 1.8], room2: [3, 1.8], many2: [3, 3], pull3: [4, 1.8], press: [4, 3], spirit3: [4, 1.8], pull4: [5, 1.8], many3: [5, 3], spirit4: [5, 3] }).map(([id, [k, m]]) => [id, round(mineCost(k, m))]));
+  var REFUND = Object.fromEntries(Object.entries({ self1: [2, 2.4], eye2: [0, 3], combo1: [0, 1.8], calm1: [0, 3], twin1: [1, 1.8], twin2: [1, 3], crush1: [2, 1.8], crush2: [2, 3], triple: [3, 1.8], combo2: [3, 3], keep: [3, 3], quake1: [4, 1.8], quake2: [4, 3], smash1: [5, 1.8], smash2: [5, 3], short1: [0, 2.4], short2: [1, 2.4], short3: [2, 2.4], short4: [3, 2.4], fspirit: [4, 3], hand1: [0, 1.8], hand2: [0, 3], chop1: [1, 1], fgain1: [0, 3], flen1: [1, 1.8], fpow1: [1, 3], fgain2: [2, 2], fore: [2, 3], flen2: [3, 2], fpow2: [3, 3], fleft: [3, 2.4], fgain3: [4, 2], fgold: [4, 3], grip1: [0, 1.8], grip2: [0, 3], room1: [0, 1.8], chain1: [1, 1.8], chop2: [1, 3], many1: [1, 1.8], pull1: [2, 1.8], pull2: [2, 3], spirit1: [2, 1.8], spirit2: [2, 3], chop3: [3, 1.8], room2: [3, 1.8], many2: [3, 3], pull3: [4, 1.8], press: [4, 3], spirit3: [4, 1.8], pull4: [5, 1.8], many3: [5, 3], spirit4: [5, 3] }).map(([id, [k, m]]) => [id, round(mineCost(k, m))]));
   var melt = (n) => ({ melt: n });
   var fast = (n) => `광석을 녹이는 속도가 ${Math.round(n * 100)}% 오릅니다`;
   add("smelt", "bel1", -1, 0, "", depthCost(0), ["bellows", 0], "손에 익은 풀무", fast(0.5), melt(0.5));
@@ -13642,15 +13647,22 @@ void main() {
   var TOP_MUL = 5;
   var wheelMean = (S4) => S4.wheel.reduce((a, b) => a + b, 0) / S4.wheel.length;
   var pileSum = (S4) => S4.pile.ore.reduce((a, b) => a + b, 0);
-  var spinDue = (S4) => S4.play >= S4.spun && pileSum(S4) > 0;
-  var spinSpeed = (S4) => S4.play - S4.spun < 14 ? 2.4 : S4.spins > 24 ? 1.5 : 1;
+  var canSpin = (S4) => pileSum(S4) + S4.pile.stone > 0;
+  var spinSpeed = (S4) => S4.spins > 24 ? 1.4 : 1;
+  function needSpin(S4) {
+    if (S4.spins < 1) return pileSum(S4) >= 20;
+    const p = plan(S4);
+    if (!p || S4.furnace.n) return false;
+    const r = recipe(S4, p.slot, p.tier), lack = (r.ingot - S4.ingot[r.metal]) * ORE_PER_INGOT - S4.ore[r.metal];
+    return lack > 0 && S4.pile.ore[r.metal] * wheelMean(S4) >= lack * 0.3;
+  }
   function spin(S4, rnd = Math.random) {
     bankPour(S4);
     const { ore, stone } = S4.pile, sum = pileSum(S4), n = Math.max(10, Math.min(44, Math.round(9 * Math.log10(sum + 1)))), balls = (
       /** @type {any[]} */
       []
     ), out4 = ore.map(() => 0);
-    let all = 0;
+    let all = 0, holy = 0;
     ore.forEach((v, m) => {
       if (!v) return;
       const k = Math.max(1, Math.round(n * v / sum));
@@ -13663,14 +13675,23 @@ void main() {
       }
       out4[m] = Math.round(v * got / k);
     });
+    const mul = balls.length ? all / balls.length : 1;
+    if (stone > 0) {
+      const k = Math.max(3, Math.min(12, Math.round(3 * Math.log10(stone + 1))));
+      let got = 0;
+      for (let i = 0; i < k; i++) {
+        const slot = Math.floor(rnd() * S4.wheel.length);
+        balls.push({ m: -1, slot, mul: S4.wheel[slot] });
+        got += S4.wheel[slot];
+      }
+      holy = Math.max(stone, Math.round(stone * got / k));
+    }
     for (let i = balls.length - 1; i > 0; i--) {
       const j = Math.floor(rnd() * (i + 1));
       [balls[i], balls[j]] = [balls[j], balls[i]];
     }
-    const mul = balls.length ? all / balls.length : 1;
-    S4.pour = { ore: out4, stone: Math.round(stone * mul) };
+    S4.pour = { ore: out4, stone: holy };
     S4.pile = { ore: [0, 0, 0, 0, 0, 0], stone: 0 };
-    S4.spun = S4.play;
     S4.spins++;
     return { balls, from: ore, fromStone: stone, ore: out4, stone: S4.pour.stone, mul, wheel: [...S4.wheel] };
   }
@@ -13910,14 +13931,14 @@ void main() {
     const region = 1 + Math.floor(Math.floor((n - 1) / 10) * 0.6), boss = n % 10 === 0, m = boss ? GUARDS[region - 1] : monOf(region, n % 2 ? "a" : "b");
     return { ...m, name: boss ? `${n}층의 파수꾼` : m.name, need: floorNeed(n), floor: n };
   }
-  var floorStone = (S4, n) => Math.round(0.35 * Math.pow(1.135, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S4).stone) * (1 + stats(S4).bounty));
+  var floorStone = (S4, n) => Math.round(0.35 * Math.pow(1.2, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S4).stone) * (1 + stats(S4).bounty));
   var canClimb = (S4) => S4.tower < TOWER_TOP && power(S4) >= floorNeed(S4.tower + 1);
   var ORE_PER_INGOT = 20;
   var LEFT = 0.32;
   var crust = (S4) => [0.3, 0.45, 0.6, 0.8][S4.layer - 1] ?? 1;
   var rankOf = (S4) => stats(S4).pick;
   var divinity = (S4) => Math.round(5 * stats(S4).dmg);
-  var ORES = [[16, 0.42, 0.018], [110, 0.45, 0.026], [2e3, 0.6, 0.038], [28e4, 0.6, 0.012], [3e7, 0.55, 0.048], [8e10, 0.55, 0.025]];
+  var ORES = [[16, 0.4, 0.018], [110, 0.2, 0.026], [2e3, 0.065, 0.036], [28e4, 0.04, 0.046], [3e7, 0.026, 0.1], [8e10, 0.09, 0.065]];
   var hardOf = (S4, k) => {
     const t = (k & 15) - 3;
     return t >= 0 ? ORES[t][0] * 0.55 : ORES[S4.mineOpen - 1][0] * (k === 1 ? 0.25 : 0.7);
@@ -13940,7 +13961,7 @@ void main() {
   var HOLE_AT = [3, 10, 25, 50, 90, 150, 250, 400, 600, 800];
   var holeLevel = (S4) => HOLE_AT.filter((n) => S4.layer > n).length;
   function pieceLoot(S4, t, gold, rnd = Math.random, n = 1) {
-    const s = stats(S4), k = (gold ? 5 : 1) * n * (1 + 0.1 * holeLevel(S4)), a = ORES[t][1] * (1 + 0.8 * Math.max(0, S4.mineOpen - 1 - t)) * (1 + s.ore) * k, g = ORES[t][2] * (1 + s.stone) * k;
+    const s = stats(S4), k = (gold ? 5 : 1) * n * (1 + 0.1 * holeLevel(S4)), a = ORES[t][1] * 0.6 ** Math.max(0, S4.mineOpen - 1 - t) * (1 + s.ore) * k, g = ORES[t][2] * GROW ** (S4.mineOpen - 1) * (1 + s.stone) * k;
     return { ore: Math.floor(a) + (rnd() < a % 1 ? 1 : 0), stone: Math.floor(g) + (rnd() < g % 1 ? 1 : 0) };
   }
   var veins = (S4) => {
@@ -13999,7 +14020,6 @@ void main() {
     pour: null,
     wheel: wheel0(),
     dice: 0,
-    spun: -99,
     spins: 0,
     forging: null,
     tab: "mine",
@@ -14024,7 +14044,7 @@ void main() {
     for (const id of Object.keys(o.tree ?? {})) back += REFUND[id] ?? 0;
     if (back) {
       S4.stone += back;
-      S4.refund = { stone: back, make: true };
+      S4.refund = { stone: back, make: true, self: !!o.tree.self1 && back === REFUND.self1 };
     }
     if ((o.fine ?? 0) < 2) {
       const k = o.fine ? 4 : 10;
@@ -17163,21 +17183,22 @@ void main() {
       entered = hero.x < HOME - 1;
     }
     function spawn() {
-      const n = big() ? 1 : 3 + stats(S4).mob;
+      if (climb) over2 = power(S4) / mon.need;
+      const n = big() ? 1 : 3 + stats(S4).mob, st = stats(S4);
+      const tough = climb && over2 < 1 ? power(S4) * DMG * 150 * (1 + st.tempo) * (1 + (0.2 + st.crit) * (1 + st.critMul)) * (1 + st.burn) * (big() ? 1 + st.bane : 1) * (1 + st.chill) / Math.max(0.3, over2) : 0;
       foes = Array.from({ length: n }, (_, i) => {
-        const hp = monHp(mon);
+        const hp = Math.max(monHp(mon), tough);
         return { id: i, x: 252 + i * 34, home: n === 1 ? 160 : (n > 3 ? 104 : 116) + i * (n > 3 ? 33 : 38), y: 0, vy: 0, vx: 0, face: -1, hp, max: hp, act: "enter", t: 0, cd: 0.8 + i * 0.45 + rnd() * 0.3, flash: 0, burn: 0, cold: 0, squash: 0, gone: 0, seed: rnd() * 10 };
       });
       state = "fight";
       clock = 0;
-      if (climb) over2 = power(S4) / mon.need;
       on("wave", { mon });
     }
     function hit(f, mul, o = {}) {
       if (!f || f.hp <= 0) return;
       const st = stats(S4), crit = rnd() < 0.2 + st.crit, d = power(S4) * DMG * mul * (0.86 + rnd() * 0.28) * (crit ? 2 + st.critMul : 1) * (big() ? 1 + st.bane : 1) * (f.cold > 0 ? 1 + st.chill : 1);
       f.hp -= d;
-      if (climb && over2 < 1) f.hp = Math.max(f.hp, f.max * 0.06);
+      if (climb && over2 < 1) f.hp = Math.max(f.hp, f.max * 0.3);
       f.flash = 1;
       if (st.burn) f.burn += d * st.burn;
       if (st.chill) f.cold = 1.5;
@@ -17584,7 +17605,7 @@ void main() {
             const b = Math.min(f.burn, Math.max(f.burn * 2.2, f.max * 2e-3) * dt);
             f.burn -= b;
             f.hp -= b;
-            if (climb && over2 < 1) f.hp = Math.max(f.hp, f.max * 0.06);
+            if (climb && over2 < 1) f.hp = Math.max(f.hp, f.max * 0.3);
             if (b > 0 && rnd() < dt * 14) on("burn", { x: f.x, y: f.y });
             if (f.hp <= 0) {
               kill(f);
@@ -18303,7 +18324,7 @@ void main() {
       }, 900);
     };
     roll.t = 0;
-    const ACT2 = { info, vein: () => {
+    const ACT2 = { info, spin: () => G2.spin(), vein: () => {
       const n = D2.NODE[`vein${S4.mineOpen}`];
       if (!n) return info();
       G2.setTab("bless");
@@ -18454,7 +18475,8 @@ void main() {
       if ((e.code === "Space" || e.code === "Enter") && !ctl) {
         e.preventDefault();
         G2.touch();
-        G2.wheel.hurry();
+        if (G2.wheel.on) G2.wheel.hurry();
+        else if (S4.tab === "mine") G2.spin();
       } else if (/^Digit[1-4]$/.test(e.code)) {
         ACT1.tab(TABS[+e.code[5] - 1][0]);
         draw2(true);
@@ -18494,7 +18516,10 @@ void main() {
       show("#pile", tab === "mine");
       {
         const cell2 = (k, i, n, name) => `<span title="${name}"${n > 0 ? "" : ' class="none"'}>${icon(k, i, 22)}<b>${f(n)}</b></span>`, l = [cell2("stone", 0, S4.pile.stone, "신성석"), ...S4.pile.ore.slice(0, S4.mineOpen).map((n, i) => cell2("ore", i, n, D2.MINES[i].ore))];
-        html("#pile", l.join(""));
+        const go = D2.canSpin(S4);
+        html("#pile", `${l.join("")}<em>${go ? "눌러서 룰렛 돌리기" : "부서진 광물이 여기에 담깁니다"}</em>`);
+        $2("#pile").classList.toggle("hot", D2.needSpin(S4));
+        if ($2("#pile").disabled === go) $2("#pile").disabled = !go;
         $2("#pile").style.setProperty("--n", `${Math.min(4, l.length)}`);
       }
       if (tab === "mine") {
@@ -18517,7 +18542,7 @@ void main() {
         set("#s-name", F02.n ? `${D2.MINES[F02.metal].ore} 주괴 ${F02.n}개` : "용광로가 비었습니다");
         set("#s-side", F02.n ? "녹이는 중" : "룰렛에서 떨어질 광석을 기다립니다");
       }
-      const dot = { mine: false, forge: S4.dice > 0 && Math.min(...S4.wheel) < D2.TOP_MUL, hero: D2.canBuild(S4) || P3 >= D2.MON.demon.need && !S4.won || G2.B.free && !S4.hunt && D2.canClimb(S4), bless: D2.NODES.some((x) => D2.canUnlock(S4, x)) };
+      const dot = { mine: S4.tab !== "mine" && D2.needSpin(S4), forge: S4.dice > 0 && Math.min(...S4.wheel) < D2.TOP_MUL, hero: D2.canBuild(S4) || P3 >= D2.MON.demon.need && !S4.won || G2.B.free && !S4.hunt && D2.canClimb(S4), bless: D2.NODES.some((x) => D2.canUnlock(S4, x)) };
       for (const [k] of TABS) {
         const b = $2(`[data-tab=${k}]`);
         b.setAttribute("aria-pressed", String(k === tab));
@@ -18599,9 +18624,9 @@ void main() {
       st.style.setProperty("--sky", `${y + (96 + G2.sky - y0) * css}px`);
       {
         const e = $2("#pile");
-        const top = y + (FY + 24 + G2.sky) * css, end = side ? h : h - 108, low = mine && end - top < 54;
+        const top = y + (FY + 24 + G2.sky) * css, end = side ? h : h - 108, rows = Math.ceil((1 + S4.mineOpen) / 4), low = mine && end - top < rows * 23 + 40, tall = low ? rows * 14 + 26 : rows * 23 + 42;
         e.style.left = `${x + cw / 2}px`;
-        e.style.top = `${Math.round(top + (low ? 0 : 5))}px`;
+        e.style.top = `${Math.round(Math.min(top + (low ? 0 : 5), end + (low && !side ? 22 : 0) - tall))}px`;
         e.style.setProperty("--w", `${cw - 8}px`);
         e.classList.toggle("low", low);
         a.classList.toggle("tight", low && !side);
@@ -18706,20 +18731,20 @@ void main() {
           const n = S4.news;
           delete S4.news;
           if (!S4.refund) {
-            ui.modal(`<h1>대장장이가 왔습니다</h1><p>이제 녹이고 벼리는 일은 지상의 대장장이가 알아서 합니다. 캔 광물은 블랙홀 옆에 쌓였다가, 지반이 무너지면 룰렛에서 불어나 대장간 굴뚝으로 떨어집니다.</p>${n ? `<p>지금까지 만든 장비만큼 주사위를 드립니다. 대장간에서 룰렛 칸을 굴리세요.</p><p class="haul">${icon("dice", 0, 33)} 주사위 +${n}</p>` : ""}<button class="btn gold" data-act="close">시작하기</button>`);
+            ui.modal(`<h1>대장장이가 왔습니다</h1><p>이제 녹이고 벼리는 일은 지상의 대장장이가 알아서 합니다. 캔 광물은 블랙홀 아래 상자에 담깁니다. 상자를 눌러 룰렛을 돌리면 불어나서 대장간 굴뚝으로 떨어집니다.</p>${n ? `<p>지금까지 만든 장비만큼 주사위를 드립니다. 대장간에서 룰렛 칸을 굴리세요.</p><p class="haul">${icon("dice", 0, 33)} 주사위 +${n}</p>` : ""}<button class="btn gold" data-act="close">시작하기</button>`);
             return;
           }
         }
         if (S4.refund) {
           const b = S4.refund;
           delete S4.refund;
-          ui.modal(b.make ? `<h1>천벌 채굴</h1><p>이제 땅을 직접 내리쳐 광석을 캡니다. 천벌은 저절로 떨어지니, 조이스틱이나 마우스로 광맥을 겨누세요. 사라진 능력에 쓰신 신성석은 돌려드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>` : `<h1>${b.old ? "능력 나무가 열렸습니다" : "재화가 하나가 되었습니다"}</h1><p>${b.old ? "예전 강화가 능력 나무로 바뀌었습니다. 쓰셨던 재화와 신앙을" : "이제 능력은 모두 신성석으로 해금합니다. 가지고 계시던 신앙을"} 신성석으로 바꿔 드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>`);
+          ui.modal(b.self ? `<h1>스스로 겨누는 천벌</h1><p>이 능력은 나무의 훨씬 위쪽으로 옮겨졌습니다. 쓰신 신성석은 돌려드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>` : b.make ? `<h1>천벌 채굴</h1><p>이제 땅을 직접 내리쳐 광석을 캡니다. 천벌은 저절로 떨어지니, 조이스틱이나 마우스로 광맥을 겨누세요. 사라진 능력에 쓰신 신성석은 돌려드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>` : `<h1>${b.old ? "능력 나무가 열렸습니다" : "재화가 하나가 되었습니다"}</h1><p>${b.old ? "예전 강화가 능력 나무로 바뀌었습니다. 쓰셨던 재화와 신앙을" : "이제 능력은 모두 신성석으로 해금합니다. 가지고 계시던 신앙을"} 신성석으로 바꿔 드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>`);
           return;
         }
         const a = G2.away;
         if (a) {
           G2.away = null;
-          ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ""}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.got.map(([id, n]) => `${icon(id, 0, 33)} ${D2.MON[id].part} +${f(n)}<br>`).join("")}${a.ore.map(([i, n]) => `${icon("ore", i, 33)} ${D2.MINES[i].ore} 광석 +${f(n)}<br>`).join("")}</p>${a.ore.length ? "<p>드워프가 캔 광석은 블랙홀 옆에 쌓여 있습니다.</p>" : ""}<button class="btn gold" data-act="close">받기</button>`);
+          ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ""}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.got.map(([id, n]) => `${icon(id, 0, 33)} ${D2.MON[id].part} +${f(n)}<br>`).join("")}${a.ore.map(([i, n]) => `${icon("ore", i, 33)} ${D2.MINES[i].ore} 광석 +${f(n)}<br>`).join("")}</p>${a.ore.length ? "<p>드워프가 캔 광석은 블랙홀 아래 상자에 쌓여 있습니다.</p>" : ""}<button class="btn gold" data-act="close">받기</button>`);
         }
       }
     };
@@ -19116,7 +19141,7 @@ void main() {
         if (end > 0) {
           if ((end -= dt) <= 0) {
             for (let i = 0; i < gn; i++) if (isOre(gk[i])) keep(gk[i]);
-            pay();
+            pay2();
             const was = holeLevel(S4), age = F.age, haul = F.haul;
             S4.layer++;
             F.layer();
@@ -19154,7 +19179,7 @@ void main() {
           settle();
         }
         pull(dt);
-        pay();
+        pay2();
         if (end <= 0 && F.done >= 1) finish();
       }
     };
@@ -19315,7 +19340,7 @@ void main() {
     const keep = (k) => {
       bank[(k & 15) - ORE + (k & GOLDEN ? 6 : 0)]++;
     };
-    function pay() {
+    function pay2() {
       let ore = 0, stone = 0, best = -1, gold = false, count2 = 0;
       for (let k = 0; k < 12; k++) {
         const n = bank[k];
@@ -19785,6 +19810,17 @@ void main() {
       null
     ), last2 = -1;
     const turn = (t) => run.w0 + TAU28 * 1.9 * ease2(clamp6(t / AT3.stop)), ore = (x, y, m, k = 0) => {
+      if (m < 0) {
+        for (let j = -5; j <= 5; j++) {
+          const h = 5 - Math.abs(j);
+          rect(x - h, y + j, h * 2 + 1, 1, INK);
+          if (h) rect(x - h + 1, y + j, h * 2 - 1, 1, j < 0 ? HOLY[3] : HOLY[2]);
+        }
+        rect(x, y - 3, 1, 6, 16777215);
+        rect(x - 2, y, 5, 1, 16777215);
+        if (k) rect(x - 1, y - 1, 3, 3, 16777215);
+        return;
+      }
       const c = METAL[m];
       rect(x - 3, y - 2, 6, 5, INK);
       rect(x - 2, y - 3, 4, 7, INK);
@@ -20117,7 +20153,6 @@ void main() {
       for (const [r, c] of [[34, 16777215], [58, 16768876], [90, METAL[S3.mineOpen - 1][3]]]) ring(inX(e.x), inY(e.y), r, c);
       burst(inX(e.x), inY(e.y), 30, [...GOLD.slice(1), ...METAL[S3.mineOpen - 1].slice(2)], 260, { s: 2 });
     } else if (type === "next") {
-      if (spinDue(S3)) roulette();
       if (e.grew) {
         sfx.play("gift");
         if (S3.tab === "mine") {
@@ -20177,11 +20212,14 @@ void main() {
     save();
     return true;
   };
-  function roulette() {
+  G.spin = () => {
+    if (G.wheel.on || busy || !canSpin(S3)) return;
+    if (S3.tab !== "mine") G.setTab("mine");
+    sfx.play("buy");
     const pace2 = spinSpeed(S3), r = spin(S3);
     save();
     if (!r.balls.length) return;
-    if (S3.tab !== "mine" || calm || !G.plate) {
+    if (calm || !G.plate) {
       land(r);
       return;
     }
@@ -20193,15 +20231,10 @@ void main() {
         save();
       }
     });
-  }
+  };
   function land(r) {
     bankPour(S3);
-    if (S3.tab !== "forge") return;
-    V3.rain = r.balls.map((b, i) => ({ m: b.m, t: -i * 0.03, x: rand(-8, 8) }));
-    if (r.stone) V3.later.push([0.8, () => {
-      G.ui.pop(`신성석 +${fmt(r.stone)}`, 50, 14, "gold");
-      sfx.play("gift");
-    }]);
+    if (r.stone) G.ui.pop(`신성석 +${fmt(r.stone)}`, 50, 46, "gold");
     sfx.play("pour");
   }
   G.roll = (i) => {
@@ -20387,7 +20420,8 @@ void main() {
   };
   G.advice = () => {
     const p = plan(S3), g = goal(S3);
-    if (S3.spins < 1) return S3.pile.ore[0] < 1 ? "천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 아래 상자에 담깁니다." : "지반이 무너지면 쌓인 광물이 룰렛으로 쏟아집니다.";
+    if (S3.spins < 1) return S3.pile.ore[0] < 1 ? "천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 아래 상자에 담깁니다." : "상자를 눌러 룰렛을 돌리세요. 광물과 신성석이 불어나 대장간으로 갑니다.";
+    if (needSpin(S3)) return `대장장이가 광석을 기다립니다. ${S3.tab === "mine" ? "" : "채굴 창에서 "}상자를 눌러 룰렛을 돌리세요.`;
     if (S3.dice > 0) return `주사위가 ${S3.dice}개 있습니다. 대장간에서 룰렛 칸을 굴리세요.`;
     if (S3.gift) return `${josa(fullName(S3.gift), "이", "가")} 완성되어 용사를 기다립니다.`;
     if (power(S3) >= MON.demon.need && !S3.won) return "이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 부탁하세요.";
@@ -20403,7 +20437,7 @@ void main() {
       const m = monOf(Math.min(p.tier, 6), k);
       if (part2(m.id) < n) return `${name}에 쓸 ${josa(m.part, "을", "를")} 용사가 구하러 갑니다.`;
     }
-    return S3.ore[r.metal] >= ORE_PER_INGOT || S3.furnace.n ? `${name}에 쓸 주괴를 녹이고 있습니다.` : `${name}에 쓸 ${MINES[r.metal].ore} 광석이 모자랍니다. 땅을 무너뜨려 룰렛을 돌리세요.`;
+    return S3.ore[r.metal] >= ORE_PER_INGOT || S3.furnace.n ? `${name}에 쓸 주괴를 녹이고 있습니다.` : `${name}에 쓸 ${MINES[r.metal].ore} 광석이 모자랍니다. 광맥을 더 부수세요.`;
   };
   var rand = (a, b) => a + Math.random() * (b - a);
   var spring = (k = 420, c = 15) => ({ x: 0, v: 0, k, c });

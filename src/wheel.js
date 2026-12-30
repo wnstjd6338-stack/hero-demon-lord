@@ -1,4 +1,4 @@
-// 룰렛 창: 지반이 무너지면 올라옵니다. 쌓인 광물이 도는 판에 쏟아져 칸마다 불어나고, 가운데 문이 열리면 대장간 굴뚝으로 떨어집니다.
+// 룰렛 창: 상자를 누르면 올라옵니다. 쌓인 광물이 도는 판에 쏟아져 칸마다 불어나고, 가운데 문이 열리면 대장간 굴뚝으로 떨어집니다.
 // 결과는 smith.js의 spin()이 미리 정하고, 여기서는 보여 주기만 합니다. 판은 비스듬히 눕힌 원판이라, 화면의 도트마다 원판 위의 거리와 각도를 미리 구해 두고 칸을 찾아 그립니다
 import { CAVE, GOLD, GY, HOLY, INK, IRON, METAL, WOOD } from './world.js';
 import { CHIM, PT, PW, SMITH, drawFire, drawSmith, drawSmoke, smithPose } from './forge-art.js';
@@ -36,7 +36,7 @@ export function createWheel(canvas, sfx) {
   const tint = (wheel) => { const C = new Uint32Array(wheel.length * 3); wheel.forEach((v, s) => { const h = HUE[v]; C[s * 3] = abgr(h[0]); C[s * 3 + 1] = abgr(v === 1 && s & 1 ? h[0] : h[1]); C[s * 3 + 2] = abgr(h[2]); }); return C; };
   const stars = Array.from({ length: 60 }, (_, i) => [(i * 73) % WW, (i * 131) % WH, i % 7 ? CAVE[2] : HOLY[0]]);
   let run = /** @type {any} */ (null), last = -1;
-  const turn = (t) => run.w0 + TAU * 1.9 * ease(clamp(t / AT.stop)), ore = (x, y, m, k = 0) => { const c = METAL[m]; rect(x - 3, y - 2, 6, 5, INK); rect(x - 2, y - 3, 4, 7, INK); rect(x - 2, y - 1, 4, 3, c[2]); rect(x - 1, y - 2, 2, 5, c[2]); rect(x - 1, y - 2, 2, 1, c[4]); rect(x - 2, y - 1, 1, 2, c[3]); if (k) rect(x, y, 1, 1, 0xffffff); };
+  const turn = (t) => run.w0 + TAU * 1.9 * ease(clamp(t / AT.stop)), ore = (x, y, m, k = 0) => { if (m < 0) { for (let j = -5; j <= 5; j++) { const h = 5 - Math.abs(j); rect(x - h, y + j, h * 2 + 1, 1, INK); if (h) rect(x - h + 1, y + j, h * 2 - 1, 1, j < 0 ? HOLY[3] : HOLY[2]); } rect(x, y - 3, 1, 6, 0xffffff); rect(x - 2, y, 5, 1, 0xffffff); if (k) rect(x - 1, y - 1, 3, 3, 0xffffff); return; } const c = METAL[m]; rect(x - 3, y - 2, 6, 5, INK); rect(x - 2, y - 3, 4, 7, INK); rect(x - 2, y - 1, 4, 3, c[2]); rect(x - 1, y - 2, 2, 5, c[2]); rect(x - 1, y - 2, 2, 1, c[4]); rect(x - 2, y - 1, 1, 2, c[3]); if (k) rect(x, y, 1, 1, 0xffffff); };
   function board(t) {
     const w = turn(t), n = run.wheel.length, open = ease(clamp((t - AT.open) / 0.35)), lit = t > AT.mul && t < AT.open + 0.2, blink = Math.floor(t * 12) & 1, k = TAU / n;
     const C = tint(run.wheel), hot = lit && blink, hole = open * GATE, ring = FIRED[Math.floor(t * 14) & 1], w1 = 1 - w % TAU / TAU, lift = dy * WW, end = WH * WW;
