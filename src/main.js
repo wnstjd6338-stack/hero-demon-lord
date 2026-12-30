@@ -87,8 +87,10 @@ G.forgeTol = () => { const k = 1 + D.stats(S).tol; return { p: 0.022 * k, w: 0.2
 /** 망치가 내려앉을 때 위 화면의 모루 */
 G.forgeFx = (sc) => { V.hammerT = 0.1; V.anvil.v -= 6 + sc * 6; sparks(roomX(2) + 120, FY - 29, 5 + Math.round(sc * 18), W.FIRE); shake(1 + sc * 2); };
 /** 모양과 담금질의 점수로 품질을 정합니다 */
-G.forgeScore = (avg) => { const J = S.forging; let q = 0; D.QUALITY.forEach((x, i) => { if (avg >= x.from) q = i; }); if (q < 4 && Math.random() < D.stats(S).soul) { q++; J.soul = true; } if (J.crack) q = Math.max(0, q - 1); J.q = q; save(); };
+G.forgeScore = (avg) => { const J = S.forging; let q = 0; D.QUALITY.forEach((x, i) => { if (avg >= x.from) q = i; }); if (q < 4 && Math.random() < D.stats(S).soul) { q++; J.soul = true; } J.q = q; save(); };
 G.forgeReveal = (q) => { const J = S.forging; sfx.play('level'); if (q > 2) sfx.play('gift'); if (J.soul) G.ui.pop('장인의 혼: 품질 상승!', 50, 50, 'gold'); ring(roomX(2) + 120, FY - 36, 44, W.METAL[J.tier][4]); burst(roomX(2) + 120, FY - 36, 16, W.METAL[J.tier].slice(2), 150); };
+/** 강화 실패: 만들던 장비가 사라집니다 */
+G.forgeBreak = () => { if (!S.forging) return; S.forging = null; G.ui.pop('장비가 부서졌습니다', 50, 58, 'bad'); save(); };
 G.forgeEnd = () => { const J = S.forging; if (!J) return; S.gift = { slot: J.slot, tier: J.tier, q: J.q, plus: J.plus ?? 0, mix: J.mix ?? null }; S.forging = null; S.crafted++; save(); };
 G.give = () => { const g = S.gift; if (!g) return; S.gift = null; S.gear[g.slot] = { tier: g.tier, q: g.q, plus: g.plus ?? 0, mix: g.mix ?? null }; V.gift = { t: 0, slot: g.slot, tier: g.tier, x0: roomX(2) + 120 - cam.x }; sfx.play('gift'); save(); };
 G.offer = () => { const g = S.gift; if (!g) return; S.gift = null; const f = D.meltValue(S, g); S.stone += f; sfx.play('buy'); G.ui.pop(`신성석 +${D.fmt(f)}`, 50, 58, 'gold'); save(); };

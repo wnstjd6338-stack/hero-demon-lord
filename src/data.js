@@ -107,10 +107,9 @@ const ITEM_NAMES = { sword: '검', helm: '투구', armor: '갑옷', charm: '부�
 export const itemName = (slot, tier) => (tier === 6 ? '여명의 성검' : `${MINES[tier].ore} ${ITEM_NAMES[slot]}`);
 export const itemPower = (slot, tier, q) => SET_POWER[tier] * SLOTS.find((x) => x.id === slot).share * QUALITY[q].mul;
 
-/** 모양을 다 편 뒤 한 번 더 두드리기: n번째에 금이 갈 확률. 성공마다 전투력 +8% */
-export const RISK = [0.03, 0.07, 0.13, 0.21, 0.31, 0.42, 0.54, 0.66, 0.78, 0.88], PLUS = 0.08;
-/** 박자가 맞으면 위험이 0.4배, 어긋나면 1.5배 */
-export const crackRisk = (plus, beat) => Math.min(0.95, (RISK[plus] ?? 1) * (beat === 'good' ? 0.4 : beat === 'bad' ? 1.5 : 1));
+/** 강화: +n에서 한 번 더 두드릴 때 실패할 확률. 실패하면 장비가 부서지고, 성공마다 전투력 +10% */
+export const RISK = [0, 0.05, 0.12, 0.21, 0.32, 0.44, 0.56, 0.67, 0.77, 0.85], PLUS = 0.1;
+export const failRisk = (plus) => RISK[plus] ?? 1;
 export const fullName = (g) => `${g.mix ? `${MIX[g.mix].name} ` : ''}${itemName(g.slot, g.tier)}${g.plus ? ` +${g.plus}` : ''}`;
 
 // ---- 용사 ----
