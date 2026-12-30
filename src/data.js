@@ -3,6 +3,7 @@ import { stats, NODES } from './skills.js';
 import { MIX, MIX_COST } from './mix.js';
 export * from './skills.js';
 export { MIX, MIX_COST };
+export * from './village.js';
 export const MINES = [
   { ore: '구리', place: '얕은 구리 광산' }, { ore: '철', place: '붉은 철 광산' }, { ore: '은', place: '달빛 은 광산' },
   { ore: '미스릴', place: '푸른 미스릴 갱도' }, { ore: '아다만트', place: '심층 아다만트 갱도' }, { ore: '오리하르콘', place: '별의 오리하르콘 광맥' },
@@ -161,7 +162,7 @@ export const power = (S) => {
 export const monHp = (m) => Math.max(12, m.need) * (m.side === 'boss' ? 60 : m.side === 'named' ? 38 : 11);
 
 export const fresh = () => ({
-  v: 1, tree: {}, mine: 0, mineOpen: 1, mlv: 1, mxp: 0, stone: 0, fever: 0, tower: 0,
+  v: 1, tree: {}, mine: 0, mineOpen: 1, mlv: 1, mxp: 0, stone: 0, fever: 0, tower: 0, built: 0,
   ore: [0, 0, 0, 0, 0, 0], ingot: [0, 0, 0, 0, 0, 0], parts: {},
   gear: { sword: null, helm: null, armor: null, charm: null }, gift: null,
   furnace: { metal: 0, n: 0, heat: 0 }, load: 0,

@@ -173,7 +173,7 @@ export function createBattle(S, on, rnd = Math.random) {
         if (out ? hero.x > 262 : hero.x < -24) { state = 'wait'; on('travel', { home: !out }); }
       } else if (state === 'return') {
         hero.act = 'run'; hero.face = -1; hero.dist += v; hero.x -= v;
-        if (hero.x <= 120) { const h = S.hunt; S.hunt = null; if (h) { if (MON[h.id].side === 'named') S.stone += h.stone ?? 0; else S.parts[h.id] = (S.parts[h.id] ?? 0) + h.got; } home(); hero.act = 'pose'; queue.push(pause('pose', 0.9)); on('deliver', { x: hero.x, hunt: h }); }
+        if (hero.x <= 120) { const h = S.hunt, up = climb; S.hunt = null; if (h) { if (MON[h.id].side === 'named') S.stone += h.stone ?? 0; else S.parts[h.id] = (S.parts[h.id] ?? 0) + h.got; } home(); hero.act = 'pose'; queue.push(pause('pose', 0.9)); on('deliver', { x: hero.x, hunt: h, climb: up }); }
       } else if (state === 'march') {                       // 오른쪽으로 달려 나가 다음 전장의 왼쪽에서 등장
         hero.dist += v; hero.act = 'run'; hero.face = 1; hero.x += v;
         if (!entered && hero.x > 262) { entered = true; hero.x = -24; on('enter'); }

@@ -1,6 +1,7 @@
 // 능력 나무: 앞 능력(from)을 모두 해금해야 다음 능력을 해금할 수 있습니다. 능력마다 한 번만 해금합니다.
 // x, y는 나무 위의 칸. 비용은 모두 신성석입니다. fx의 수는 stats()에서 합치거나 곱합니다
 import { wornMix } from './mix.js';
+import { BUILDINGS } from './village.js';
 export const BRANCHES = [
   { id: 'mine', name: '채광', color: '#7fd0ff' }, { id: 'fever', name: '피버', color: '#ff7fb0' }, { id: 'smelt', name: '재련', color: '#ff9a52' },
   { id: 'craft', name: '제작', color: '#d9a7ff' }, { id: 'hero', name: '용사', color: '#ffd45c' },
@@ -108,9 +109,10 @@ for (const k of ['bounty', 'bane', 'burn', 'chill', 'might', 'bolt']) ZERO[k] = 
 let memo = /** @type {any} */ ({ tree: null, n: -1, key: '', v: null });
 /** 해금한 능력과 용사가 두른 장비의 효과를 합친 것 */
 export function stats(S) {
-  const ids = Object.keys(S.tree), g = S.gear, key = `${g.sword?.mix},${g.helm?.mix},${g.armor?.mix},${g.charm?.mix}`; if (memo.tree === S.tree && memo.n === ids.length && memo.key === key) return memo.v;
+  const ids = Object.keys(S.tree), g = S.gear, key = `${g.sword?.mix},${g.helm?.mix},${g.armor?.mix},${g.charm?.mix},${S.built}`; if (memo.tree === S.tree && memo.n === ids.length && memo.key === key) return memo.v;
   const v = /** @type {any} */ ({ ...ZERO }); for (const id of ids) for (const [k, x] of Object.entries(NODE[id]?.fx ?? {})) if (k in MUL) v[k] *= x; else v[k] += x;
   for (const [k, x] of Object.entries(wornMix(g))) v[k] += x;
+  for (const o of BUILDINGS.slice(0, S.built ?? 0)) for (const [k, x] of Object.entries(o.fx)) if (k in MUL) v[k] *= x; else v[k] += x;
   memo = { tree: S.tree, n: ids.length, key, v }; return v;
 }
 /** 앞 능력이 모두 열렸는지 */

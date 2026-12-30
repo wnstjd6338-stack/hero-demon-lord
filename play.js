@@ -5668,7 +5668,7 @@ void main() {
         return fx;
       }
     };
-    let cr = 0, cg = 0, cb = 0, ca = 0, keep = 0, cz = 0;
+    let cr = 0, cg = 0, cb = 0, ca = 0, keep2 = 0, cz = 0;
     const dot = (i, k) => {
       if (zb[i] < cz) return;
       if (!hit[i]) {
@@ -5679,7 +5679,7 @@ void main() {
         lg[i] = LIN[c >> 8 & 255];
         lb[i] = LIN[c >> 16 & 255];
       }
-      const m = keep ? 1 : 1 - ca * k;
+      const m = keep2 ? 1 : 1 - ca * k;
       lr[i] = lr[i] * m + cr * k;
       lg[i] = lg[i] * m + cg * k;
       lb[i] = lb[i] * m + cb * k;
@@ -5695,7 +5695,7 @@ void main() {
         const i = q * REC, t = rec[i], a = rec[i + 1], b = rec[i + 2], c = rec[i + 3], d = rec[i + 4], e = rec[i + 5], f = rec[i + 6], k = rec[i + 7];
         ca = rec[i + 8];
         cz = rec[i + 9];
-        keep = rec[i + 10];
+        keep2 = rec[i + 10];
         cr = LIN[k >> 16 & 255] * ca;
         cg = LIN[k >> 8 & 255] * ca;
         cb = LIN[k & 255] * ca;
@@ -6731,14 +6731,14 @@ void main() {
       const f = L.finish === true ? {} : L.finish;
       const pb = layers[L.name];
       const sameAsPlay = pb.w === W3 && pb.h === H3;
-      const keep = sameAsPlay ? keepMask : null;
+      const keep2 = sameAsPlay ? keepMask : null;
       if (f.join !== false) {
-        joined += joinDabs(pb, keep);
-        joined += joinDabs(pb, keep);
+        joined += joinDabs(pb, keep2);
+        joined += joinDabs(pb, keep2);
       }
       if (f.despeckle && grid2 && ctx.surface && sameAsPlay) {
         const d = typeof f.despeckle === "object" ? f.despeckle : {};
-        orphans += despeckle(pb, ctx.surface.solid, keep, d.zMin ?? 1, d.zMax ?? 255).orphans;
+        orphans += despeckle(pb, ctx.surface.solid, keep2, d.zMin ?? 1, d.zMax ?? 255).orphans;
       }
       if (f.normals !== false) bevelPx += bevelNormals(pb, f.bevelRadius ?? 2, f.bevelDepthGap ?? 10, 0, pb.h, f.thinFlat !== false);
       if (f.normals !== false && f.joinNormals !== false) normalsJoined += joinNormals(pb);
@@ -6998,7 +6998,7 @@ void main() {
     const REACH = 18;
     for (let ty = 0; ty < th; ty++) {
       for (let tx = 0; tx < tw; tx++) {
-        let sum = 0, roof = 0;
+        let sum = 0, roof2 = 0;
         for (let r = -1; r <= 1; r++) {
           let open2 = 1;
           for (let t = 1; ; t++) {
@@ -7006,13 +7006,13 @@ void main() {
             if (yy < 0) break;
             const xx = tx + Math.round(r * t * 0.5);
             if (xx < 0 || xx >= tw) {
-              roof++;
+              roof2++;
               if (t <= REACH) open2 = (t - 1) / REACH;
               break;
             }
             const k = kinds[yy * tw + xx];
             if (isSolidKind(k) || isSlope(k)) {
-              roof++;
+              roof2++;
               if (t <= REACH) open2 = (t - 1) / REACH;
               break;
             }
@@ -7020,7 +7020,7 @@ void main() {
           sum += open2;
         }
         skyTile[ty * tw + tx] = sum / 3;
-        roofTile[ty * tw + tx] = roof;
+        roofTile[ty * tw + tx] = roof2;
       }
       if ((ty & 7) === 7 && due()) yield;
     }
@@ -7165,14 +7165,14 @@ void main() {
   }
   var MASK_SURFACE_OPTIONS = takes("maskSurface", "cell edgeSolid", "", { edgeSolid: "top bottom left right" });
   var LAYER_MASK_OPTIONS = takes("layerMask", "zMin zMax colors value");
-  function despeckle(pb, solid, keep, zMin = 1, zMax = 255, yFrom = 1, yTo = pb.h - 1) {
+  function despeckle(pb, solid, keep2, zMin = 1, zMax = 255, yFrom = 1, yTo = pb.h - 1) {
     const W3 = pb.w, H3 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
     let orphans = 0, tested = 0;
     if (yFrom < 1) yFrom = 1;
     if (yTo > H3 - 1) yTo = H3 - 1;
     for (let y = yFrom; y < yTo; y++) {
       for (let x = 1, p = y * W3 + 1; x < W3 - 1; x++, p++) {
-        if (solid && !solid[p] || keep && keep[p]) continue;
+        if (solid && !solid[p] || keep2 && keep2[p]) continue;
         const i = p * 4, z = u[i];
         if (z === 0 || z < zMin || z > zMax || u[i + 1] !== 0) continue;
         const l = i - 4, r = i + 4, t = i - W4, b = i + W4;
@@ -7206,7 +7206,7 @@ void main() {
   var JOIN_VMIN = 4;
   var JOIN_LINE = 6;
   var JOIN_ZGAP = 12;
-  function joinDabs(pb, keep, yFrom = 1, yTo = pb.h - 1) {
+  function joinDabs(pb, keep2, yFrom = 1, yTo = pb.h - 1) {
     const W3 = pb.w, H3 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
     let joined = 0;
     if (yFrom < 1) yFrom = 1;
@@ -7214,7 +7214,7 @@ void main() {
     for (let y = yFrom; y < yTo; y++) {
       for (let x = 1, p = y * W3 + 1; x < W3 - 1; x++, p++) {
         const i = p * 4, z = u[i];
-        if (z === 0 || u[i + 1] !== 0 || keep && keep[p]) continue;
+        if (z === 0 || u[i + 1] !== 0 || keep2 && keep2[p]) continue;
         const c0 = a[i], c1 = a[i + 1], c2 = a[i + 2];
         const l = i - 4, r = i + 4, t = i - W4, b = i + W4;
         if (u[l] !== 0 && a[l] === c0 && a[l + 1] === c1 && a[l + 2] === c2 || u[r] !== 0 && a[r] === c0 && a[r + 1] === c1 && a[r + 2] === c2) continue;
@@ -13243,10 +13243,10 @@ void main() {
   paint.whole = ["cell", "belly"];
   function paint(pb, o, q) {
     OPTIONS48(o);
-    const S_ = q.S, seed = seedOf(q.seed, 9), R3 = Object.keys(o).every((k2) => o[k2] === void 0) ? bySeed(seed) : null, C2 = q.colors, n = C2.length, box = q.box;
-    if (!box) throw new Error("paintLobes: mottled() needs a box [x, y, w, h]");
+    const S_ = q.S, seed = seedOf(q.seed, 9), R3 = Object.keys(o).every((k2) => o[k2] === void 0) ? bySeed(seed) : null, C2 = q.colors, n = C2.length, box2 = q.box;
+    if (!box2) throw new Error("paintLobes: mottled() needs a box [x, y, w, h]");
     const cover = o.cover ?? R3?.cover ?? 0.45, cx = o.cell ? o.cell[0] : S_.px(R3?.cell[0] ?? 90), cy = o.cell ? o.cell[1] : S_.px(R3?.cell[1] ?? 22), slant = o.slant ?? R3?.slant ?? 0, patch = o.patch ?? R3?.patch ?? 0;
-    const x0 = Math.max(0, box[0]), x1 = Math.min(pb.w, box[2] === void 0 ? pb.w : box[0] + box[2]), top = Math.max(0, box[1]), bot = Math.min(pb.h, box[1] + box[3]);
+    const x0 = Math.max(0, box2[0]), x1 = Math.min(pb.w, box2[2] === void 0 ? pb.w : box2[0] + box2[2]), top = Math.max(0, box2[1]), bot = Math.min(pb.h, box2[1] + box2[3]);
     const sun = q.sun ?? [1, 0.5], stood = sun.length >= 2 ? null : sun.at ?? null, d = stood ? [0, 0] : sun.dir ?? sun, L = [-d[0], -d[1]], k = Math.max(2, Math.min(cx, cy) * 0.18), px2 = stood ? stood.x ?? stood[0] : 0, py = stood ? stood.y ?? stood[1] : 0;
     let ll = stood ? 1 : Math.hypot(L[0], L[1]) || 1, lx = stood ? 0 : L[0] / ll * k, ly = stood ? 0 : L[1] / ll * k;
     const soft = o.soft ?? R3?.soft ?? 0.6, fade = o.fade ?? R3?.fade ?? 0, belly = o.belly ?? S_.px(R3?.belly ?? 4), thr = 1 - cover, band = Math.max(1, bot - top), at = o.at;
@@ -13311,6 +13311,7 @@ void main() {
   var data_exports = {};
   __export(data_exports, {
     BRANCHES: () => BRANCHES,
+    BUILDINGS: () => BUILDINGS,
     MINES: () => MINES,
     MINE_MAX: () => MINE_MAX,
     MIX: () => MIX,
@@ -13336,6 +13337,7 @@ void main() {
     barLen: () => barLen,
     bestNamed: () => bestNamed,
     bounty: () => bounty,
+    canBuild: () => canBuild,
     canClimb: () => canClimb,
     canUnlock: () => canUnlock,
     failRisk: () => failRisk,
@@ -13358,13 +13360,16 @@ void main() {
     monHp: () => monHp,
     monOf: () => monOf,
     namedWait: () => namedWait,
+    nextBuilding: () => nextBuilding,
     nextOre: () => nextOre,
     oreGrip: () => oreGrip,
     oreNow: () => oreNow,
     oreOdds: () => oreOdds,
     oreOpen: () => oreOpen,
+    people: () => people,
     pickPower: () => pickPower,
     pickTier: () => pickTier,
+    placeName: () => placeName,
     poured: () => poured,
     power: () => power,
     pumps: () => pumps,
@@ -13404,6 +13409,27 @@ void main() {
     for (const g of Object.values(gear ?? {})) for (const [k, v] of Object.entries(MIX[g?.mix]?.fx ?? {})) o[k] = (o[k] ?? 0) + v;
     return o;
   };
+
+  // src/village.js
+  var BUILDINGS = [
+    { id: "well", name: "우물", people: 5, metal: 0, ingot: 10, desc: "피버 게이지가 10% 더 찹니다", fx: { fgain: 0.1 } },
+    { id: "cabin", name: "통나무집", people: 12, metal: 0, ingot: 25, desc: "광석을 10% 더 얻습니다", fx: { ore: 0.1 } },
+    { id: "farm", name: "밀밭", people: 20, metal: 1, ingot: 25, desc: "사냥터를 오가는 걸음이 30% 빨라집니다", fx: { travel: 0.3 } },
+    { id: "smithy", name: "마을 대장간", people: 30, metal: 1, ingot: 45, desc: "주괴를 10% 더 얻습니다", fx: { yield: 0.1 } },
+    { id: "house", name: "이층집", people: 40, metal: 2, ingot: 45, desc: "광석을 15% 더 얻습니다", fx: { ore: 0.15 } },
+    { id: "market", name: "시장", people: 52, metal: 2, ingot: 70, desc: "네임드가 주는 신성석이 20% 늘어납니다", fx: { bounty: 0.2 } },
+    { id: "chapel", name: "기도당", people: 66, metal: 3, ingot: 90, desc: "신성석을 20% 더 얻습니다", fx: { stone: 0.2 } },
+    { id: "watch", name: "망루", people: 80, metal: 4, ingot: 110, desc: "용사의 전투력이 10% 오릅니다", fx: { might: 0.1 } },
+    { id: "wall", name: "성벽", people: 95, metal: 4, ingot: 150, desc: "용사의 전투력이 15% 오릅니다", fx: { might: 0.15 } },
+    { id: "castle", name: "왕성", people: 115, metal: 5, ingot: 220, desc: "곡괭이 데미지가 2배가 됩니다", fx: { dmg: 2 } }
+  ];
+  var people = (S4) => S4.tower + 5 * Math.floor(S4.tower / 10);
+  var nextBuilding = (S4) => BUILDINGS[S4.built];
+  var canBuild = (S4) => {
+    const b = nextBuilding(S4);
+    return !!b && people(S4) >= b.people && S4.ingot[b.metal] >= b.ingot;
+  };
+  var placeName = (S4) => S4.built > 9 ? "용사의 왕국" : S4.built > 6 ? "번성한 마을" : S4.built > 3 ? "용사의 마을" : S4.built > 1 ? "작은 마을" : "용사의 야영지";
 
   // src/skills.js
   var BRANCHES = [
@@ -13542,7 +13568,7 @@ void main() {
     { tree: null, n: -1, key: "", v: null }
   );
   function stats(S4) {
-    const ids = Object.keys(S4.tree), g = S4.gear, key = `${g.sword?.mix},${g.helm?.mix},${g.armor?.mix},${g.charm?.mix}`;
+    const ids = Object.keys(S4.tree), g = S4.gear, key = `${g.sword?.mix},${g.helm?.mix},${g.armor?.mix},${g.charm?.mix},${S4.built}`;
     if (memo.tree === S4.tree && memo.n === ids.length && memo.key === key) return memo.v;
     const v = (
       /** @type {any} */
@@ -13551,6 +13577,8 @@ void main() {
     for (const id of ids) for (const [k, x] of Object.entries(NODE[id]?.fx ?? {})) if (k in MUL) v[k] *= x;
     else v[k] += x;
     for (const [k, x] of Object.entries(wornMix(g))) v[k] += x;
+    for (const o of BUILDINGS.slice(0, S4.built ?? 0)) for (const [k, x] of Object.entries(o.fx)) if (k in MUL) v[k] *= x;
+    else v[k] += x;
     memo = { tree: S4.tree, n: ids.length, key, v };
     return v;
   }
@@ -13744,6 +13772,7 @@ void main() {
     stone: 0,
     fever: 0,
     tower: 0,
+    built: 0,
     ore: [0, 0, 0, 0, 0, 0],
     ingot: [0, 0, 0, 0, 0, 0],
     parts: {},
@@ -14147,7 +14176,7 @@ void main() {
     } };
     const rooms = { name: "rooms", paint(ctx) {
       const P = ctx.layers.surface, z = (v) => tones(P, v);
-      const box = (x, y, w, h, r, m) => {
+      const box2 = (x, y, w, h, r, m) => {
         P.rect(x - 1, y - 1, w + 2, h + 2, INK);
         P.rect(x, y, w, h, r[m]);
         P.rect(x, y, w, 1, r[m + 1]);
@@ -14169,13 +14198,13 @@ void main() {
       };
       const crate = (x, y, w, h) => {
         z(Z.PROP);
-        box(x, y - h, w, h, WOOD, 2);
+        box2(x, y - h, w, h, WOOD, 2);
         for (let q = 4; q < h - 1; q += 4) P.rect(x + 1, y - h + q, w - 2, 1, WOOD[1]);
         P.rect(x + 2, y - h + 1, 1, h - 2, WOOD[1]);
         P.rect(x + w - 3, y - h + 1, 1, h - 2, WOOD[1]);
       };
       const wood = (x, y, w, h) => {
-        box(x, y, w, h, WOOD, 2);
+        box2(x, y, w, h, WOOD, 2);
         if (w > h) {
           P.rect(x + 8, y + (h >> 1), w * 0.3 | 0, 1, WOOD[1]);
           P.rect(x + (w * 0.55 | 0), y + (h >> 1), w * 0.3 | 0, 1, WOOD[1]);
@@ -14232,8 +14261,8 @@ void main() {
         };
         form(c - 44, FY - 60, c + 44, FY - 1, dome, (x, y) => x > c + 27 ? bk(x, y, 1) : bk(x, y, 2));
         z(Z.PROP - 0.01);
-        box(c - 42, FY - 40, 84, 3, IRON, 3);
-        box(c - 45, FY - 5, 90, 5, STONE, 2);
+        box2(c - 42, FY - 40, 84, 3, IRON, 3);
+        box2(c - 45, FY - 5, 90, 5, STONE, 2);
         const arch = (r, h) => (x, y) => {
           const dy = Math.max(0, FY - 18 - y);
           return y < FY - 5 && (x - c) ** 2 / (r * r) + dy * dy / (h * h) < 1;
@@ -14251,13 +14280,13 @@ void main() {
       {
         const x0 = VW * 2, c = x0 + 120;
         z(Z.PROP);
-        box(x0 + 24, FY - 22, 42, 22, STONE, 2);
+        box2(x0 + 24, FY - 22, 42, 22, STONE, 2);
         for (const [x, y] of [[30, 16], [46, 16], [37, 10], [55, 10], [30, 4], [47, 4]]) P.rect(x0 + x, FY - y, 9, 1, STONE[1]);
-        box(x0 + 21, FY - 26, 48, 4, STONE, 3);
+        box2(x0 + 21, FY - 26, 48, 4, STONE, 3);
         z(Z.WALL - 0.05);
         form(x0 + 18, TOP - 2, x0 + 72, TOP + 27, (x, y) => y > TOP - 3 && y < TOP + 26 && Math.abs(x - x0 - 45) < 9 + Math.max(0, y - TOP - 2) * 0.68, (x, y) => IRON[y > TOP + 22 ? 4 : x < x0 + 38 ? 2 : 1]);
         z(Z.PROP);
-        box(c - 17, FY - 13, 34, 13, WOOD, 2);
+        box2(c - 17, FY - 13, 34, 13, WOOD, 2);
         P.rect(c - 17, FY - 9, 34, 3, INK);
         P.rect(c - 17, FY - 8, 34, 1, IRON[3]);
         z(Z.WALL - 0.03);
@@ -14273,7 +14302,7 @@ void main() {
         }
         crate(x0 + 188, FY, 26, 15);
         z(Z.PROP);
-        box(x0 + 164, FY - 17, 16, 17, WOOD, 2);
+        box2(x0 + 164, FY - 17, 16, 17, WOOD, 2);
         for (const y of [13, 5]) {
           P.rect(x0 + 164, FY - y - 1, 16, 3, INK);
           P.rect(x0 + 164, FY - y, 16, 1, IRON[3]);
@@ -14284,17 +14313,17 @@ void main() {
         const x0 = VW * 3, c = x0 + 120;
         for (const x of [27, 58, 173, 204]) {
           z(Z.WALL - 0.04);
-          box(x0 + x, TOP + 12, 9, FY - TOP - 12, STONE, 3);
+          box2(x0 + x, TOP + 12, 9, FY - TOP - 12, STONE, 3);
           P.rect(x0 + x + 3, TOP + 14, 1, FY - TOP - 18, STONE[2]);
           P.rect(x0 + x + 6, TOP + 14, 1, FY - TOP - 18, STONE[2]);
           z(Z.WALL - 0.05);
-          box(x0 + x - 3, TOP + 8, 15, 4, STONE, 3);
-          box(x0 + x - 2, FY - 5, 13, 5, STONE, 3);
+          box2(x0 + x - 3, TOP + 8, 15, 4, STONE, 3);
+          box2(x0 + x - 2, FY - 5, 13, 5, STONE, 3);
         }
         z(Z.PROP);
-        box(c - 46, FY - 4, 92, 4, STONE, 2);
-        box(c - 34, FY - 9, 68, 4, STONE, 3);
-        box(c - 23, FY - 16, 46, 6, STONE, 2);
+        box2(c - 46, FY - 4, 92, 4, STONE, 2);
+        box2(c - 34, FY - 9, 68, 4, STONE, 3);
+        box2(c - 23, FY - 16, 46, 6, STONE, 2);
         z(Z.WALL - 0.06);
         for (const s of [-1, 1]) {
           const w = (x, y) => {
@@ -15143,7 +15172,7 @@ void main() {
       for (let y = y0 - 1; y <= y1 + 1; y++) own.fill(0, y * W2 + x0 - 1, y * W2 + x1 + 2);
       bb = [Math.min(bb[0], x0), Math.min(bb[1], y0), Math.max(bb[2], x1), Math.max(bb[3], y1)];
     };
-    const box = (pts) => {
+    const box2 = (pts) => {
       let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
       for (const [u, v] of pts) {
         const x = M[0] * u + M[2] * v + M[4], y = M[1] * u + M[3] * v + M[5];
@@ -15165,7 +15194,7 @@ void main() {
       sprite(s, du = 0, dv = 0, a = 0, pu = 0, pv = 0, wave = null) {
         const u0 = OX - s.x - s.w, u1 = OX - s.x, v1 = OY - s.y, v0 = v1 - s.h, c = cos(a), n = sin(a), m = wave ? s.px ? 3 : 7 : 0;
         const fw = (u, v) => [pu + (u - pu) * c - (v - pv) * n + du, pv + (u - pu) * n + (v - pv) * c + dv];
-        const [x0, y0, x1, y1] = box([fw(u0 - m, v0 - m), fw(u1 + m, v0 - m), fw(u0 - m, v1 + m), fw(u1 + m, v1 + m)]);
+        const [x0, y0, x1, y1] = box2([fw(u0 - m, v0 - m), fw(u1 + m, v0 - m), fw(u0 - m, v1 + m), fw(u1 + m, v1 + m)]);
         mark(x0, y0, x1, y1, (u, v) => {
           const p = u - du - pu, q = v - dv - pv;
           let lu = pu + p * c + q * n, lv = pv - p * n + q * c;
@@ -15182,7 +15211,7 @@ void main() {
       },
       /** 넓적한 검 */
       blade(u, v, a, len, half, c) {
-        const cu = cos(a), sv = sin(a), [x0, y0, x1, y1] = box([[u - 7, v - 7], [u + 7, v + 7], [u + cu * len - 5, v + sv * len - 5], [u + cu * len + 5, v + sv * len + 5]]);
+        const cu = cos(a), sv = sin(a), [x0, y0, x1, y1] = box2([[u - 7, v - 7], [u + 7, v + 7], [u + cu * len - 5, v + sv * len - 5], [u + cu * len + 5, v + sv * len + 5]]);
         mark(x0, y0, x1, y1, (p, q) => {
           const l = (p - u) * cu + (q - v) * sv, k = -(p - u) * sv + (q - v) * cu;
           if (l < 1.6 || l > len) return -1;
@@ -15196,11 +15225,11 @@ void main() {
       },
       /** 하사받은 검: 도안 그대로 */
       sword(u, v, a, w) {
-        const cu = cos(a), sv = sin(a), r = w.reach, L = w.len + 1, [x0, y0, x1, y1] = box([[u - r, v - r], [u + r, v + r], [u + cu * L - r, v + sv * L - r], [u + cu * L + r, v + sv * L + r]]);
+        const cu = cos(a), sv = sin(a), r = w.reach, L = w.len + 1, [x0, y0, x1, y1] = box2([[u - r, v - r], [u + r, v + r], [u + cu * L - r, v + sv * L - r], [u + cu * L + r, v + sv * L + r]]);
         mark(x0, y0, x1, y1, (p, q) => w.at((p - u) * cu + (q - v) * sv, -(p - u) * sv + (q - v) * cu));
       },
       dot(u, v, r, c) {
-        const [x0, y0, x1, y1] = box([[u - r, v - r], [u + r, v + r]]);
+        const [x0, y0, x1, y1] = box2([[u - r, v - r], [u + r, v + r]]);
         mark(x0, y0, x1, y1, (p, q) => (p - u) ** 2 + (q - v) ** 2 <= r * r ? c : -1);
       },
       at(u, v) {
@@ -15515,7 +15544,7 @@ void main() {
         const d = i < 17 && j > 41 ? 17 - i : i > 53 && j > 33 ? i - 53 : 0;
         return Math.round(sin2(t * 3.2 - d * 0.22) * d * 0.13 - wind * d * 0.25 + lunge * d * 0.15);
       };
-      const keep = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part3 = (a, c, v) => stamp(b, { pal: DEMON.pal, rows: DEMON.rows.slice(a, c) }, X, Y + a + v, { flip, dx: (j) => dx(j + a), dy: (i, j) => wing(i, j + a), keep: keep && ((i, j) => keep(i, j + a)) });
+      const keep2 = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part3 = (a, c, v) => stamp(b, { pal: DEMON.pal, rows: DEMON.rows.slice(a, c) }, X, Y + a + v, { flip, dx: (j) => dx(j + a), dy: (i, j) => wing(i, j + a), keep: keep2 && ((i, j) => keep2(i, j + a)) });
       part3(46, H3, 0);
       part3(0, 47, breath);
       if (f.act === "die") return;
@@ -15570,7 +15599,7 @@ void main() {
         rows = at.map((j) => art2.rows[j]);
       }
       const T = y - rows.length + 1, lean = (s.lunge * 6 - s.wind * 3) * dir, dx = (j) => Math.round(lean * (A3.stiff ? 0.6 : 1 - j / H3) + (A3.sway ? A3.sway(j, s) : 0)), v = A3.cut ? (sin2(s.t * (s.walk ? 9 : 4)) > 0.3 ? 1 : 0) + Math.round(s.wind + Math.max(0, -sq) * 5) : 0;
-      const keep = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part3 = (a, c, d) => stamp(b, { pal: art2.pal, rows: rows.slice(a, c) }, X, T + a + d, { flip, dx: (j) => dx(at[j + a]), dy: (i, j) => A3.move(i, at[j + a], s), keep: keep && ((i, j) => keep(i, j + a)) });
+      const keep2 = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part3 = (a, c, d) => stamp(b, { pal: art2.pal, rows: rows.slice(a, c) }, X, T + a + d, { flip, dx: (j) => dx(at[j + a]), dy: (i, j) => A3.move(i, at[j + a], s), keep: keep2 && ((i, j) => keep2(i, j + a)) });
       if (A3.cut) {
         part3(A3.cut, H3, 0);
         part3(0, A3.cut, Math.min(2, v));
@@ -16271,7 +16300,7 @@ void main() {
           hero.dist += v;
           hero.x -= v;
           if (hero.x <= 120) {
-            const h = S4.hunt;
+            const h = S4.hunt, up = climb;
             S4.hunt = null;
             if (h) {
               if (MON[h.id].side === "named") S4.stone += h.stone ?? 0;
@@ -16280,7 +16309,7 @@ void main() {
             home();
             hero.act = "pose";
             queue.push(pause("pose", 0.9));
-            on("deliver", { x: hero.x, hunt: h });
+            on("deliver", { x: hero.x, hunt: h, climb: up });
           }
         } else if (state === "march") {
           hero.dist += v;
@@ -16502,7 +16531,7 @@ void main() {
     ), cv = (
       /** @type {HTMLCanvasElement} */
       $3("#barfx")
-    ), g = cv.getContext("2d"), box = $3("#a-gauge"), bar = $3("#bar"), track = $3("#track");
+    ), g = cv.getContext("2d"), box2 = $3("#a-gauge"), bar = $3("#bar"), track = $3("#track");
     let bits2 = [];
     let waves = [];
     let last2 = 0, dirty = false, back = 0;
@@ -16554,13 +16583,13 @@ void main() {
       },
       /** 막대 위의 글자 */
       word(text, z, cls = "") {
-        const b = box.getBoundingClientRect(), t = track.getBoundingClientRect();
+        const b = box2.getBoundingClientRect(), t = track.getBoundingClientRect();
         if (!b.width) return;
-        for (const o of box.querySelectorAll(".word")) o.remove();
+        for (const o of box2.querySelectorAll(".word")) o.remove();
         const e = document.createElement("div");
         e.className = `word ${cls}`;
         e.textContent = text;
-        box.append(e);
+        box2.append(e);
         const half = e.offsetWidth / 2 + 4;
         e.style.left = `${Math.round(Math.max(half, Math.min(b.width - half, t.left - b.left + z.pos * t.width)))}px`;
         setTimeout(() => e.remove(), 900);
@@ -16749,7 +16778,7 @@ void main() {
     ), cv = (
       /** @type {HTMLCanvasElement} */
       $3("#forge")
-    ), box = $3("#f-box");
+    ), box2 = $3("#f-box");
     cv.width = FW;
     cv.height = FH;
     const g = cv.getContext("2d"), img = g.createImageData(FW, FH), px2 = new Uint32Array(img.data.buffer), base = new Uint32Array(FW * FH);
@@ -16826,11 +16855,11 @@ void main() {
     }
     const phase = () => !J ? "" : dip >= 0 ? "dip" : J.hits.length < J.n ? "shape" : !J.done ? "extra" : J.mix === void 0 ? "mix" : "quench";
     const word = (text, x, y, cls = "") => {
-      for (const o of box.querySelectorAll(".word")) o.remove();
-      const e = document.createElement("div"), b = cv.getBoundingClientRect(), a = box.getBoundingClientRect();
+      for (const o of box2.querySelectorAll(".word")) o.remove();
+      const e = document.createElement("div"), b = cv.getBoundingClientRect(), a = box2.getBoundingClientRect();
       e.className = `word ${cls}`;
       e.textContent = text;
-      box.append(e);
+      box2.append(e);
       const half = e.offsetWidth / 2 + 4;
       e.style.bottom = "auto";
       e.style.top = `${cls.startsWith("big") ? -14 : -6}px`;
@@ -17014,7 +17043,7 @@ void main() {
       else heat();
     });
     function fit() {
-      const w = box.clientWidth, side = $3("#side").clientHeight, free = side - $3("#coins").offsetHeight - $3("#tabs").offsetHeight - 122, low = phase() === "mix", ask = phase() === "extra", key = `${w},${side},${low}${ask}`;
+      const w = box2.clientWidth, side = $3("#side").clientHeight, free = side - $3("#coins").offsetHeight - $3("#tabs").offsetHeight - 122, low = phase() === "mix", ask = phase() === "extra", key = `${w},${side},${low}${ask}`;
       if (key === size || !w) return;
       size = key;
       const d = devicePixelRatio || 1;
@@ -17427,7 +17456,7 @@ void main() {
   var U = 88;
   var HALF = 28;
   function createTree(G2, D2) {
-    const S4 = G2.S, box = $("#tree"), map = $("#map"), world = $("#world"), card = $("#card"), els = /* @__PURE__ */ new Map(), lines = /* @__PURE__ */ new Map(), f = D2.fmt;
+    const S4 = G2.S, box2 = $("#tree"), map = $("#map"), world = $("#world"), card = $("#card"), els = /* @__PURE__ */ new Map(), lines = /* @__PURE__ */ new Map(), f = D2.fmt;
     const color = Object.fromEntries(D2.BRANCHES.map((b) => [b.id, b.color]));
     let x = 0, y = 0, k = 1, sel = (
       /** @type {any} */
@@ -17555,7 +17584,7 @@ void main() {
       show(v) {
         if (v === open2) return;
         open2 = v;
-        box.hidden = !v;
+        box2.hidden = !v;
         $("#app").classList.toggle("treeing", v);
         pts.clear();
         if (v) {
@@ -17587,6 +17616,223 @@ void main() {
         setTimeout(() => e.classList.remove("pop1"), 450);
       }
     };
+  }
+
+  // src/village-art.js
+  var BLUE = [4937348, 6123429, 7506626];
+  var BY = GY - 6;
+  var GRASS = BIOMES[0].near;
+  var box = (b, x, y, w, h, r, m = 2) => {
+    b.rect(x - 1, y - 1, w + 2, h + 2, INK);
+    b.rect(x, y, w, h, r[m]);
+    b.rect(x, y, w, 1, r[m + 1]);
+    b.rect(x + w - 2, y + 1, 2, h - 1, r[m - 1]);
+  };
+  var roof = (b, x, y, w, h, r, over2 = 2) => {
+    const c = x + w / 2, W3 = w / 2 + over2;
+    for (let j = 0; j < h; j++) {
+      const u = Math.max(1, Math.round(W3 * (j + 1) / h));
+      b.rect(Math.round(c - u) - 1, y - h + j, u * 2 + 2, 1, INK);
+      b.rect(Math.round(c - u), y - h + j, u * 2, 1, j % 3 === 2 ? r[0] : r[1]);
+      b.rect(Math.round(c - u), y - h + j, Math.max(1, u >> 1), 1, j % 3 === 2 ? r[1] : r[2]);
+    }
+    b.rect(Math.round(c) - 1, y - h - 1, 2, 1, INK);
+    b.rect(Math.round(c - W3) - 1, y, Math.round(W3 * 2) + 2, 1, INK);
+  };
+  var pane = (b, x, y, w = 3, h = 4) => {
+    b.rect(x - 1, y - 1, w + 2, h + 2, INK);
+    b.rect(x, y, w, h, FIRE[3]);
+    b.rect(x, y + h - 1, w, 1, FIRE[2]);
+  };
+  var door = (b, x, y, w = 5, h = 8) => {
+    b.rect(x - 1, y - h - 1, w + 2, h + 1, INK);
+    b.rect(x, y - h, w, h, WOOD[1]);
+    b.rect(x, y - h, 1, h, WOOD[2]);
+    b.rect(x + w - 2, y - 4, 1, 1, GOLD[3]);
+  };
+  var keep = (b, x, top, w, base, r) => {
+    box(b, x, top, w, base - top, STONE, 2);
+    for (let i = 0; i < w; i += 4) {
+      b.rect(x + i - 1, top - 4, 4, 4, INK);
+      b.rect(x + i, top - 3, 2, 3, STONE[3]);
+    }
+    if (r) roof(b, x, top - 3, w, r, BLUE);
+  };
+  var ART = {
+    castle(b) {
+      const y = GY - 18;
+      keep(b, 108, 44, 74, y, 0);
+      for (const [x, t, w, r] of [[102, 34, 11, 11], [177, 34, 11, 11], [124, 28, 12, 13], [154, 28, 12, 13]]) keep(b, x, t, w, y, r);
+      keep(b, 137, 20, 16, y, 14);
+      for (const [x, z] of [[106, 42], [181, 42], [129, 38], [159, 38], [143, 30], [143, 42], [118, 54], [170, 54]]) pane(b, x, z, 3, 5);
+      b.rect(144, 0, 1, 7, INK);
+      b.rect(145, 0, 7, 4, BLOOD[1]);
+      b.rect(145, 1, 5, 2, BLOOD[2]);
+    },
+    wall(b) {
+      const y = GY - 24;
+      box(b, 88, y, 152, 20, STONE, 1);
+      for (let x = 88; x < 240; x += 8) {
+        b.rect(x - 1, y - 5, 6, 5, INK);
+        b.rect(x, y - 4, 4, 4, STONE[2]);
+        b.rect(x, y - 4, 4, 1, STONE[3]);
+      }
+      for (let j = 0; j < 4; j++) for (let x = 90 + (j & 1) * 5; x < 238; x += 10) b.rect(x, y + 3 + j * 4, 7, 1, STONE[0]);
+    },
+    watch(b) {
+      const x = 222, y = BY - 34;
+      box(b, x, y, 10, 34, WOOD, 2);
+      for (let j = 0; j < 4; j++) b.rect(x, y + 6 + j * 7, 10, 1, WOOD[0]);
+      box(b, x - 3, y - 8, 16, 8, WOOD, 2);
+      b.rect(x - 1, y - 6, 12, 4, INK);
+      b.rect(x + 3, y - 5, 4, 3, FIRE[3]);
+      roof(b, x - 3, y - 8, 16, 7, [BRICK[0], BRICK[1], BRICK[2]], 1);
+      door(b, x + 3, BY, 4, 7);
+    },
+    chapel(b) {
+      const x = 153;
+      box(b, x, BY - 21, 19, 21, STONE, 3);
+      roof(b, x, BY - 21, 19, 10, BLUE);
+      box(b, x + 6, BY - 39, 7, 14, STONE, 3);
+      roof(b, x + 6, BY - 39, 7, 9, BLUE, 1);
+      b.rect(x + 9, BY - 53, 1, 5, GOLD[2]);
+      b.rect(x + 8, BY - 52, 3, 1, GOLD[3]);
+      b.rect(x + 8, BY - 36, 3, 4, INK);
+      b.rect(x + 8, BY - 35, 3, 2, GOLD[2]);
+      pane(b, x + 8, BY - 18, 3, 5);
+      door(b, x + 7, BY, 5, 8);
+    },
+    house(b) {
+      const x = 128;
+      box(b, x, BY - 25, 21, 25, HOLY, 2);
+      b.rect(x, BY - 14, 21, 2, WOOD[1]);
+      b.rect(x + 10, BY - 25, 1, 12, WOOD[1]);
+      b.rect(x + 13, BY - 38, 5, 9, INK);
+      b.rect(x + 14, BY - 37, 3, 8, BRICK[2]);
+      roof(b, x, BY - 25, 21, 11, [BRICK[0], BRICK[1], BRICK[2]]);
+      pane(b, x + 3, BY - 21);
+      pane(b, x + 14, BY - 21);
+      pane(b, x + 14, BY - 9);
+      door(b, x + 4, BY);
+    },
+    cabin(b) {
+      const x = 91;
+      box(b, x, BY - 15, 20, 15, WOOD, 2);
+      for (let j = 1; j < 4; j++) b.rect(x, BY - 15 + j * 4, 20, 1, WOOD[1]);
+      b.rect(x + 2, BY - 25, 5, 9, INK);
+      b.rect(x + 3, BY - 24, 3, 8, STONE[1]);
+      roof(b, x, BY - 15, 20, 9, [GOLD[0], GOLD[1], GOLD[2]]);
+      pane(b, x + 13, BY - 10);
+      door(b, x + 4, BY);
+    },
+    market(b) {
+      const x = 176;
+      b.rect(x, BY - 13, 2, 13, INK);
+      b.rect(x + 18, BY - 13, 2, 13, INK);
+      box(b, x + 1, BY - 6, 18, 6, WOOD, 2);
+      for (let i = 0; i < 6; i++) {
+        b.rect(x - 2 + i * 4, BY - 18, 4, 6, INK);
+        b.rect(x - 2 + i * 4, BY - 17, 4, 4, i & 1 ? HOLY[2] : BLOOD[2]);
+      }
+      b.rect(x - 3, BY - 18, 1, 5, INK);
+      b.rect(x + 22, BY - 18, 1, 5, INK);
+      for (const [i, c] of [[2, BLOOD[2]], [6, GOLD[2]], [10, GRASS[2]], [14, FIRE[1]]]) {
+        b.rect(x + i, BY - 9, 3, 2, c);
+      }
+    },
+    smithy(b) {
+      const x = 198;
+      box(b, x, BY - 14, 20, 14, STONE, 1);
+      b.rect(x + 13, BY - 30, 6, 13, INK);
+      b.rect(x + 14, BY - 29, 4, 12, BRICK[1]);
+      b.rect(x + 14, BY - 29, 2, 12, BRICK[2]);
+      roof(b, x, BY - 14, 20, 8, [IRON[0], IRON[1], IRON[2]]);
+      b.rect(x + 2, BY - 9, 9, 9, INK);
+      b.rect(x + 3, BY - 8, 7, 8, FIRE[0]);
+      b.rect(x + 4, BY - 5, 5, 5, FIRE[2]);
+      b.rect(x + 5, BY - 3, 3, 3, FIRE[3]);
+      pane(b, x + 14, BY - 9, 3, 3);
+    },
+    well(b) {
+      const x = 115;
+      b.rect(x, BY - 14, 1, 9, INK);
+      b.rect(x + 9, BY - 14, 1, 9, INK);
+      roof(b, x, BY - 13, 10, 5, [WOOD[0], WOOD[1], WOOD[2]], 1);
+      b.rect(x + 5, BY - 12, 1, 4, INK);
+      b.rect(x + 4, BY - 9, 3, 2, WOOD[2]);
+      box(b, x, BY - 6, 10, 6, STONE, 2);
+      b.rect(x + 1, BY - 5, 8, 1, METAL[3][1]);
+    },
+    farm(b) {
+      for (let j = 0; j < 2; j++) for (let x = 200 + j * 2; x < 240; x += 4) {
+        b.rect(x, GY - 7 + j * 3, 1, 5, GOLD[1]);
+        b.rect(x - 1, GY - 9 + j * 3, 3, 3, GOLD[2]);
+        b.rect(x, GY - 9 + j * 3, 1, 2, GOLD[3]);
+      }
+    }
+  };
+  var BACK = ["castle", "mound", "wall", "watch", "chapel", "house", "cabin", "market", "smithy", "well", "farm"];
+  var mound = (b) => {
+    for (let j = 0; j < 7; j++) {
+      const x = 84 + Math.round((6 - j) ** 1.5 * 0.7);
+      b.rect(x, GY - 7 + j, 240 - x, 1, j ? GRASS[j > 3 ? 0 : 1] : GRASS[2]);
+    }
+  };
+  function paintVillage(b, built, skip = "") {
+    if (!built) return;
+    const on = new Set(BUILDINGS.slice(0, built).map((x) => x.id));
+    for (const id of BACK) if (id === "mound") mound(b);
+    else if (on.has(id) && id !== skip) ART[id](b);
+  }
+  function paintRise(b, id, k) {
+    let top = GY;
+    ART[id]({ rect: (x, y) => {
+      top = Math.min(top, y);
+    } });
+    const cut2 = GY - Math.round((GY - top) * k);
+    ART[id]({ rect: (x, y, w, h, c) => {
+      const y0 = Math.max(y, cut2);
+      if (y0 < y + h) b.rect(x, y0, w, y + h - y0, c);
+    } });
+  }
+  function boundsOf(id) {
+    let x0 = 999, y0 = 999, x1 = 0, y1 = 0;
+    ART[id]({ rect: (x, y, w, h) => {
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x + w);
+      y1 = Math.max(y1, y + h);
+    } });
+    return [x0, y0, x1, y1];
+  }
+  var SMOKE = { cabin: [95, BY - 27], house: [144, BY - 40], smithy: [216, BY - 32] };
+  var COATS = [BLOOD, METAL[3], GOLD, METAL[4], BRICK, METAL[2], WOOD];
+  var HAIR = [WOOD[0], GOLD[1], BRICK[0], IRON[1], WOOD[1]];
+  function paintLife(b, built, n, t, cheer) {
+    if (!built) return;
+    const on = new Set(BUILDINGS.slice(0, built).map((x) => x.id));
+    for (const [id, [x, y]] of Object.entries(SMOKE)) if (on.has(id)) for (let i = 0; i < 3; i++) {
+      const u = (t * 0.35 + i / 3 + x * 0.1) % 1, s = u < 0.35 ? 2 : u < 0.75 ? 3 : 2;
+      b.rect(Math.round(x + Math.sin(u * 5 + x) * 2 + u * 4), Math.round(y - u * 13), s, s, u < 0.5 ? HOLY[2] : HOLY[1]);
+    }
+    for (let i = 0; i < n; i++) {
+      const sp = 0.13 + i * 7 % 5 * 0.03, a = t * sp + i * 2.4, mid = 94 + i * 53 % 136, x = Math.round(Math.max(90, Math.min(234, mid + Math.sin(a) * 16))), v = Math.cos(a), go = Math.abs(v) > 0.3 && !cheer, up = cheer ? Math.max(0, Math.round(Math.sin(t * 11 + i * 1.7) * 3 * cheer)) : 0, y = GY - 2 - i % 3 - up, c = COATS[i % 7], leg = go && Math.sin(t * 9 + i) > 0 ? 1 : 0;
+      b.rect(x - 1, y - 9, 5, 9, INK);
+      b.rect(x, y - 10, 3, 1, INK);
+      b.rect(x, y - 9, 3, 1, HAIR[i % 5]);
+      b.rect(v > 0 ? x : x + 2, y - 8, 1, 2, HAIR[i % 5]);
+      b.rect(v > 0 ? x + 1 : x, y - 8, 2, 2, 16044475);
+      b.rect(x, y - 6, 3, 4, c[2]);
+      b.rect(x, y - 6, 1, 4, c[3] ?? c[2]);
+      b.rect(x + leg, y - 2, 1, 2, WOOD[1]);
+      b.rect(x + 2 - leg, y - 2, 1, 2, WOOD[1]);
+      if (cheer) {
+        b.rect(x - 2, y - 10, 1, 4, INK);
+        b.rect(x + 4, y - 10, 1, 4, INK);
+        b.rect(x - 2, y - 11, 1, 2, 16044475);
+        b.rect(x + 4, y - 11, 1, 2, 16044475);
+      }
+    }
   }
 
   // src/ui.js
@@ -17622,6 +17868,21 @@ void main() {
         faces.set(id, u);
       }
       return `<img class="face" alt="" src="${u}">`;
+    };
+    const homes = /* @__PURE__ */ new Map(), home = (id) => {
+      let u = homes.get(id);
+      if (!u) {
+        const [a, y, c, d] = boundsOf(id), w = Math.min(c - a, 46), v = document.createElement("canvas");
+        v.width = w;
+        v.height = d - y;
+        const g = v.getContext("2d"), x0 = a + Math.round((c - a - w) / 2);
+        paintRise({ rect: (x, z, i, j, k) => {
+          g.fillStyle = `#${k.toString(16).padStart(6, "0")}`;
+          g.fillRect(x - x0, z - y, i, j);
+        } }, id, 1);
+        homes.set(id, u = `<span class="bld"><img src="${v.toDataURL()}" width="${w}" height="${d - y}" alt=""></span>`);
+      }
+      return u;
     };
     let bodyKey = "", bodyUrl = "";
     const wearing = () => {
@@ -17697,12 +17958,16 @@ void main() {
           return `<div class="slot">${g ? icon(s.id, g.tier, 44) : `<span class="empty">${icon(s.id, -1, 44)}</span>`}${mixTag(g)}<span>${g ? D2.itemName(s.id, g.tier) : `${s.name} 없음`}</span>${g ? `<i class="q${g.q}">${D2.QUALITY[g.q].name}${g.plus ? ` +${g.plus}` : ""}</i>` : ""}</div>`;
         }).join("")}</div></section>
       ${(() => {
-          const m = D2.MON.demon, on = S4.hunt?.id === "demon" || S4.asks.some((a) => a.id === "demon");
-          return `<section class="row mon ${on ? "on" : ""}">${P >= m.need ? face("demon") : `<span class="dark">${face("demon")}</span>`}<div class="grow"><h3>마왕 토벌</h3><p class="${P >= m.need ? "ok" : "no"}">필요 전투력 ${f(m.need)}</p></div><button ${esc("ask:demon", on, "red")}>${on ? "토벌 중" : "부탁"}</button></section>`;
-        })()}
-      ${(() => {
           const n = S4.tower + 1, end = S4.tower >= D2.TOWER_TOP, need2 = D2.floorNeed(n), on = !!G2.B.climb;
           return `<section class="row mlv ${on ? "on" : ""}"><div class="grow"><h3>마왕의 탑 <small>${S4.tower}/${D2.TOWER_TOP}층</small></h3><div class="xp tw"><i style="width:${S4.tower}%"></i></div><p>${end ? "꼭대기까지 올랐습니다" : `${n}층 필요 전투력 <b class="${P >= need2 ? "ok" : "no"}">${f(need2)}</b> · 보상 ${icon("stone", 0, 22)}${f(D2.floorStone(S4, n))}`}</p><p>${end ? "" : on ? "오르고 있습니다" : P >= need2 ? "곧 탑으로 떠납니다" : "전투력이 모이면 용사가 스스로 다시 오릅니다"}</p></div></section>`;
+        })()}
+      ${(() => {
+          const o = D2.nextBuilding(S4), n = D2.people(S4), m = o && D2.MINES[o.metal].ore;
+          return `<h2>마을 재건 <small>주민 ${n}명 · ${S4.built}/${D2.BUILDINGS.length}채</small></h2>${o ? `<section class="row">${n >= o.people ? home(o.id) : `<span class="dark">${home(o.id)}</span>`}<div class="grow"><h3>${o.name}</h3><p>${o.desc}</p><p><span class="${n >= o.people ? "ok" : "no"}">주민 ${n}/${o.people}</span> · <span class="${S4.ingot[o.metal] >= o.ingot ? "ok" : "no"}">${m} 주괴 ${f(S4.ingot[o.metal])}/${o.ingot}</span></p></div><button ${esc("build", !D2.canBuild(S4), "gold")}>짓기</button></section>` : ""}${S4.built ? `<div class="town">${D2.BUILDINGS.slice(0, S4.built).reverse().map((x) => `<div>${home(x.id)}<span>${x.name}<small>${x.desc}</small></span></div>`).join("")}</div>` : `<p class="log">용사가 탑에서 구한 사람들이 야영지에 모여 마을을 짓습니다.</p>`}`;
+        })()}
+      ${(() => {
+          const m = D2.MON.demon, on = S4.hunt?.id === "demon" || S4.asks.some((a) => a.id === "demon");
+          return `<section class="row mon ${on ? "on" : ""}">${P >= m.need ? face("demon") : `<span class="dark">${face("demon")}</span>`}<div class="grow"><h3>마왕 토벌</h3><p class="${P >= m.need ? "ok" : "no"}">필요 전투력 ${f(m.need)}</p></div><button ${esc("ask:demon", on, "red")}>${on ? "토벌 중" : "부탁"}</button></section>`;
         })()}
       <h2>네임드 토벌 <small>잡고 3분 뒤 다시 나타납니다</small></h2>${D2.NAMED.filter((m, i) => !i || S4.named[m.id] || P >= D2.NAMED[i - 1].need).reverse().map(namedRow).join("")}
       <h2>몬스터 도감 <small>재료는 제작 창에서 부탁합니다</small></h2>${D2.MONSTERS.filter((m) => m.side !== "boss" && (m.region <= S4.mineOpen + 1 || P >= m.need)).map((m) => {
@@ -17719,7 +17984,7 @@ void main() {
     }, give: () => {
       G2.give();
       craftTier = Math.min(craftTier, 6);
-    }, offer: G2.offer, pump: () => G2.pump(), pour: () => G2.pour(), reset: () => {
+    }, offer: G2.offer, build: G2.build, pump: () => G2.pump(), pour: () => G2.pour(), reset: () => {
       asked = true;
     }, keep: () => {
       asked = false;
@@ -17829,7 +18094,7 @@ void main() {
       html("#coins", `<span title="신성석">${icon("stone", 0, 22)}<em>신성석</em> <b>${f(S4.stone)}</b></span>`);
       set("#power", f(P));
       const m = G2.B.mon, hu = S4.hunt, bs = G2.B.state;
-      set("#where", G2.B.climb && (G2.B.away || bs === "wait") ? `마왕의 탑 ${m.floor}층 · ${m.name}` : G2.B.away || bs === "wait" && hu ? `${D2.REGIONS[m.region - 1].name} · ${m.name}${hu && !D2.isBig(hu.id) ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ""}` : `용사의 야영지 · ${bs === "home" ? G2.B.mood === "train" ? "수련 중" : "쉬는 중" : bs === "return" ? "귀환" : "출발"}`);
+      set("#where", G2.B.climb && (G2.B.away || bs === "wait") ? `마왕의 탑 ${m.floor}층 · ${m.name}` : G2.B.away || bs === "wait" && hu ? `${D2.REGIONS[m.region - 1].name} · ${m.name}${hu && !D2.isBig(hu.id) ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ""}` : `${D2.placeName(S4)} · ${bs === "home" ? G2.B.mood === "train" ? "수련 중" : "쉬는 중" : bs === "return" ? "귀환" : "출발"}`);
       set("#snd", S4.sound ? "소리 켬" : "소리 끔");
       $2("#snd").setAttribute("aria-pressed", String(S4.sound));
       set("#hint", G2.advice());
@@ -17873,7 +18138,7 @@ void main() {
       const top = Math.min(6, S4.mineOpen === 6 ? 6 : S4.mineOpen - 1), dot = { mine: false, smelt: G2.melted() || !S4.furnace.n && G2.canLoad(S4.mineOpen - 1) >= 2, craft: !!S4.gift || !!S4.forging || D2.SLOTS.some((s) => {
         for (let t = top; t > (S4.gear[s.id]?.tier ?? -1); t--) if ((t < 6 || s.id === "sword") && G2.canCraft(s.id, t)) return true;
         return false;
-      }), hero: P >= D2.MON.demon.need && !S4.won || !S4.hunt && !!D2.bestNamed(S4), bless: D2.NODES.some((x) => D2.canUnlock(S4, x)) };
+      }), hero: D2.canBuild(S4) || P >= D2.MON.demon.need && !S4.won || !S4.hunt && !!D2.bestNamed(S4), bless: D2.NODES.some((x) => D2.canUnlock(S4, x)) };
       for (const [k] of TABS) {
         const b = $2(`[data-tab=${k}]`);
         b.setAttribute("aria-pressed", String(k === tab));
@@ -17997,9 +18262,9 @@ void main() {
         follow();
       },
       pop(text, x, y, cls = "") {
-        const box = $2("#pops");
-        if (box.children.length > 5) box.firstElementChild.remove();
-        for (const o of box.children) if (
+        const box2 = $2("#pops");
+        if (box2.children.length > 5) box2.firstElementChild.remove();
+        for (const o of box2.children) if (
           /** @type {any} */
           o.dataset.y === String(y)
         ) o.remove();
@@ -18008,7 +18273,7 @@ void main() {
         e.dataset.y = String(y);
         e.textContent = text;
         e.style.top = `${y}%`;
-        box.append(e);
+        box2.append(e);
         setTimeout(() => e.remove(), calm2 ? 1500 : 1300);
         void x;
       },
@@ -18343,6 +18608,19 @@ void main() {
     S3.crafted++;
     save();
   };
+  G.build = () => {
+    if (!canBuild(S3)) return;
+    const o = nextBuilding(S3);
+    S3.ingot[o.metal] -= o.ingot;
+    S3.built++;
+    V3.rise = { id: o.id, t: 0 };
+    V3.cheer = 3.6;
+    sfx.play("hammer");
+    V3.later.push([0.35, () => sfx.play("hammer", 3)], [0.7, () => sfx.play("hammer", 6)], [1.05, () => sfx.play("gift")]);
+    G.ui.pop(`${o.name} 완성!`, 50, 19, "gold");
+    G.ui.pop(o.desc, 50, 27, "good");
+    save();
+  };
   G.give = () => {
     const g = S3.gift;
     if (!g) return;
@@ -18500,6 +18778,11 @@ void main() {
   };
   var pickLook = () => Math.min(6, pickTier(S3));
   var V3 = {
+    cheer: 0,
+    rise: (
+      /** @type {any} */
+      null
+    ),
     fever: 0,
     time: 0,
     stop: 0,
@@ -18729,6 +19012,14 @@ void main() {
         if (m.side === "named") G.ui.pop(`신성석 +${fmt(h.stone ?? 0)}`, 50, 30, "gold");
         for (let i = 0; i < (m.side === "named" ? 9 : Math.min(8, h.got)); i++) loot(m.side === "named" ? "stone" : h.id, 0, e.x, GY2 - 18, 1);
         sfx.play("gift");
+      } else if (e.climb) {
+        const n = people(S3) - people({ tower: e.climb.from });
+        if (n > 0) {
+          V3.cheer = 3.2;
+          G.ui.say(`${n}명을 구해 왔어요!`);
+          G.ui.pop(`주민 +${n}명`, 50, 27, "good");
+          sfx.play("gift");
+        }
       }
       save();
     } else if (type === "won") {
@@ -18885,6 +19176,19 @@ void main() {
     V3.holy = Math.max(0, V3.holy - dt);
     V3.pickShake = Math.max(0, V3.pickShake - dt * 4);
     V3.warn = Math.max(0, V3.warn - dt);
+    if (V3.cheer > 0) V3.cheer -= dt;
+    if (V3.rise && (V3.rise.t += dt) > 1.1) {
+      if (B.camp) {
+        const [x0, y0, x1] = boundsOf(V3.rise.id);
+        ring((x0 + x1) / 2, (y0 + GY2) / 2, 40, 16768876, 1);
+        burst((x0 + x1) / 2, GY2 - 8, 16, [16777215, 16768876, 16038992], 130, { scr: 1 });
+        shake(2);
+      }
+      V3.rise = null;
+    } else if (V3.rise && B.camp && !calm) {
+      const [x0, , x1] = boundsOf(V3.rise.id);
+      if (Math.random() < 0.5) dust(rand3(x0, x1), GY2 - 5, 2, 1);
+    }
     if (V3.pour) {
       V3.pour.t += dt;
       if (V3.pour.t > 1.1) V3.pour = null;
@@ -18942,9 +19246,9 @@ void main() {
       save();
     }
   }
-  var ST = { foe: makeStyle({ z: 0.37 }), hero: makeStyle({ z: Z.HERO }), prop: makeStyle({ z: 0.44 }), tool: makeStyle({ z: 0.4 }), ore: makeStyle({ z: 0.39 }), bit: makeStyle({ z: 0.34 }), glow: makeStyle({ z: 0.33, emis: 110 }), fire: makeStyle({ z: 0.442, emis: 120 }), shadow: makeStyle({ z: 0.405 }) };
+  var ST = { foe: makeStyle({ z: 0.37 }), hero: makeStyle({ z: Z.HERO }), prop: makeStyle({ z: 0.44 }), town: makeStyle({ z: 0.45 }), tool: makeStyle({ z: 0.4 }), ore: makeStyle({ z: 0.39 }), bit: makeStyle({ z: 0.34 }), glow: makeStyle({ z: 0.33, emis: 110 }), fire: makeStyle({ z: 0.442, emis: 120 }), shadow: makeStyle({ z: 0.405 }) };
   var FL2 = { add: { blend: "add", lit: false, z: 0.32, gain: 1 }, alpha: { blend: "alpha", lit: false, z: 0.33, gain: 1 }, back: { blend: "add", lit: false, z: 0.5, gain: 1 } };
-  var stamp2 = (keep = 0) => {
+  var stamp2 = (keep2 = 0) => {
     let a = (
       /** @type {number[]} */
       []
@@ -18959,13 +19263,13 @@ void main() {
     return { shape(key, fig, build) {
       if (key !== last2) {
         last2 = key;
-        const old = keep ? kept.get(key) : null;
+        const old = keep2 ? kept.get(key) : null;
         if (old) a = old;
         else {
           build();
-          if (keep) {
+          if (keep2) {
             a = [];
-            if (kept.size >= keep) kept.delete(kept.keys().next().value);
+            if (kept.size >= keep2) kept.delete(kept.keys().next().value);
             kept.set(key, a);
           } else a.length = 0;
           fig.draw(rec, 0, 0);
@@ -18976,7 +19280,7 @@ void main() {
       for (let i = 0; i < a.length; i += 5) b.rect(x + a[i], y + a[i + 1], a[i + 2], a[i + 3], a[i + 4]);
     } };
   };
-  var ink = { hero: stamp2(), rock: stamp2(80), pick: stamp2(160), bel: stamp2(), anvil: stamp2(), hammer: stamp2(), foe: /* @__PURE__ */ new Map() };
+  var ink = { town: stamp2(), hero: stamp2(), rock: stamp2(80), pick: stamp2(160), bel: stamp2(), anvil: stamp2(), hammer: stamp2(), foe: /* @__PURE__ */ new Map() };
   var foeInk = (id) => {
     let m = ink.foe.get(id);
     if (!m) {
@@ -19189,7 +19493,17 @@ void main() {
         batch.rect(Math.round(c + Math.sin(i * 7 + t * 0.6) * 28), Math.round(FY2 - 18 - u * 62), 1, 1, 16774876);
       }
     }
-    if (B.camp) drawCamp(r, bx, t);
+    if (B.camp) {
+      if (S3.built) {
+        const skip = V3.rise?.id ?? "", at = { rect: (x, y, w, h, c) => batch.rect(x + bx, y, w, h, c) };
+        batch.style(ST.town);
+        ink.town.shape(`${S3.built}/${skip}`, { draw: (b) => paintVillage(b, S3.built, skip) }, () => {
+        }).draw(batch, bx, 0);
+        if (V3.rise) paintRise(at, V3.rise.id, Math.min(1, V3.rise.t));
+        paintLife(at, S3.built, Math.min(14, 1 + Math.floor(people(S3) / 9)), calm ? 0 : t, Math.min(1, Math.max(0, V3.cheer)));
+      }
+      drawCamp(r, bx, t);
+    }
     for (const f of B.foes) {
       if (f.act === "die" && f.gone >= 1) continue;
       const M = V3.monFig, s = rig(f), lift = M.lift(f, t), y = GY2 - f.y - lift;
