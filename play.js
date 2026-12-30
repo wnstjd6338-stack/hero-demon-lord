@@ -13457,11 +13457,13 @@ void main() {
       ["spirit4", "spirit", "정령 군단", "정령이 0.6초마다 두드립니다", { haste: 0.4 }]
     ]
   ];
+  var BLADE = [1.4, 1.7, 2.2, 3, 4, 5];
+  var PICK = [2, 2.5, 3.5, 5, 7, 10];
   for (let k = 0; k < 6; k++) {
     const y = -(2 * k + 1), root = k ? `pick${k}` : "", [a, b, c, d] = SIDE2[k];
-    add("mine", `edge${k}`, -1, y, root, mineCost(k, 1), ["pick", k], EDGE[k][0], "곡괭이 데미지가 1.4배가 됩니다", { dmg: 1.4 });
-    add("mine", `heft${k}`, 1, y, root, mineCost(k, 1.4), ["pick", k], EDGE[k][1], "곡괭이 데미지가 1.4배가 됩니다", { dmg: 1.4 });
-    add("mine", `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ["pick", k + 1], PICKS[k], "곡괭이 데미지가 1.7배가 됩니다", { dmg: 1.7, pick: 1 });
+    add("mine", `edge${k}`, -1, y, root, mineCost(k, 1), ["pick", k], EDGE[k][0], `곡괭이 데미지가 ${BLADE[k]}배가 됩니다`, { dmg: BLADE[k] });
+    add("mine", `heft${k}`, 1, y, root, mineCost(k, 1.4), ["pick", k], EDGE[k][1], `곡괭이 데미지가 ${BLADE[k]}배가 됩니다`, { dmg: BLADE[k] });
+    add("mine", `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ["pick", k + 1], PICKS[k], `곡괭이 데미지가 ${PICK[k]}배가 됩니다`, { dmg: PICK[k], pick: 1 });
     for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add("mine", n[0], x, y, from, mineCost(k, m), [n[1], n[1] === "ore" ? k : 0], n[2], n[3], n[4]);
   }
   [["short1", "calm1", 0, "모여드는 빛", 0.15], ["short2", "short1", 1, "응축된 빛", 0.15], ["short3", "short2", 2, "찰나의 성소", 0.15], ["short4", "short3", 3, "신의 찰나", 0.1]].reduce((left, [id, from, k, name, n]) => {
@@ -13469,7 +13471,7 @@ void main() {
     add("mine", id, 4, -(2 * k + 1), from, mineCost(k, 2.4), ["narrow", 0], name, `채굴 막대의 길이가 처음의 ${Math.round(left * 100)}%로 줄어 더 빨리 때릴 수 있습니다. 붉은 구간의 크기는 그대로입니다`, { short: n });
     return left;
   }, 1);
-  add("mine", "genesis", 0, -13, "pick6 smash2", mineCost(6, 1.6), ["pick", 6], "창세의 곡괭이", "곡괭이 데미지가 3배가 되고, 이중 타격이 반드시 터집니다", { dmg: 3, twin: 1 });
+  add("mine", "genesis", 0, -13, "pick6 smash2", mineCost(6, 1.6), ["pick", 6], "창세의 곡괭이", "곡괭이 데미지가 20배가 되고, 이중 타격이 반드시 터집니다", { dmg: 20, twin: 1 });
   add("fever", "fgain1", -4, -1, "eye2", mineCost(0, 3), ["flame", 0], "뜨거운 손", "피버 게이지가 25% 더 찹니다", { fgain: 0.25 });
   add("fever", "flen1", -5, -2, "fgain1", mineCost(1, 1.8), ["hourglass", 0], "식지 않는 열기", "피버타임이 5초에서 6.5초로 길어집니다", { flen: 1.5 });
   add("fever", "fpow1", -6, -2, "flen1", mineCost(1, 3), ["burst", 0], "불타는 곡괭이", "피버타임의 데미지가 40% 오릅니다", { fpow: 0.4 });
@@ -13617,8 +13619,8 @@ void main() {
   var pickTier = (S4) => stats(S4).pick;
   var pickPower = (S4) => 5 * stats(S4).dmg;
   var barLen = (S4) => 1 - stats(S4).short;
-  var ROCKS = [[120, 0.4, 3], [900, 0.42, 10], [3600, 0.5, 32], [8e3, 0.6, 90], [16e3, 0.8, 260], [3e4, 1, 800]];
-  var rockHp = (t) => ROCKS[t][0];
+  var ROCKS = [[95, 0.4, 3, 1.08], [850, 0.42, 10, 1.1], [7500, 0.5, 32, 1.15], [16e4, 0.6, 90, 1.25], [3e7, 0.8, 260, 1.4], [1e10, 1, 800, 1.6]];
+  var rockHp = (t, lv = OPEN_AT[t]) => Math.round(ROCKS[t][0] * Math.pow(ROCKS[t][3], Math.max(0, Math.min(5, lv - OPEN_AT[t]))));
   var feverGain = (S4, perfect) => (1 + stats(S4).fgain) * (perfect ? 1.5 + stats(S4).fperf : 1) / 40;
   var feverMiss = (S4) => stats(S4).keep ? 0 : 0.05;
   var feverTime = (S4) => 5 + stats(S4).flen;
@@ -13768,7 +13770,8 @@ void main() {
   var fmt = (n) => {
     if (n < 1e4) return Math.floor(n).toLocaleString("ko-KR");
     if (n < 1e8) return `${(n / 1e4).toFixed(n < 1e5 ? 1 : 0)}만`;
-    return `${(n / 1e8).toFixed(1)}억`;
+    if (n < 1e12) return `${(n / 1e8).toFixed(n < 1e10 ? 1 : 0)}억`;
+    return `${(n / 1e12).toFixed(n < 1e14 ? 1 : 0)}조`;
   };
 
   // src/world.js
@@ -17930,7 +17933,7 @@ void main() {
   }
   var G = {
     S: S3,
-    rock: { hp: rockHp(S3.mine), max: rockHp(S3.mine), seed: 1, born: 1, gold: false },
+    rock: { hp: rockHp(S3.mine, S3.mlv), max: rockHp(S3.mine, S3.mlv), seed: 1, born: 1, gold: false },
     gauge: { pos: 0, dir: 1, red: 0.5, half: 0.09, lock: 0, count: 0, fever: 0, full: 5 },
     viewW: VW2,
     spirit: 0,
@@ -17960,7 +17963,7 @@ void main() {
   newRed();
   G.newRock = (hurt = 0) => {
     S3.mine = nextOre(S3);
-    const m = rockHp(S3.mine), gold = Math.random() < stats(S3).gold;
+    const m = rockHp(S3.mine, S3.mlv), gold = Math.random() < stats(S3).gold;
     G.rock = { hp: m * (1 - hurt), max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0, gold };
     V3.rockFig = createRock(gold ? "gold" : S3.mine, G.rock.seed);
     if (gold) {
@@ -17992,7 +17995,11 @@ void main() {
       sfx.play("break");
       burst(roomX2(0) + 120, FY2 - 18, R3.gold ? 34 : 22, [...ROCK.slice(2, 6), ...hue.slice(2)], 190);
       ring(roomX2(0) + 120, FY2 - 16, 38, hue[4]);
-      shake(3);
+      shake(d >= R3.max ? 7 : 3);
+      if (d >= R3.max && kind !== "spirit") {
+        ring(roomX2(0) + 120, FY2 - 16, 78, 16777215);
+        burst(roomX2(0) + 120, FY2 - 20, 24, [16777215, 16774072, ...hue.slice(3)], 300);
+      }
       for (let i = 0; i < n; i++) loot("ore", S3.mine, roomX2(0) + 120, FY2 - 26);
       for (let i = 0; i < 3; i++) loot("stone", 0, roomX2(0) + 120, FY2 - 26);
       G.ui.pop(`${MINES[S3.mine].ore} 광석 +${fmt(ore)}   신성석 +${fmt(stone)}`, 50, 62, R3.gold ? "gold" : "good");
@@ -18281,7 +18288,7 @@ void main() {
     S3.asks = S3.asks.filter((h) => isBig(h.id));
     if (S3.hunt && !isBig(S3.hunt.id)) S3.hunt = null;
     if (st.spirit) oreOdds(S3.mlv).forEach((p, i) => {
-      const rocks = Math.floor(t * p * Math.min(0.5, spiritHit(S3) / spiritEvery(S3) / rockHp(i)) * 0.5), l = rockLoot(S3, i, false, () => 0.5);
+      const rocks = Math.floor(t * p * Math.min(0.5, spiritHit(S3) / spiritEvery(S3) / rockHp(i, S3.mlv)) * 0.5), l = rockLoot(S3, i, false, () => 0.5);
       if (!rocks) return;
       a.ore.push([i, rocks * l.ore]);
       S3.ore[i] += rocks * l.ore;

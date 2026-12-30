@@ -23,7 +23,7 @@ if (Q.get('dev')) try { Object.assign(S, D.restore(JSON.parse(Q.get('dev')))); }
 
 // ---- 게임 (규칙 + 연출 사건) ----
 const G = {
-  S, rock: { hp: D.rockHp(S.mine), max: D.rockHp(S.mine), seed: 1, born: 1, gold: false },
+  S, rock: { hp: D.rockHp(S.mine, S.mlv), max: D.rockHp(S.mine, S.mlv), seed: 1, born: 1, gold: false },
   gauge: { pos: 0, dir: 1, red: 0.5, half: 0.09, lock: 0, count: 0, fever: 0, full: 5 },
   viewW: VW, spirit: 0, autoP: 0, hint: '', away: null, ui: /** @type {any} */ (null),
   tabs: ['mine', 'smelt', 'craft', 'hero', 'bless'], room() { return { mine: 0, smelt: 1, craft: 2, hero: 3, bless: 3 }[S.tab]; },
@@ -32,7 +32,7 @@ const part = (id) => S.parts[id] ?? 0;
 G.redHalf = () => 0.075 * (1 + D.stats(S).red) / D.barLen(S);      // 막대 길이에 대한 비율
 const newRed = () => { const g = G.gauge; g.half = G.redHalf(); let p; do p = g.half + 0.03 + Math.random() * (0.94 - 2 * g.half); while (Math.abs(p - g.red) < 0.16); g.red = p; };
 newRed();
-G.newRock = (hurt = 0) => { S.mine = D.nextOre(S); const m = D.rockHp(S.mine), gold = Math.random() < D.stats(S).gold; G.rock = { hp: m * (1 - hurt), max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0, gold }; V.rockFig = A.createRock(gold ? 'gold' : S.mine, G.rock.seed); if (gold) { G.ui.pop('황금 광석 발견!', 50, 57, 'gold'); ring(roomX(0) + 120, FY - 20, 44, W.GOLD[4]); } };
+G.newRock = (hurt = 0) => { S.mine = D.nextOre(S); const m = D.rockHp(S.mine, S.mlv), gold = Math.random() < D.stats(S).gold; G.rock = { hp: m * (1 - hurt), max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0, gold }; V.rockFig = A.createRock(gold ? 'gold' : S.mine, G.rock.seed); if (gold) { G.ui.pop('황금 광석 발견!', 50, 57, 'gold'); ring(roomX(0) + 120, FY - 20, 44, W.GOLD[4]); } };
 /** 광산 레벨이 올랐습니다. 새 광석이 나오기 시작하면 갱도도 깊어집니다 */
 function levelUp(deeper) {
   const t = S.mineOpen - 1, c = W.METAL[t], x = roomX(0) + 120, say = () => G.ui.pop(deeper ? `광산 레벨 ${S.mlv}! 이제 ${josa(D.MINES[t].ore, '이', '가')} 나옵니다` : `광산 레벨 ${S.mlv}!`, 50, 54, 'gold'); sfx.play('level');
@@ -44,7 +44,8 @@ function damageRock(d, kind) {
   num(roomX(0) + 120 + rand(-12, 12), FY - 42 - rand(0, 8), dig(Math.max(1, d)), kind === 'crush' ? 0xffb040 : big ? 0xfff0a8 : kind === 'spirit' ? 0xd6cfe4 : 0xffffff, big);
   if (R.hp <= 0) {
     const { ore, stone } = D.rockLoot(S, S.mine, R.gold, Math.random, G.gauge.fever > 0), n = Math.min(R.gold ? 14 : 8, ore), hue = R.gold ? W.GOLD : W.METAL[S.mine]; S.ore[S.mine] += ore; S.stone += stone; V.breaking = G.gauge.fever > 0 || R.max < D.pickPower(S) * 4 ? 0.17 : 0.34; sfx.play('break');
-    burst(roomX(0) + 120, FY - 18, R.gold ? 34 : 22, [...W.ROCK.slice(2, 6), ...hue.slice(2)], 190); ring(roomX(0) + 120, FY - 16, 38, hue[4]); shake(3);
+    burst(roomX(0) + 120, FY - 18, R.gold ? 34 : 22, [...W.ROCK.slice(2, 6), ...hue.slice(2)], 190); ring(roomX(0) + 120, FY - 16, 38, hue[4]); shake(d >= R.max ? 7 : 3);
+    if (d >= R.max && kind !== 'spirit') { ring(roomX(0) + 120, FY - 16, 78, 0xffffff); burst(roomX(0) + 120, FY - 20, 24, [0xffffff, 0xfff3b8, ...hue.slice(3)], 300); }   // 한 방에 부쉈습니다
     for (let i = 0; i < n; i++) loot('ore', S.mine, roomX(0) + 120, FY - 26); for (let i = 0; i < 3; i++) loot('stone', 0, roomX(0) + 120, FY - 26);
     G.ui.pop(`${D.MINES[S.mine].ore} 광석 +${D.fmt(ore)}   신성석 +${D.fmt(stone)}`, 50, 62, R.gold ? 'gold' : 'good'); const was = S.mineOpen; if (D.addXp(S, D.rockXp(S.mine, R.gold))) levelUp(S.mineOpen > was);
   }
@@ -126,7 +127,7 @@ function offline(sec) {
   if (sec < 90) return; const t = Math.min(7200, sec), a = { sec: t, got: /** @type {any[]} */ ([]), ore: /** @type {any[]} */ ([]), xp: 0, lv: 0 };
   for (const h of [S.hunt, ...S.asks]) if (h && !D.isBig(h.id)) { const n = Math.max(h.got, h.want); S.parts[h.id] = part(h.id) + n; S.total += h.want - h.got > 0 ? h.want - h.got : 0; S.kills[h.id] = (S.kills[h.id] ?? 0) + 1; a.got.push([h.id, n]); }
   S.asks = S.asks.filter((h) => D.isBig(h.id)); if (S.hunt && !D.isBig(S.hunt.id)) S.hunt = null;
-  if (st.spirit) D.oreOdds(S.mlv).forEach((p, i) => { const rocks = Math.floor(t * p * Math.min(0.5, D.spiritHit(S) / D.spiritEvery(S) / D.rockHp(i)) * 0.5), l = D.rockLoot(S, i, false, () => 0.5); if (!rocks) return; a.ore.push([i, rocks * l.ore]); S.ore[i] += rocks * l.ore; S.stone += rocks * l.stone; a.xp += rocks * D.rockXp(i); }); a.lv = a.xp ? D.addXp(S, a.xp) : 0;
+  if (st.spirit) D.oreOdds(S.mlv).forEach((p, i) => { const rocks = Math.floor(t * p * Math.min(0.5, D.spiritHit(S) / D.spiritEvery(S) / D.rockHp(i, S.mlv)) * 0.5), l = D.rockLoot(S, i, false, () => 0.5); if (!rocks) return; a.ore.push([i, rocks * l.ore]); S.ore[i] += rocks * l.ore; S.stone += rocks * l.stone; a.xp += rocks * D.rockXp(i); }); a.lv = a.xp ? D.addXp(S, a.xp) : 0;
   if (a.got.length || a.ore.length) G.away = a;
 }
 if (S.at && !Q.get('dev')) offline((Date.now() - S.at) / 1000);

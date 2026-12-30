@@ -65,9 +65,10 @@ export const pickTier = (S) => stats(S).pick;
 export const pickPower = (S) => 5 * stats(S).dmg;
 /** 채굴 막대의 길이 (1이 처음) */
 export const barLen = (S) => 1 - stats(S).short;
-// 광산별 [광석 체력, 광석 배수, 신성석]. 초반은 더디고, 뒤로 갈수록 곡괭이가 광석을 앞질러 한두 번에 터집니다
-const ROCKS = [[120, 0.4, 3], [900, 0.42, 10], [3600, 0.5, 32], [8000, 0.6, 90], [16000, 0.8, 260], [30000, 1, 800]];
-export const rockHp = (t) => ROCKS[t][0];
+// 광석별 [처음 나올 때의 체력, 광석 배수, 신성석, 레벨마다 단단해지는 배수]. 체력은 폭발적으로 크고, 곡괭이 능력(skills.js)의 배수는 그보다 더 크게 자랍니다
+const ROCKS = [[95, 0.4, 3, 1.08], [850, 0.42, 10, 1.1], [7500, 0.5, 32, 1.15], [160000, 0.6, 90, 1.25], [30000000, 0.8, 260, 1.4], [10000000000, 1, 800, 1.6]];
+/** 광석의 체력. 새 광석이 나온 뒤로도 다섯 레벨 동안 점점 단단해집니다 */
+export const rockHp = (t, lv = OPEN_AT[t]) => Math.round(ROCKS[t][0] * Math.pow(ROCKS[t][3], Math.max(0, Math.min(5, lv - OPEN_AT[t]))));
 // 피버타임: 맞힐 때마다 게이지(0~1)가 차고, 가득 차면 잠시 어디를 눌러도 완벽한 타격이 됩니다
 export const feverGain = (S, perfect) => (1 + stats(S).fgain) * (perfect ? 1.5 + stats(S).fperf : 1) / 40;
 export const feverMiss = (S) => (stats(S).keep ? 0 : 0.05);
@@ -170,5 +171,6 @@ export function restore(o) {
 export const fmt = (n) => {
   if (n < 10000) return Math.floor(n).toLocaleString('ko-KR');
   if (n < 1e8) return `${(n / 1e4).toFixed(n < 1e5 ? 1 : 0)}만`;
-  return `${(n / 1e8).toFixed(1)}억`;
+  if (n < 1e12) return `${(n / 1e8).toFixed(n < 1e10 ? 1 : 0)}억`;
+  return `${(n / 1e12).toFixed(n < 1e14 ? 1 : 0)}조`;
 };
