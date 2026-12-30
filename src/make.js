@@ -1,86 +1,64 @@
-// 광물 창조의 규칙: 신이 아공간에 조각을 빚으면 조약돌은 블랙홀로, 광석은 주머니로 보냅니다.
+// 광물 창조의 규칙: 신이 빚은 조각을 신의 젓가락으로 가릅니다. 조약돌은 블랙홀로, 광석은 주머니로.
+// 젓가락에 닿은 조약돌은 광휘만큼의 확률로 광석이 됩니다.
 // 화면을 모르므로 게임(main.js)과 밸런스 점검(tools/balance.mjs)이 같은 것을 씁니다. 좌표는 방 안의 도트.
 import * as D from './data.js';
-export const HOLE = { x: 30, y: 151, r: 15 }, BAG = { x: 207, y: 154, r: 15 }, HEART = { x: 120, y: 150 };
-const BOX = { x0: 60, x1: 180, y0: 123, y1: 181 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/** 젓가락을 쥐면 조각은 위쪽에 섞여 쌓이고, 앞의 몇 개만 두 젓가락 끝 사이로 흘러내립니다 */
-const PILE = { x0: 76, x1: 164, y0: 126, y1: 139 };
-export const TIPS = [{ x: 103, y: 154 }, { x: 137, y: 154 }];
-/** 도구. 새 도구는 여기에 더하고 skills.js에서 tool을 올리면 됩니다 */
-export const TOOLS = [{ id: 'hand', name: '맨손', tip: '끌어서 던지세요' }, { id: 'chop', name: '젓가락', tip: '왼쪽과 오른쪽을 번갈아 누르세요' }];
+export const HOLE = { x: 30, y: 151, r: 15 }, BAG = { x: 207, y: 154, r: 15 };
+/** 조각이 섞여 쌓이는 위쪽 무더기, 앞의 몇 개가 흘러내리는 곳, 두 젓가락 끝이 쉬는 자리 */
+export const PILE = { x0: 64, x1: 176, y0: 123, y1: 142 }, DROP = { x: 120, y: 166 }, TIPS = [{ x: 104, y: 158 }, { x: 136, y: 158 }];
 export const isStone = (p) => p.m < 0;
 
 export function createField(S, on, rnd = Math.random) {
-  let id = 0, cd = 0, pullT = 0, spiritT = 0, room = 0.1;
-  const wait = [0, 0], box = () => (F.tool.id === 'chop' ? PILE : BOX);
+  let id = 0, cd = 0, pullT = 0, spiritT = 0; const wait = [0, 0];
   const F = {
-    pieces: /** @type {any[]} */ ([]), held: /** @type {any[]} */ ([]), point: { x: HEART.x, y: HEART.y, down: false }, fever: 0, full: 5,
-    get tool() { return TOOLS[Math.min(TOOLS.length - 1, D.stats(S).tool)]; },
-    /** 창조를 기다린 정도 (1이면 준비됨) */ get ready() { return 1 - clamp(cd / D.makeEvery(S), 0, 1); },
+    pieces: /** @type {any[]} */ ([]),
     get count() { let n = 0; for (const p of F.pieces) if (!p.aim) n++; return n; },
-    /** 조각을 빚습니다. 아공간이 꽉 차면 치울 때까지 빚을 수 없습니다 */
-    make(quiet = false) {
-      if (cd > 0) return 'wait'; const hot = F.fever > 0, left = (hot ? 34 : D.roomMax(S)) - (hot ? F.pieces.length : F.count); if (left <= 0) { if (!quiet) on('full'); return 'full'; }
-      const n = Math.min(left, D.perMake(S, hot)); cd = D.makeEvery(S) * (hot ? 0.36 : 1); const born = [], A = box();
-      for (let i = 0; i < n; i++) {
-        let best = null, far = -1; for (let k = 0; k < 9; k++) { const x = A.x0 + rnd() * (A.x1 - A.x0), y = A.y0 + rnd() * (A.y1 - A.y0); let d = 1e9; for (const p of F.pieces) d = Math.min(d, (p.hx - x) ** 2 + (p.hy - y) ** 2); if (d > far) { far = d; best = [x, y]; } if (d > 700) break; }
-        const p = { id: ++id, ...D.nextPiece(S, rnd, hot), seed: id % 5, x: HEART.x, y: HEART.y, vx: 0, vy: 0, hx: best[0], hy: best[1], t: 0, held: false, aim: null, free: 0 }; F.pieces.push(p); born.push(p);
+    /** 조각을 빚어 무더기 위로 쏟습니다 */
+    make() {
+      const left = D.roomMax(S) - F.count; if (cd > 0 || left <= 0) return false;
+      cd = D.makeEvery(S); const born = [];
+      for (let i = Math.min(left, D.perMake(S)); i > 0; i--) {
+        let hx = 0, hy = 0, far = -1; for (let k = 0; k < 6; k++) { const x = PILE.x0 + rnd() * (PILE.x1 - PILE.x0), y = PILE.y0 + rnd() * (PILE.y1 - PILE.y0); let d = 1e9; for (const p of F.pieces) if (!p.aim) d = Math.min(d, (p.hx - x) ** 2 + (p.hy - y) ** 2); if (d > far) { far = d; hx = x; hy = y; } }
+        const p = { id: ++id, ...D.nextPiece(S, rnd), seed: Math.floor(rnd() * 5), x: hx + (rnd() - 0.5) * 16, y: 112 - rnd() * 8, vx: 0, vy: 0, hx, hy, t: 0, aim: null, low: false, lit: false }; F.pieces.push(p); born.push(p);
       }
-      on('make', { born, hot }); return 'ok';
+      on('make', { born }); return true;
     },
     /** 제자리로 보냅니다: 조약돌은 블랙홀, 광석은 주머니 */
-    send(p, how) { if (p.aim) return; p.aim = isStone(p) ? HOLE : BAG; p.how = how; p.held = false; p.at = 0; p.x0 = p.x; p.y0 = p.y; p.vx *= 0.3; },
-    near(x, y, r, ok = (_) => true) { let b = null, d = r * r; for (const p of F.pieces) { if (p.aim || p.held || p.t < 0.12 || !ok(p)) continue; const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < d) { d = q; b = p; } } return b; },
-    /** 젓가락 한 짝을 튕깁니다. 왼쪽(0)은 조약돌을 블랙홀로, 오른쪽(1)은 광석을 주머니로.
+    send(p, how) { if (p.aim) return; p.aim = isStone(p) ? HOLE : BAG; p.how = how; p.at = 0; p.x0 = p.x; p.y0 = p.y; },
+    near(x, y, r, ok = (_) => true) { let b = null, d = r * r; for (const p of F.pieces) { if (p.aim || p.t < 0.12 || !ok(p)) continue; const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < d) { d = q; b = p; } } return b; },
+    /** 조약돌에 광휘가 닿습니다. 조약돌마다 한 번뿐이고, 되면 광석으로 변합니다 */
+    touch(p, k = 1, chain = D.stats(S).chain) {
+      if (!isStone(p) || p.lit) return false; p.lit = true; if (rnd() >= D.turnOf(S, p.o) * k) return false; p.m = p.o; on('turn', { p });
+      for (; chain > 0; chain--) { const q = F.near(p.x, p.y, 26, (q) => isStone(q) && !q.lit); if (!q) break; F.touch(q, 1, 0); } return true;
+    },
+    /** 젓가락 한 짝을 튕깁니다. 왼쪽(0)은 조약돌을, 오른쪽(1)은 광석을 집습니다. 닿은 조약돌이 광석으로 변하면 주머니로 날아갑니다.
      *  튕긴 짝은 돌아올 때까지 쉬므로 번갈아 누를 때 가장 빠릅니다. 제 몫이 없으면 남의 몫을 다른 짝 앞으로 모아 줍니다 */
     chop(side) {
-      if (F.tool.id !== 'chop' || wait[side] > 0) return false; wait[side] = D.chopEvery(S); if (cd <= 0 && F.fever <= 0) F.make(true);
-      const mine = (p) => isStone(p) === !side, got = [], pack = []; for (const p of F.pieces) if (p.pack && !p.aim && mine(p)) { p.pack = false; F.send(p, 'chop'); got.push(p); }
-      for (let n = D.chopMany(S); n > 0; n--) { const p = F.near(120, 166, 400, mine); if (!p) break; F.send(p, 'chop'); got.push(p); }
-      if (!got.length) for (let n = D.chopMany(S); n > 0; n--) { const o = TIPS[1 - side], p = F.near(120, 166, 400, (q) => !mine(q) && !q.pack); if (!p) break; p.pack = true; p.hx = o.x + (side ? 7 : -7) * (rnd() * 1.4); p.hy = o.y - 8 + rnd() * 14; pack.push(p); }
+      if (wait[side] > 0) return false; wait[side] = D.chopEvery(S); F.make(); const mine = (p) => isStone(p) === !side, got = [], pack = [], hit = (p) => { F.touch(p); F.send(p, 'chop'); got.push(p); };
+      for (const p of F.pieces) if (p.pack && !p.aim && mine(p)) hit(p);
+      for (let n = D.chopMany(S); n > 0; n--) { const p = F.near(DROP.x, DROP.y, 400, mine); if (!p) break; hit(p); }
+      if (!got.length) for (let n = D.chopMany(S); n > 0; n--) { const o = TIPS[1 - side], p = F.near(DROP.x, DROP.y, 400, (q) => !mine(q) && !q.pack); if (!p) break; if (F.touch(p)) { F.send(p, 'chop'); got.push(p); continue; } p.pack = true; p.hx = o.x + (side ? 6 : -6) * rnd(); p.hy = o.y - 7 + rnd() * 12; pack.push(p); }
       on('chop', { side, got, pack }); return true;
     },
-    /** 누르기 시작. 집은 것이 있으면 true */
-    down(x, y) {
-      Object.assign(F.point, { x, y, down: true }); const p = F.near(x, y, 15); if (!p) return false; p.held = true; F.held.push(p); on('grab', { p }); return true;
-    },
-    move(x, y) {
-      F.point.x = x; F.point.y = y; if (!F.point.down || !F.held.length) return; const kind = isStone(F.held[0]);
-      while (F.held.length < D.handMany(S)) { const p = F.near(x, y, 13, (q) => isStone(q) === kind); if (!p) break; p.held = true; F.held.push(p); on('grab', { p }); }
-    },
-    /** 놓기. vx, vy는 놓을 때의 빠르기(도트/초): 휙 던져도 들어갑니다 */
-    up(vx = 0, vy = 0) {
-      F.point.down = false; if (!F.held.length) return; const { x, y } = F.point, stone = isStone(F.held[0]), to = stone ? HOLE : BAG, no = stone ? BAG : HOLE, sp = Math.hypot(vx, vy), dx = to.x - x, dy = to.y - y, l = Math.hypot(dx, dy) || 1;
-      const inside = (o) => (x - o.x) ** 2 + (y - o.y) ** 2 < (o.r + 13) ** 2, throwIn = sp > 90 && (vx * dx + vy * dy) / sp / l > 0.62;
-      if (inside(no)) on('wrong', { stone }); for (const p of F.held) { p.held = false; if (inside(to) || throwIn) F.send(p, 'throw'); else { p.free = 0.5; p.vx = clamp(vx, -260, 260) * 0.7; p.vy = clamp(vy, -260, 260) * 0.7; p.hx = clamp(x + p.vx * 0.22, BOX.x0, BOX.x1); p.hy = clamp(y + p.vy * 0.22, BOX.y0, BOX.y1); } } F.held.length = 0;
-    },
     tick(dt) {
-      const st = D.stats(S), hot = F.fever > 0; cd = Math.max(0, cd - dt); for (const i of [0, 1]) wait[i] = Math.max(0, wait[i] - dt); room = Math.min(0.25, room + dt * (1 + st.fgain) / 60);
-      if (hot && (F.fever -= dt) <= 0) { F.fever = 0; S.fever = st.fleft; on('feverEnd'); } if (hot || st.self) if (cd <= 0) F.make(true);
-      if (F.tool.id === 'chop') flow();
-      if (st.pull) { pullT += dt; const e = [0, 0.9, 0.5, 0.25, 0.05][st.pull], r = [0, 62, 88, 118, 400][st.pull]; if (pullT >= e) { pullT = 0; const p = F.near(HOLE.x, HOLE.y, r, (q) => isStone(q) && q.t > 0.45); if (p) F.send(p, 'pull'); } }
-      if (st.spirit) { spiritT += dt; if (spiritT >= D.spiritEvery(S)) { let n = 0; for (; n < D.spiritMany(S); n++) { const p = F.near(BAG.x, BAG.y, 400, (q) => !isStone(q) && q.t > 0.45); if (!p) break; F.send(p, 'spirit'); if (!n) on('spirit', { p }); } if (n) spiritT = 0; } }
+      const st = D.stats(S); cd = Math.max(0, cd - dt); for (const i of [0, 1]) wait[i] = Math.max(0, wait[i] - dt); if (st.self) F.make(); flow();
+      if (st.pull) { pullT += dt; const [e, r] = [[0, 0], [0.7, 66], [0.35, 90], [0.12, 122], [0.033, 400]][st.pull]; if (pullT >= e) { pullT = 0; const p = F.near(HOLE.x, HOLE.y, r, (q) => isStone(q) && q.t > 0.45); if (p) { F.touch(p, 0.5); F.send(p, 'pull'); } } }
+      if (st.spirit) { spiritT += dt; if (spiritT >= D.spiritEvery(S)) { let n = 0; for (; n < D.spiritMany(S); n++) { const p = F.near(BAG.x, BAG.y, 400, (q) => !isStone(q) && q.t > 0.45); if (!p) break; F.send(p, 'spirit'); } if (n) spiritT = 0; } }
       for (let i = F.pieces.length - 1; i >= 0; i--) {
-        const p = F.pieces[i]; p.t += dt; if (hot && !p.aim && !p.held && p.t > 0.3) F.send(p, 'fever');
+        const p = F.pieces[i]; p.t += dt;
         if (p.aim) { p.at += dt; const T = p.how === 'pull' ? 0.6 : 0.3, u = p.at / T; if (u >= 1) { F.pieces.splice(i, 1); land(p); continue; } const e = u * u; p.x = p.x0 + (p.aim.x - p.x0) * e; p.y = p.y0 + (p.aim.y - p.y0) * e - Math.sin(u * Math.PI) * (p.how === 'pull' ? 4 : 13); continue; }
-        if (p.held) { const k = F.held.indexOf(p), a = k * 2.4, r = k ? 5 + k * 0.7 : 0, q = 1 - Math.exp(-26 * dt); p.x += (F.point.x + Math.cos(a) * r - p.x) * q; p.y += (F.point.y + Math.sin(a) * r - p.y) * q; p.vx = p.vy = 0; continue; }
-        if (p.free > 0) p.free -= dt; const k = p.free > 0 ? 8 : 46; p.vx += (p.hx - p.x) * k * dt; p.vy += (p.hy - p.y) * k * dt; const f = Math.exp(-(p.free > 0 ? 4 : 9) * dt); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt;
+        p.vx += (p.hx - p.x) * 60 * dt; p.vy += (p.hy - p.y) * 60 * dt; const f = Math.exp(-10 * dt); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt;
       }
     },
   };
-  /** 무더기에서 종류마다 앞의 몇 개를 젓가락 앞으로 내려보냅니다 */
+  /** 무더기에서 종류마다 앞의 몇 개가 젓가락 사이로 흘러내립니다. 위로 갈수록 넓은 깔때기 모양 */
   function flow() {
-    const n = [0, 0], most = D.chopMany(S) + 1; let k = 0; for (const p of F.pieces) {
-      if (p.aim || p.pack) continue; const i = isStone(p) ? 0 : 1;
-      if (n[i]++ < most) { p.hx = 120 + (i ? 4 : -4) + ((k % 3) - 1) * 6; p.hy = 162 - k * (most > 2 ? 3 : 5); k++; p.low = true; }
-      else if (p.low !== false) { p.low = false; p.hx = clamp(p.hx, PILE.x0, PILE.x1); p.hy = clamp(p.hy, PILE.y0, PILE.y1); }
-    }
+    const n = [0, 0], most = D.chopMany(S) + 3, gap = 24 / (most * 2); let k = 0;
+    for (const p of F.pieces) { if (p.aim || p.pack || n[isStone(p) ? 0 : 1]++ >= most) continue; p.low = true; p.hy = DROP.y - 1 - k * gap; p.hx = DROP.x + (k % 2 ? 1 : -1) * (1 + ((p.id * 7) % 5) * (0.6 + k * 0.28)); k++; }
   }
   /** 조각이 제자리에 들어갔습니다 */
   function land(p) {
-    if (F.fever <= 0) { const g = Math.min(room, D.feverGain(S)); room -= g; S.fever = Math.min(1, S.fever + g); if (S.fever >= 0.9999) { S.fever = 0; F.fever = F.full = D.feverTime(S); cd = 0; on('fever'); } }
-    if (isStone(p)) { const stone = D.pressStone(S); S.stone += stone; S.tossed++; on('void', { p, stone }); return; }
-    const { ore, stone } = D.pieceLoot(S, p.m, p.gold, rnd, F.fever > 0), was = S.mineOpen; S.ore[p.m] += ore; S.stone += stone; const up = D.addXp(S, D.oreXp(p.m, p.gold)); on('store', { p, ore, stone }); if (up) on('level', { deeper: S.mineOpen > was });
+    if (isStone(p)) { const stone = D.pressStone(S, rnd); S.stone += stone; S.tossed++; on('void', { p, stone }); return; }
+    const { ore, stone } = D.pieceLoot(S, p.m, p.gold, rnd), was = S.mineOpen; S.ore[p.m] += ore; S.stone += stone; const up = D.addXp(S, D.oreXp(p.m, p.gold)); on('store', { p, ore, stone }); if (up) on('level', { deeper: S.mineOpen > was });
   }
   return F;
 }

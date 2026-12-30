@@ -10,7 +10,7 @@ export const BUILDINGS = [
   { id: 'chapel', name: '기도당', people: 66, metal: 3, ingot: 90, desc: '신성석을 20% 더 얻습니다', fx: { stone: 0.2 } },
   { id: 'watch', name: '망루', people: 74, metal: 4, ingot: 110, desc: '용사의 전투력이 10% 오릅니다', fx: { might: 0.1 } },
   { id: 'wall', name: '성벽', people: 84, metal: 4, ingot: 150, desc: '용사의 전투력이 15% 오릅니다', fx: { might: 0.15 } },
-  { id: 'castle', name: '왕성', people: 95, metal: 5, ingot: 220, desc: '신력이 2배가 됩니다', fx: { dmg: 2 } },
+  { id: 'castle', name: '왕성', people: 95, metal: 5, ingot: 220, desc: '젓가락의 광휘가 2배가 됩니다', fx: { dmg: 2 } },
 ];
 /** 탑에서 구한 사람: 층마다 한 명, 파수꾼이 지키던 층에서는 여섯 명 */
 export const people = (S) => S.tower + 5 * Math.floor(S.tower / 10);
