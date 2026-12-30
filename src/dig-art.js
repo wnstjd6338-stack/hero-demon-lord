@@ -7,10 +7,10 @@ const ROCKY = [0x34304a, 0x504c68, 0x646080, 0x7c7898, 0xa8a4c0];
 const DEEP = GH + 26, img = new Uint32Array(GW * DEEP); let lutKey = -1, lut = /** @type {any} */ (null);
 /** 땅을 찍습니다. t는 반짝임에 씁니다 */
 export function drawGround(b, F, X, soil, t) {
-  if (lutKey !== soil || lut.stamp !== b.stamp()) { const c = (r) => r.map((v) => b.color(v)); lutKey = soil; lut = { stamp: b.stamp(), ink: b.color(INK), white: b.color(0xffffff), dirt: c(SOIL[soil]), stone: c(ROCKY), gold: c(GOLD), ore: METAL.map((m) => c(m)) }; }
-  const { kind, tone, seen, hurt } = F, w = Math.floor(t * 40) % 420, at = (r, i) => r[Math.max(0, Math.min(r.length - 1, i))];
+  if (lutKey !== soil || lut.stamp !== b.stamp()) { const c = (r) => r.map((v) => b.color(v)); lutKey = soil; lut = { stamp: b.stamp(), ink: b.color(INK), white: b.color(0xffffff), dirt: c(SOIL[soil]), stone: c(ROCKY), gold: c(GOLD), fire: c(FIRE), ore: METAL.map((m) => c(m)) }; }
+  const { kind, tone, seen, hurt, heat, clock } = F, w = Math.floor(t * 40) % 420, at = (r, i) => r[Math.max(0, Math.min(r.length - 1, i))];
   for (let y = 0, i = 0; y < GH; y++) for (let x = 0; x < GW; x++, i++) {
-    const k = kind[i]; if (!k) { img[i] = 0; continue; } const m = (k & 15) - 3, shine = Math.abs(x + y - w) < 2, tw = tone[i];
+    const k = kind[i]; if (!k) { img[i] = 0; continue; } const m = (k & 15) - 3, shine = Math.abs(x + y - w) < 2, tw = tone[i], hot = heat[i] - clock; if (hot > 0) { img[i] = hot > 0.4 ? lut.white : lut.fire[hot > 0.26 ? 4 : hot > 0.14 ? 3 : 1]; continue; }
     if (m >= 0 && seen[i]) { const r = k & 16 ? lut.gold : lut.ore[m]; img[i] = shine && tw > 1 ? lut.white : at(r, y && !kind[i - GW] ? 4 : tw > 2 ? 4 : tw > 0 ? 3 : 2); continue; }
 
     const r = k === 2 ? lut.stone : lut.dirt; if (m >= 0 && shine && (x * 7 + y * 13) % 11 === 0) { img[i] = at(lut.dirt, 4); continue; }   // 숨은 광맥은 가끔 반짝입니다
@@ -18,20 +18,29 @@ export function drawGround(b, F, X, soil, t) {
     img[i] = dn || rt ? lut.ink : up || lf ? r[4] : hurt[i] > 0.55 && (x * 5 + y * 3) % 4 < 2 ? r[0] : k === 2 ? (x && kind[i - 1] !== 2 || y && kind[i - GW] !== 2 ? r[4] : x < GW - 1 && kind[i + 1] !== 2 || y < GH - 1 && kind[i + GW] !== 2 ? r[0] : r[1 + (tw > 1 ? 1 : 0)]) : r[1 + (tw > 2 ? 2 : tw > 0 ? 1 : 0)];
   }
   img.fill(0, GW * GH);   // 날아가는 알갱이는 땅 위에, 아래 돌바닥까지
-  for (let i = 0; i < F.grains; i++) { const x = Math.round(F.gx[i]), y = Math.round(F.gy[i]), k = F.gk[i]; if (x < 0 || y < 0 || x >= GW || y >= DEEP) continue; const m = (k & 15) - 3; img[y * GW + x] = m >= 0 ? at(k & 16 ? lut.gold : lut.ore[m], 3 + (i & 1)) : at(k === 2 ? lut.stone : lut.dirt, 3 + (i & 1)); }
+  const many = F.grains > 1500; for (let i = 0; i < F.grains; i++) { const x = Math.round(F.gx[i]), y = Math.round(F.gy[i]), k = F.gk[i]; if (x < 0 || y < 0 || x >= GW || y >= DEEP) continue; const m = (k & 15) - 3; if (m >= 0 && F.gt[i] > 0.15) { const dx = x - HOLE.x, dy = y - HOLE.y, l = Math.sqrt(dx * dx + dy * dy) || 1, r = k & 16 ? lut.gold : lut.ore[m]; for (let q = many ? 1 : k & 16 ? 4 : 2; q > 0; q--) { const X2 = Math.round(x + dx / l * q), Y2 = Math.round(y + dy / l * q); if (X2 >= 0 && X2 < GW && Y2 >= 0 && Y2 < DEEP) img[Y2 * GW + X2] = at(r, q > 1 ? 1 : 2); } }   // 광석은 꼬리를 끕니다
+    img[y * GW + x] = m >= 0 ? at(k & 16 ? lut.gold : lut.ore[m], 3 + (i & 1)) : at(k === 2 ? lut.stone : lut.dirt, 3 + (i & 1)); }
   b.image(img, GW, DEEP, X + OX, OY);
 }
-const HW = 71, HH = 43, hole = new Uint32Array(HW * HH), DISK = [METAL[4][1], METAL[4][2], METAL[4][3], GOLD[2], GOLD[3], GOLD[4], HOLY[3]];
+const HW = 95, HH = 47, hole = new Uint32Array(HW * HH), DISK = [METAL[4][1], METAL[4][2], METAL[4][3], GOLD[2], GOLD[3], GOLD[4], HOLY[3]];
 /** 블랙홀: 검은 구슬을 빛의 고리가 비스듬히 감고 돕니다. puff는 광석을 삼킬 때 부푸는 정도 */
-export function drawHole(b, fx, X, t, puff) {
-  const cx = X + OX + HOLE.x, cy = OY + HOLE.y, R = HOLE.r + puff * 2, A = R * 2.9, B = R * 0.95, ink = b.color(INK), black = b.color(0x05030a), c = DISK.map((v) => b.color(v)); hole.fill(0);
+export function drawHole(b, fx, X, t, puff, lv, skip) {
+  const cx = X + OX + HOLE.x, cy = OY + HOLE.y, R = HOLE.r + lv * 0.5 + puff * 2, A = R * 2.6, B = R * 0.95, ink = b.color(INK), black = b.color(0x05030a), c = DISK.map((v) => b.color(v)), far = (R + 3.6) ** 2; if (!skip) { hole.fill(0);
   for (let j = 0, i = 0; j < HH; j++) for (let k = 0; k < HW; k++, i++) {
-    const x = k - 35, y = j - 21, d = Math.hypot(x, y), q = Math.hypot(x / A, (y - x * 0.12) / B), front = y - x * 0.12 > 0;
+    const x = k - 47, y = j - 23, dd = x * x + y * y, u = x / A, v = (y - x * 0.12) / B, qq = u * u + v * v; if (dd > far && qq > 1.26) continue; const d = Math.sqrt(dd), q = Math.sqrt(qq), front = y - x * 0.12 > 0;
     if (q > 0.5 && q <= 1 && (front || d > R)) { const w = Math.sin(Math.atan2(y / B, x / A) * 3 + q * 13 + t * 7), h = Math.max(0, Math.min(6, Math.floor((1 - q) * 11 + w * 1.3 + 0.6))); hole[i] = c[h]; }
     else if (d <= R) hole[i] = black; else if (d <= R + 1.2) hole[i] = c[6]; else if (d <= R + 2.4) hole[i] = c[y < 0 ? 4 : 3];
     else if (d <= R + 3.6 || q <= 1.12) hole[i] = ink;
-  }
-  b.image(hole, HW, HH, cx - 35, cy - 21); for (let i = 0; i < 3; i++) fx.ring(cx, cy, R * (3.4 - i * 0.6) + puff * 5, R * (2.2 - i * 0.6), 0xa884e0, 0.06 + puff * 0.06, 0.62);
+  } }
+  b.image(hole, HW, HH, cx - 47, cy - 23); for (let i = 0; i < 3; i++) fx.ring(cx, cy, R * (3.4 - i * 0.6) + puff * 5, R * (2.2 - i * 0.6), 0xa884e0, 0.06 + puff * 0.06, 0.62);
+}
+/** 땅에 묻힌 커다란 원석. 맞을 때마다 떨리고 금이 갑니다 */
+export function drawGem(b, fx, X, g, m, t) {
+  const j = g.t < 0.18 ? Math.round(Math.sin(g.t * 90) * 2) : 0, x = Math.round(X + OX + g.x) + j, y = Math.round(OY + g.y), c = METAL[m], hit = g.t < 0.07, P = (p, v) => b.poly(p.map((q, i) => q + (i & 1 ? y : x)), hit ? 0xffffff : v), n = g.max - g.hp;
+  b.poly([-10, -2, -5, -10, 6, -10, 11, -2, 6, 8, 0, 11, -6, 8].map((q, i) => q + (i & 1 ? y : x)), INK);
+  P([-8, -2, -4, -8, 5, -8, 9, -2, 5, 6, 0, 9, -5, 6], c[2]); P([-8, -2, -4, -8, -2, -2, 0, 9, -5, 6], c[3]); P([-4, -8, 5, -8, 3, -2, -2, -2], c[4]); P([3, -2, 9, -2, 5, 6, 0, 9], c[1]);
+  for (let i = 0; i < Math.min(7, n); i++) { const a = i * 2.4 + 0.6; let px = x + Math.cos(a) * 2, py = y + Math.sin(a) * 2; for (let q = 0; q < 6; q++) { b.rect(Math.round(px), Math.round(py), 1, 1, INK); px += Math.cos(a + (q % 2 ? 0.8 : -0.8)); py += Math.sin(a + (q % 2 ? 0.8 : -0.8)); } }
+  const s = (t * 0.8) % 1; if (s < 0.35) drawStar(b, x - 3, y - 6, Math.sin(s / 0.35 * Math.PI) * 4, 0xffffff); fx.ring(x, y, 13 + Math.sin(t * 4) * 1.5, 2, c[4], 0.35); if (n) fx.ring(x, y, 17, 3, 0xffc84a, 0.12 + n / g.max * 0.4);
 }
 export const oreColor = (m, gold) => (gold ? GOLD : METAL[m])[3];
 

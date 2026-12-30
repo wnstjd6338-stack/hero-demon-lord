@@ -65,7 +65,7 @@ export const ORE_PER_INGOT = 20, LEFT = 0.32;             // 주괴 하나에 �
 export const rankOf = (S) => stats(S).pick;
 export const divinity = (S) => Math.round(5 * stats(S).dmg);
 // 광석별 [단단함, 알갱이 하나의 광석, 신성석]
-const ORES = [[16, 0.5, 0.024], [110, 0.55, 0.036], [2000, 0.8, 0.055], [280000, 0.8, 0.025], [30000000, 0.75, 0.115], [80000000000, 0.75, 0.05]];
+const ORES = [[16, 0.42, 0.018], [110, 0.45, 0.026], [2000, 0.6, 0.038], [280000, 0.6, 0.012], [30000000, 0.55, 0.048], [80000000000, 0.55, 0.025]];
 /** 칸의 단단함: 흙은 지금 가장 귀한 광석의 1/4, 돌은 그만큼, 광석은 제 단단함의 절반 남짓 */
 export const hardOf = (S, k) => { const t = (k & 15) - 3; return t >= 0 ? ORES[t][0] * 0.55 : ORES[S.mineOpen - 1][0] * (k === 1 ? 0.25 : 0.7); };
 /** 부수는 데 필요한 횟수 (창에 보여 줍니다) */
@@ -81,9 +81,11 @@ export const dwarfReach = (S) => 3.2 + stats(S).dig * 1.8 + reach(S) * 0.12;
 export const dwarfForce = () => 0.7;
 /** 드워프가 1초에 캐는 광석 알갱이 (자리를 비운 동안의 어림) */
 export const dwarfRate = (S) => dwarfCount(S) * 1.2 * (stats(S).dig ? 3 : 1) * Math.min(1, divinity(S) * 0.7 / hardOf(S, 1));
-/** 알갱이 n개를 주머니에 넣은 보상. 새 광석이 열릴수록 예전 광석은 더 크게 나옵니다 */
+/** 블랙홀은 지층을 삼킬수록 자랍니다: 단계마다 광석과 신성석을 10% 더 얻습니다 */
+export const HOLE_AT = [3, 10, 25, 50, 90, 150, 250, 400, 600, 800], holeLevel = (S) => HOLE_AT.filter((n) => S.layer > n).length;
+/** 알갱이 n개를 블랙홀이 삼킨 보상. 새 광석이 열릴수록 예전 광석은 더 크게 나옵니다 */
 export function pieceLoot(S, t, gold, rnd = Math.random, n = 1) {
-  const s = stats(S), k = (gold ? 5 : 1) * n, a = ORES[t][1] * (1 + 0.8 * Math.max(0, S.mineOpen - 1 - t)) * (1 + s.ore) * k, g = ORES[t][2] * (1 + s.stone) * k; return { ore: Math.floor(a) + (rnd() < a % 1 ? 1 : 0), stone: Math.floor(g) + (rnd() < g % 1 ? 1 : 0) };
+  const s = stats(S), k = (gold ? 5 : 1) * n * (1 + 0.1 * holeLevel(S)), a = ORES[t][1] * (1 + 0.8 * Math.max(0, S.mineOpen - 1 - t)) * (1 + s.ore) * k, g = ORES[t][2] * (1 + s.stone) * k; return { ore: Math.floor(a) + (rnd() < a % 1 ? 1 : 0), stone: Math.floor(g) + (rnd() < g % 1 ? 1 : 0) };
 }
 // 다음 광석은 능력 나무에서 신성석으로 엽니다
 /** 열어 둔 광석의 가짓수: 구리에 능력(vein1~5)으로 연 만큼 */

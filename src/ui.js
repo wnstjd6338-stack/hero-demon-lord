@@ -54,6 +54,7 @@ export function createUi(G, D) {
   const info = () => {
       const odds = D.oreOdds(S.mineOpen), pc = (v) => { const n = v * 100; return n > 0 && n < 1 ? '1% 미만' : `${Math.round(n)}%`; }, rank = D.rankOf(S), st = D.stats(S), new_ = D.MINES[S.mineOpen - 1].ore, hit = (k) => { const n = D.hitsOf(S, k); return `<b class="${n < 3 ? 'ok' : n > 9 ? 'no' : ''}">${n > 999 ? '999+' : n}번</b>`; };
     ui.modal(`<div class="left"><section class="row">${icon(st.bolt ? 'bolt' : 'burst', 0, 33)}<div class="grow"><h3>${D.RANKS[Math.min(7, rank)]}의 천벌 <small>위력 ${f(D.divinity(S))}</small></h3><p>흙 ${hit(1)} · 돌 ${hit(2)} · ${new_} ${hit(2 + S.mineOpen)}</p>${st.dwarf ? `<p>드워프 ${D.dwarfCount(S)}명이 함께 팝니다</p>` : ''}</div></section>
+      <section class="row"><div class="grow"><h3>블랙홀 ${D.holeLevel(S) + 1}단계 <small>광석과 신성석 +${D.holeLevel(S) * 10}%</small></h3><p>${D.HOLE_AT[D.holeLevel(S)] ? `지층 ${D.HOLE_AT[D.holeLevel(S)]}개를 삼키면 더 자랍니다 (지금 ${S.layer - 1}개)` : '끝까지 자랐습니다'}</p></div></section>
       <h2>묻힌 광석</h2><div class="mines">${D.MINES.map((m, i) => (i < S.mineOpen ? `<div class="mine">${icon('ore', i, 33)}<span>${m.ore} <small>${pc(odds[i])}</small><b>${f(S.ore[i])}</b></span></div>` : `<div class="mine off">${icon('ore', i, 33)}<span>${i === S.mineOpen ? m.ore : '???'}<small>${i === S.mineOpen ? '능력 창에서 열기' : ''}</small></span></div>`)).join('')}</div></div><button class="btn gold" data-act="close">닫기</button>`);
   };
   const tree = createTree(G, D), forge = createForge(G, D, sfx, calm);
