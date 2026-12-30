@@ -43,7 +43,7 @@ export function createBattle(S, on, rnd = Math.random) {
   function kill(f) {
     f.hp = 0; f.act = 'die'; f.t = 0; f.vy = Math.max(f.vy, 130); f.vx = hero.face * 86;
     S.total++; S.kills[mon.id] = (S.kills[mon.id] ?? 0) + 1;
-    const st = stats(S), n = 1 + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
+    const st = stats(S), n = (rnd() < 0.6 ? 1 : 0) + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
     if (S.hunt) S.hunt.got += mon.side === 'named' ? 1 : n;
     if (mon.side === 'named') { const o = S.named[mon.id]; if (S.hunt) S.hunt.stone = Math.max(S.hunt.stone ?? 0, bounty(S, mon)); S.named[mon.id] = { n: (o?.n ?? 0) + 1, at: S.play + RESPAWN }; }
     on('kill', { x: f.x, y: f.y, mon, n });

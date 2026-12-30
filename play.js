@@ -13599,7 +13599,7 @@ void main() {
   var MON = Object.fromEntries([...MONSTERS, ...NAMED].map((m) => [m.id, m]));
   var RESPAWN = 180;
   var namedWait = (S4, m) => Math.max(0, (S4.named[m.id]?.at ?? 0) - S4.play);
-  var bounty = (S4, m) => Math.round(m.stone * (S4.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S4).bounty) * (1 + stats(S4).stone));
+  var bounty = (S4, m) => Math.round(m.stone * 0.4 * (S4.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S4).bounty) * (1 + stats(S4).stone));
   var bestNamed = (S4) => {
     const p = power(S4);
     return NAMED.filter((m) => p >= m.need && !namedWait(S4, m) && S4.hunt?.id !== m.id && !S4.asks.some((a) => a.id === m.id)).pop();
@@ -13622,10 +13622,10 @@ void main() {
   }
   var spiritEvery = (S4) => [3, 1.8, 0.6][Math.round(stats(S4).haste / 0.4)];
   var spiritHit = (S4) => pickPower(S4) * 0.5 * stats(S4).spiritMul;
-  var STONE = 7;
+  var STONE = 4;
   var rockLoot = (S4, t, gold, rnd = Math.random, fever = false) => {
     const s = stats(S4), k = (gold ? 5 : 1) * (fever ? 1 + s.fore : 1);
-    return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3, t) * (1 + s.stone) * k) };
+    return { ore: Math.round((7 + Math.floor(rnd() * 3)) * 0.5 * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3, t) * (1 + s.stone) * k) };
   };
   var mineNeed = (t) => ({ pick: t, ore: 30 + 40 * t });
   var furnaceCap = (S4) => 6 + stats(S4).room;
@@ -15707,7 +15707,7 @@ void main() {
       f.vx = hero.face * 86;
       S4.total++;
       S4.kills[mon.id] = (S4.kills[mon.id] ?? 0) + 1;
-      const st = stats(S4), n = 1 + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
+      const st = stats(S4), n = (rnd() < 0.6 ? 1 : 0) + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
       if (S4.hunt) S4.hunt.got += mon.side === "named" ? 1 : n;
       if (mon.side === "named") {
         const o = S4.named[mon.id];

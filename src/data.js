@@ -53,7 +53,7 @@ export const RESPAWN = 180;
 /** 다시 나타나기까지 남은 시간(초). 0이면 지금 있습니다 */
 export const namedWait = (S, m) => Math.max(0, (S.named[m.id]?.at ?? 0) - S.play);
 /** 네임드가 주는 신성석. 처음 잡으면 2.5배 */
-export const bounty = (S, m) => Math.round(m.stone * (S.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S).bounty) * (1 + stats(S).stone));
+export const bounty = (S, m) => Math.round(m.stone * 0.4 * (S.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S).bounty) * (1 + stats(S).stone));
 /** 지금 부탁하면 이길 수 있는 가장 강한 네임드 */
 export const bestNamed = (S) => { const p = power(S); return NAMED.filter((m) => p >= m.need && !namedWait(S, m) && S.hunt?.id !== m.id && !S.asks.some((a) => a.id === m.id)).pop(); };
 export const isBig = (id) => MON[id]?.side === 'boss' || MON[id]?.side === 'named';
@@ -79,9 +79,9 @@ export function strikeOf(S, count, perfect, rnd = Math.random, fever = false) {
 }
 export const spiritEvery = (S) => [3, 1.8, 0.6][Math.round(stats(S).haste / 0.4)];
 export const spiritHit = (S) => pickPower(S) * 0.5 * stats(S).spiritMul;
-const STONE = 7;                                         // 채광의 신성석은 적게: 큰 몫은 네임드가 줍니다
+const STONE = 4;                                         // 채광의 신성석은 적게: 큰 몫은 네임드가 줍니다
 /** 부순 광석의 보상 */
-export const rockLoot = (S, t, gold, rnd = Math.random, fever = false) => { const s = stats(S), k = (gold ? 5 : 1) * (fever ? 1 + s.fore : 1); return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3, t) * (1 + s.stone) * k) }; };
+export const rockLoot = (S, t, gold, rnd = Math.random, fever = false) => { const s = stats(S), k = (gold ? 5 : 1) * (fever ? 1 + s.fore : 1); return { ore: Math.round((7 + Math.floor(rnd() * 3)) * 0.5 * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3, t) * (1 + s.stone) * k) }; };
 export const mineNeed = (t) => ({ pick: t, ore: 30 + 40 * t });          // t번 광산을 여는 조건: 곡괭이 능력, 이전 광석 수
 
 // ---- 재련: 불길은 0에서 1까지. 풀무질 pumps()번이면 다 녹습니다 ----
