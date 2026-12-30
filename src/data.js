@@ -40,36 +40,24 @@ export const MONSTERS = [
   { id: 'wyvern', name: '와이번', region: 6, side: 'b', need: 35000000, part: '와이번 역린' },
   { id: 'demon', name: '마왕', region: 7, side: 'boss', need: 900000000, part: '마왕의 뿔' },
 ];
-/** 네임드: 지역마다 하나. 신성석을 덩어리로 주고, 시간이 지나면 다시 나타납니다. hue는 몸 색(도), aura는 기운의 색 */
-export const NAMED = [
-  { id: 'n1', base: 'slime', name: '슬라임 왕 몰캉', region: 1, side: 'named', need: 58, stone: 170, hue: 44, aura: 0xffc84a },
-  { id: 'n2', base: 'goblin', name: '고블린 두목 가르크', region: 2, side: 'named', need: 500, stone: 760, hue: 2, aura: 0xff5a3c },
-  { id: 'n3', base: 'skeleton', name: '백골 기사 모르간', region: 3, side: 'named', need: 5100, stone: 3400, hue: 276, aura: 0xb060e0 },
-  { id: 'n4', base: 'golem', name: '푸른 불의 이그니스', region: 4, side: 'named', need: 74000, stone: 15000, hue: 205, aura: 0x4aa8ff },
-  { id: 'n5', base: 'yeti', name: '만년설의 왕 오르그', region: 5, side: 'named', need: 1800000, stone: 68000, hue: 345, aura: 0xff5a7c },
-  { id: 'n6', base: 'wyvern', name: '핏빛 날개 자칸', region: 6, side: 'named', need: 54000000, stone: 300000, hue: 0, aura: 0xff3030 },
-];
-export const MON = Object.fromEntries([...MONSTERS, ...NAMED].map((m) => [m.id, m]));
-export const RESPAWN = 180;
-/** 다시 나타나기까지 남은 시간(초). 0이면 지금 있습니다 */
-export const namedWait = (S, m) => Math.max(0, (S.named[m.id]?.at ?? 0) - S.play);
-/** 네임드가 주는 신성석. 처음 잡으면 2.5배 */
-export const bounty = (S, m) => Math.round(m.stone * 0.32 * (S.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S).bounty) * (1 + stats(S).stone));
-/** 지금 부탁하면 이길 수 있는 가장 강한 네임드 */
-export const bestNamed = (S) => { const p = power(S); return NAMED.filter((m) => p >= m.need && !namedWait(S, m) && S.hunt?.id !== m.id && !S.asks.some((a) => a.id === m.id)).pop(); };
-export const isBig = (id) => MON[id]?.side === 'boss' || MON[id]?.side === 'named';
+/** 탑의 파수꾼: 10층마다 하나. 지역 몬스터의 색을 바꾸고 왕관을 씌웁니다. hue는 몸 색(도), aura는 기운의 색 */
+export const GUARDS = [
+  { id: 'n1', base: 'slime', hue: 44, aura: 0xffc84a }, { id: 'n2', base: 'goblin', hue: 2, aura: 0xff5a3c }, { id: 'n3', base: 'skeleton', hue: 276, aura: 0xb060e0 },
+  { id: 'n4', base: 'golem', hue: 205, aura: 0x4aa8ff }, { id: 'n5', base: 'yeti', hue: 345, aura: 0xff5a7c }, { id: 'n6', base: 'wyvern', hue: 0, aura: 0xff3030 },
+].map((g, i) => ({ ...g, region: i + 1, side: 'guard' }));
+export const MON = Object.fromEntries([...MONSTERS, ...GUARDS].map((m) => [m.id, m]));
 export const monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);
 
-// ---- 마왕의 탑: 용사가 틈날 때마다 스스로 오릅니다. 층마다 1.2배씩 강해집니다 ----
+// ---- 마왕의 탑: 들여보내면 막힐 때까지 오릅니다. 층마다 1.2배씩 강해집니다 ----
 export const TOWER_TOP = 100;
 export const floorNeed = (n) => 8 * Math.pow(1.2045, n - 1);
-/** n층의 몬스터. 10층마다 네임드 모습의 파수꾼 */
+/** n층의 몬스터. 10층마다 파수꾼 */
 export function floorMon(n) {
-  const region = 1 + Math.floor(Math.floor((n - 1) / 10) * 0.6), boss = n % 10 === 0, m = boss ? NAMED[region - 1] : monOf(region, n % 2 ? 'a' : 'b');
+  const region = 1 + Math.floor(Math.floor((n - 1) / 10) * 0.6), boss = n % 10 === 0, m = boss ? GUARDS[region - 1] : monOf(region, n % 2 ? 'a' : 'b');
   return { ...m, name: boss ? `${n}층의 파수꾼` : m.name, need: floorNeed(n), floor: n };
 }
 /** n층을 처음 깼을 때의 신성석 */
-export const floorStone = (S, n) => Math.round(1.6 * Math.pow(1.11, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S).stone));
+export const floorStone = (S, n) => Math.round(2.4 * Math.pow(1.157, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S).stone) * (1 + stats(S).bounty));
 export const canClimb = (S) => S.tower < TOWER_TOP && power(S) >= floorNeed(S.tower + 1);
 
 // ---- 채광: 광석마다 체력이 있어 여러 번 내려쳐야 부서집니다 ----
@@ -159,19 +147,19 @@ export const power = (S) => {
   for (const s of SLOTS) { const g = S.gear[s.id]; p += worth(S, s.id, g); }
   return p * (1 + stats(S).might);
 };
-export const monHp = (m) => Math.max(12, m.need) * (m.side === 'boss' ? 60 : m.side === 'named' ? 38 : 11);
+export const monHp = (m) => Math.max(12, m.need) * (m.side === 'boss' ? 60 : m.side === 'guard' ? 38 : 11);
 
 export const fresh = () => ({
   v: 1, tree: {}, mine: 0, mineOpen: 1, mlv: 1, mxp: 0, stone: 0, fever: 0, tower: 0, built: 0,
   ore: [0, 0, 0, 0, 0, 0], ingot: [0, 0, 0, 0, 0, 0], parts: {},
   gear: { sword: null, helm: null, armor: null, charm: null }, gift: null,
   furnace: { metal: 0, n: 0, heat: 0 }, load: 0,
-  forging: null, autoLoad: true, tab: 'mine', ended: false, hunt: null, asks: [], kills: {}, named: {}, total: 0, won: false, crafted: 0, play: 0, seen: 0, sound: true, at: 0,
+  forging: null, autoLoad: true, tab: 'mine', ended: false, hunt: null, asks: [], kills: {}, total: 0, won: false, crafted: 0, play: 0, seen: 0, sound: true, at: 0,
 });
 
 /** 저장된 기록을 지금 규칙에 맞춥니다. 예전 강화에 쓴 재화와 신앙은 신성석으로 돌려줍니다 */
 export function restore(o) {
-  const S = fresh(), { up, pick, dead, target, faith, lv, xp, ...rest } = o; void dead, target, lv, xp; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: 'train1', faith2: 'road1' }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
+  const S = fresh(), { named, up, pick, dead, target, faith, lv, xp, ...rest } = o; void named, dead, target, lv, xp; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: 'train1', faith2: 'road1' }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
   if (o.tree?.fmore) S.stone += 49000;                    // 없앤 능력(끝나지 않는 축제)의 값을 돌려줍니다
   if (S.tree.loader) S.tree.sift = 1;                     // 예전 광석 수레를 가진 기록은 새 수레도 그대로 씁니다
   if (!o.mlv) S.mlv = OPEN_AT[S.mineOpen - 1];            // 광산을 하나씩 열던 기록은 그만큼의 레벨로
@@ -184,7 +172,7 @@ export function restore(o) {
   }
   if (st || fa) { const sum = Math.round(st + fa * (1 + S.mineOpen)); S.stone += sum; S.refund = { stone: sum, old: !!(up || pick) }; }   // 신앙은 신성석으로 바꿔 드립니다
   if (S.forging && !S.forging.hits) S.forging = { slot: S.forging.slot, tier: S.forging.tier, hits: [], heat: 1, n: strikes(S) };   // 예전 방식으로 만들던 장비는 처음부터
-  if (S.hunt && !MON[S.hunt.id]) S.hunt = null;
+  const gone = (h) => !MON[h.id] || MON[h.id].side === 'guard'; S.asks = S.asks.filter((h) => !gone(h)); if (S.hunt && gone(S.hunt)) S.hunt = null;   // 없앤 네임드 토벌
   return S;
 }
 

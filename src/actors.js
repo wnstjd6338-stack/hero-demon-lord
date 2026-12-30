@@ -90,7 +90,7 @@ function createMob(id) {
     build(g, t, q) { f = g; sq = q; s.t = (t + g.seed) * (A.slow ?? 1); s.walk = g.act === 'idle' || g.act === 'enter' ? 1 : 0; s.wind = g.act === 'wind' ? out(Math.min(1, g.t / 0.3)) : 0; s.lunge = g.act === 'lunge' ? out(Math.min(1, g.t / 0.16)) : 0; },
     lift: (g, t) => (A.fly ? A.fly + sin((t + g.seed) * 4) * 2.5 : 0) + (A.hop && (g.act === 'idle' || g.act === 'enter') ? Math.max(0, sin((t + g.seed) * 7 - 0.7)) * 7 * A.hop : 0) };
 }
-// ---- 네임드: 그 지역 몬스터의 색을 바꾸고 왕관을 씌웁니다. 도트 크기는 그대로 ----
+// ---- 탑의 파수꾼: 그 지역 몬스터의 색을 바꾸고 왕관을 씌웁니다. 도트 크기는 그대로 ----
 const tints = new Map();
 function tint(c, hue) {
   const key = c * 400 + hue; let v = tints.get(key); if (v !== undefined) return v;
@@ -99,9 +99,9 @@ function tint(c, hue) {
   tints.set(key, v); return v;
 }
 const baseColors = (id) => (MOBS[id] ? Object.values(MOBS[id].pal) : MON_RAMPS[id].flat());
-export const namedColors = (m) => (m ? baseColors(m.base).map((c) => tint(c, m.hue)) : []);
+export const guardColors = (m) => (m ? baseColors(m.base).map((c) => tint(c, m.hue)) : []);
 const CROWN = ['k...k...k', 'yk.kyk.ky', 'kykyyykyk', 'kyyyryyyk', 'koooooook', '.kkkkkkk.'], CP = { k: INK, y: GOLD[3] ?? GOLD[2], o: GOLD[1], r: 0xff6484 };
-function createNamed(m) {
+function createGuard(m) {
   const M = createMonster(m.base), src = M.fig, [ox, oy] = { slime: [-4, 4], wyvern: [0, 7] }[m.base] ?? [0, 0]; let face = -1; const fig = { draw(b, x, y) {
     let top = 1e9, sum = 0, n = 0; const all = /** @type {number[][]} */ ([]); src.draw({ rect: (X, Y, w, h, c) => { all.push([X, Y, w, h, tint(c, m.hue)]); if (Y < top) top = Y; } }, x, y);
     for (const [X, Y, w, h, c] of all) { b.rect(X, Y, w, h, c); if (Y < top + 6) { sum += (X + w / 2) * w; n += w; } }
@@ -110,7 +110,7 @@ function createNamed(m) {
   return { ...M, fig, build(f, t, sq) { face = f.face; M.build(f, t, sq); } };
 }
 export function createMonster(id) {
-  if (MON[id]?.base) return createNamed(MON[id]);
+  if (MON[id]?.base) return createGuard(MON[id]);
   if (id === 'demon') return createDemon(); if (MOBS[id]) return createMob(id);
   const d = DEF[id](), pose = { sy: 1, sx: 1, shear: 0, rot: 0, turn: -1 }, o = { walk: 0, wind: false, lunge: 0 };
   return { fig: d.f, r: d.r, fly: d.fly ?? 0, hop: d.hop ?? 0,

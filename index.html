@@ -5,13 +5,13 @@
 <title>용사의 마왕 토벌기</title>
 <meta name="claude:search" content="신이 되어 광석을 캐고 녹여 장비를 벼리고, 용사에게 하사해 마왕을 토벌하는 픽셀 도트 인크리멘탈 게임. 채광 타이밍, 재련소, 대장간, 자동 전투, 부산물 요청, 신전 부활.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="style.css?v=1088112208">
+<link rel="stylesheet" href="style.css?v=3597806776">
 </head>
 <body>
 <div id="app">
   <div id="stage">
     <canvas id="view" aria-label="위에서는 용사가 싸우고 아래에서는 신이 일하는 게임 화면"></canvas>
-    <div id="hud"><div class="who"><span class="pw">전투력 <b id="power"></b></span></div><button id="snd" data-act="sound"></button></div>
+    <div id="hud"><div class="who"><span class="pw">전투력 <b id="power"></b></span></div><button id="snd" data-act="setup">설정</button></div>
     <div id="where"></div><div id="pops" aria-live="polite"></div><div id="veil"></div><div id="say" role="status" hidden></div>
     <div id="loading">세상을 빚는 중</div>
   </div>
@@ -42,7 +42,7 @@
     const say = (t) => { const d = document.getElementById('trouble'); if (!document.querySelector('#loading[hidden]') && d.hidden) { d.textContent = t; d.hidden = false; } };
     addEventListener('error', (e) => say('게임을 불러오지 못했습니다. ' + (e.message || '파일이 빠졌거나 막혔습니다.')), true);
     const s = document.createElement('script');
-    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) s.src = 'play.js?v=1088112208'; else { s.type = 'module'; s.src = 'src/main.js'; }
+    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) s.src = 'play.js?v=3597806776'; else { s.type = 'module'; s.src = 'src/main.js'; }
     document.body.append(s);
   }
 </script>

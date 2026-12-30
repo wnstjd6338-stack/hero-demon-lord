@@ -13312,13 +13312,13 @@ void main() {
   __export(data_exports, {
     BRANCHES: () => BRANCHES,
     BUILDINGS: () => BUILDINGS,
+    GUARDS: () => GUARDS,
     MINES: () => MINES,
     MINE_MAX: () => MINE_MAX,
     MIX: () => MIX,
     MIX_COST: () => MIX_COST,
     MON: () => MON,
     MONSTERS: () => MONSTERS,
-    NAMED: () => NAMED,
     NODE: () => NODE,
     NODES: () => NODES,
     OPEN_AT: () => OPEN_AT,
@@ -13326,7 +13326,6 @@ void main() {
     PLUS: () => PLUS,
     QUALITY: () => QUALITY,
     REGIONS: () => REGIONS,
-    RESPAWN: () => RESPAWN,
     RISK: () => RISK,
     SET_POWER: () => SET_POWER,
     SLOTS: () => SLOTS,
@@ -13335,8 +13334,6 @@ void main() {
     autoLoad: () => autoLoad,
     autoPump: () => autoPump,
     barLen: () => barLen,
-    bestNamed: () => bestNamed,
-    bounty: () => bounty,
     canBuild: () => canBuild,
     canClimb: () => canClimb,
     canUnlock: () => canUnlock,
@@ -13352,14 +13349,12 @@ void main() {
     fullName: () => fullName,
     furnaceCap: () => furnaceCap,
     gearPower: () => gearPower,
-    isBig: () => isBig,
     itemName: () => itemName,
     itemPower: () => itemPower,
     meltValue: () => meltValue,
     mineXp: () => mineXp,
     monHp: () => monHp,
     monOf: () => monOf,
-    namedWait: () => namedWait,
     nextBuilding: () => nextBuilding,
     nextOre: () => nextOre,
     oreGrip: () => oreGrip,
@@ -13393,10 +13388,10 @@ void main() {
   var MIX = {
     slime: { name: "끈적이는", color: 8294888, desc: "부산물을 하나 더 얻을 확률 +12%", fx: { luck: 0.12 } },
     rabbit: { name: "날쌘", color: 14534637, desc: "용사의 속도 +6%", fx: { tempo: 0.06 } },
-    goblin: { name: "욕심쟁이", color: 16762954, desc: "네임드가 주는 신성석 +10%", fx: { bounty: 0.1 } },
+    goblin: { name: "욕심쟁이", color: 16762954, desc: "탑에서 얻는 신성석 +10%", fx: { bounty: 0.1 } },
     spider: { name: "예리한", color: 15954037, desc: "치명타 확률 +5%", fx: { crit: 0.05 } },
     bat: { name: "밤을 나는", color: 9075416, desc: "사냥터를 오가는 걸음 +30%", fx: { travel: 0.3 } },
-    skeleton: { name: "저주받은", color: 11559136, desc: "네임드와 마왕에게 주는 데미지 +15%", fx: { bane: 0.15 } },
+    skeleton: { name: "저주받은", color: 11559136, desc: "탑의 파수꾼과 마왕에게 주는 데미지 +15%", fx: { bane: 0.15 } },
     hound: { name: "불타는", color: 16742954, desc: "맞은 적이 불타 데미지의 20%를 더 입음", fx: { burn: 0.2 } },
     golem: { name: "용암의", color: 16730672, desc: "치명타 데미지 +0.3배", fx: { critMul: 0.3 } },
     wisp: { name: "얼어붙은", color: 8380671, desc: "맞은 적이 얼어 느려지고 데미지를 12% 더 입음", fx: { chill: 0.12 } },
@@ -13417,11 +13412,11 @@ void main() {
     { id: "farm", name: "밀밭", people: 20, metal: 1, ingot: 25, desc: "사냥터를 오가는 걸음이 30% 빨라집니다", fx: { travel: 0.3 } },
     { id: "smithy", name: "마을 대장간", people: 30, metal: 1, ingot: 45, desc: "주괴를 10% 더 얻습니다", fx: { yield: 0.1 } },
     { id: "house", name: "이층집", people: 40, metal: 2, ingot: 45, desc: "광석을 15% 더 얻습니다", fx: { ore: 0.15 } },
-    { id: "market", name: "시장", people: 52, metal: 2, ingot: 70, desc: "네임드가 주는 신성석이 20% 늘어납니다", fx: { bounty: 0.2 } },
+    { id: "market", name: "시장", people: 52, metal: 2, ingot: 70, desc: "탑에서 얻는 신성석이 20% 늘어납니다", fx: { bounty: 0.2 } },
     { id: "chapel", name: "기도당", people: 66, metal: 3, ingot: 90, desc: "신성석을 20% 더 얻습니다", fx: { stone: 0.2 } },
-    { id: "watch", name: "망루", people: 80, metal: 4, ingot: 110, desc: "용사의 전투력이 10% 오릅니다", fx: { might: 0.1 } },
-    { id: "wall", name: "성벽", people: 95, metal: 4, ingot: 150, desc: "용사의 전투력이 15% 오릅니다", fx: { might: 0.15 } },
-    { id: "castle", name: "왕성", people: 115, metal: 5, ingot: 220, desc: "곡괭이 데미지가 2배가 됩니다", fx: { dmg: 2 } }
+    { id: "watch", name: "망루", people: 74, metal: 4, ingot: 110, desc: "용사의 전투력이 10% 오릅니다", fx: { might: 0.1 } },
+    { id: "wall", name: "성벽", people: 84, metal: 4, ingot: 150, desc: "용사의 전투력이 15% 오릅니다", fx: { might: 0.15 } },
+    { id: "castle", name: "왕성", people: 95, metal: 5, ingot: 220, desc: "곡괭이 데미지가 2배가 됩니다", fx: { dmg: 2 } }
   ];
   var people = (S4) => S4.tower + 5 * Math.floor(S4.tower / 10);
   var nextBuilding = (S4) => BUILDINGS[S4.built];
@@ -13632,31 +13627,23 @@ void main() {
     { id: "wyvern", name: "와이번", region: 6, side: "b", need: 35e6, part: "와이번 역린" },
     { id: "demon", name: "마왕", region: 7, side: "boss", need: 9e8, part: "마왕의 뿔" }
   ];
-  var NAMED = [
-    { id: "n1", base: "slime", name: "슬라임 왕 몰캉", region: 1, side: "named", need: 58, stone: 170, hue: 44, aura: 16762954 },
-    { id: "n2", base: "goblin", name: "고블린 두목 가르크", region: 2, side: "named", need: 500, stone: 760, hue: 2, aura: 16734780 },
-    { id: "n3", base: "skeleton", name: "백골 기사 모르간", region: 3, side: "named", need: 5100, stone: 3400, hue: 276, aura: 11559136 },
-    { id: "n4", base: "golem", name: "푸른 불의 이그니스", region: 4, side: "named", need: 74e3, stone: 15e3, hue: 205, aura: 4892927 },
-    { id: "n5", base: "yeti", name: "만년설의 왕 오르그", region: 5, side: "named", need: 18e5, stone: 68e3, hue: 345, aura: 16734844 },
-    { id: "n6", base: "wyvern", name: "핏빛 날개 자칸", region: 6, side: "named", need: 54e6, stone: 3e5, hue: 0, aura: 16724016 }
-  ];
-  var MON = Object.fromEntries([...MONSTERS, ...NAMED].map((m) => [m.id, m]));
-  var RESPAWN = 180;
-  var namedWait = (S4, m) => Math.max(0, (S4.named[m.id]?.at ?? 0) - S4.play);
-  var bounty = (S4, m) => Math.round(m.stone * 0.32 * (S4.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S4).bounty) * (1 + stats(S4).stone));
-  var bestNamed = (S4) => {
-    const p = power(S4);
-    return NAMED.filter((m) => p >= m.need && !namedWait(S4, m) && S4.hunt?.id !== m.id && !S4.asks.some((a) => a.id === m.id)).pop();
-  };
-  var isBig = (id) => MON[id]?.side === "boss" || MON[id]?.side === "named";
+  var GUARDS = [
+    { id: "n1", base: "slime", hue: 44, aura: 16762954 },
+    { id: "n2", base: "goblin", hue: 2, aura: 16734780 },
+    { id: "n3", base: "skeleton", hue: 276, aura: 11559136 },
+    { id: "n4", base: "golem", hue: 205, aura: 4892927 },
+    { id: "n5", base: "yeti", hue: 345, aura: 16734844 },
+    { id: "n6", base: "wyvern", hue: 0, aura: 16724016 }
+  ].map((g, i) => ({ ...g, region: i + 1, side: "guard" }));
+  var MON = Object.fromEntries([...MONSTERS, ...GUARDS].map((m) => [m.id, m]));
   var monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);
   var TOWER_TOP = 100;
   var floorNeed = (n) => 8 * Math.pow(1.2045, n - 1);
   function floorMon(n) {
-    const region = 1 + Math.floor(Math.floor((n - 1) / 10) * 0.6), boss = n % 10 === 0, m = boss ? NAMED[region - 1] : monOf(region, n % 2 ? "a" : "b");
+    const region = 1 + Math.floor(Math.floor((n - 1) / 10) * 0.6), boss = n % 10 === 0, m = boss ? GUARDS[region - 1] : monOf(region, n % 2 ? "a" : "b");
     return { ...m, name: boss ? `${n}층의 파수꾼` : m.name, need: floorNeed(n), floor: n };
   }
-  var floorStone = (S4, n) => Math.round(1.6 * Math.pow(1.11, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S4).stone));
+  var floorStone = (S4, n) => Math.round(2.4 * Math.pow(1.157, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S4).stone) * (1 + stats(S4).bounty));
   var canClimb = (S4) => S4.tower < TOWER_TOP && power(S4) >= floorNeed(S4.tower + 1);
   var ORE_PER_INGOT = 2;
   var pickTier = (S4) => stats(S4).pick;
@@ -13761,7 +13748,7 @@ void main() {
     }
     return p * (1 + stats(S4).might);
   };
-  var monHp = (m) => Math.max(12, m.need) * (m.side === "boss" ? 60 : m.side === "named" ? 38 : 11);
+  var monHp = (m) => Math.max(12, m.need) * (m.side === "boss" ? 60 : m.side === "guard" ? 38 : 11);
   var fresh = () => ({
     v: 1,
     tree: {},
@@ -13787,7 +13774,6 @@ void main() {
     hunt: null,
     asks: [],
     kills: {},
-    named: {},
     total: 0,
     won: false,
     crafted: 0,
@@ -13797,8 +13783,8 @@ void main() {
     at: 0
   });
   function restore(o) {
-    const S4 = fresh(), { up, pick, dead, target, faith, lv, xp, ...rest2 } = o;
-    void dead, target, lv, xp;
+    const S4 = fresh(), { named, up, pick, dead, target, faith, lv, xp, ...rest2 } = o;
+    void named, dead, target, lv, xp;
     Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: "train1", faith2: "road1" }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
     if (o.tree?.fmore) S4.stone += 49e3;
     if (S4.tree.loader) S4.tree.sift = 1;
@@ -13818,7 +13804,9 @@ void main() {
       S4.refund = { stone: sum, old: !!(up || pick) };
     }
     if (S4.forging && !S4.forging.hits) S4.forging = { slot: S4.forging.slot, tier: S4.forging.tier, hits: [], heat: 1, n: strikes(S4) };
-    if (S4.hunt && !MON[S4.hunt.id]) S4.hunt = null;
+    const gone = (h) => !MON[h.id] || MON[h.id].side === "guard";
+    S4.asks = S4.asks.filter((h) => !gone(h));
+    if (S4.hunt && gone(S4.hunt)) S4.hunt = null;
     return S4;
   }
   var fmt = (n) => {
@@ -15639,10 +15627,10 @@ void main() {
     return v;
   }
   var baseColors = (id) => MOBS[id] ? Object.values(MOBS[id].pal) : MON_RAMPS[id].flat();
-  var namedColors = (m) => m ? baseColors(m.base).map((c) => tint(c, m.hue)) : [];
+  var guardColors = (m) => m ? baseColors(m.base).map((c) => tint(c, m.hue)) : [];
   var CROWN = ["k...k...k", "yk.kyk.ky", "kykyyykyk", "kyyyryyyk", "koooooook", ".kkkkkkk."];
   var CP = { k: INK, y: GOLD[3] ?? GOLD[2], o: GOLD[1], r: 16737412 };
-  function createNamed(m) {
+  function createGuard(m) {
     const M = createMonster(m.base), src = M.fig, [ox, oy] = { slime: [-4, 4], wyvern: [0, 7] }[m.base] ?? [0, 0];
     let face = -1;
     const fig = { draw(b, x, y) {
@@ -15674,7 +15662,7 @@ void main() {
     } };
   }
   function createMonster(id) {
-    if (MON[id]?.base) return createNamed(MON[id]);
+    if (MON[id]?.base) return createGuard(MON[id]);
     if (id === "demon") return createDemon();
     if (MOBS[id]) return createMob(id);
     const d = DEF[id](), pose = { sy: 1, sx: 1, shear: 0, rot: 0, turn: -1 }, o = { walk: 0, wind: false, lunge: 0 };
@@ -15808,7 +15796,7 @@ void main() {
       null
     ), over2 = 1;
     const rush = () => climb && over2 > 1 ? Math.min(4, Math.sqrt(over2)) : 1;
-    const big = () => mon.side === "boss" || mon.side === "named", alive = () => foes.filter((f) => f.hp > 0);
+    const big = () => mon.side === "boss" || mon.side === "guard", alive = () => foes.filter((f) => f.hp > 0);
     function march() {
       state = "march";
       clock = 0;
@@ -15840,7 +15828,7 @@ void main() {
       if (st.burn) f.burn += d * st.burn;
       if (st.chill) f.cold = 1.5;
       f.squash = o.up ? -1 : 1;
-      const heavy = mon.side === "boss" ? 0.15 : mon.side === "named" ? 0.3 : 1;
+      const heavy = mon.side === "boss" ? 0.15 : mon.side === "guard" ? 0.3 : 1;
       f.vx += 0.72 * (o.push ?? 50) * hero.face * heavy;
       if (o.up && heavy === 1) f.vy = o.up;
       on("hit", { x: f.x, y: f.y, d, crit, foe: f, kind: o.kind ?? "slash", face: hero.face });
@@ -15867,12 +15855,7 @@ void main() {
       }
       S4.kills[mon.id] = (S4.kills[mon.id] ?? 0) + 1;
       const st = stats(S4), n = (rnd() < 0.6 ? 1 : 0) + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
-      if (S4.hunt) S4.hunt.got += mon.side === "named" ? 1 : n;
-      if (mon.side === "named") {
-        const o = S4.named[mon.id];
-        if (S4.hunt) S4.hunt.stone = Math.max(S4.hunt.stone ?? 0, bounty(S4, mon));
-        S4.named[mon.id] = { n: (o?.n ?? 0) + 1, at: S4.play + RESPAWN };
-      }
+      if (S4.hunt) S4.hunt.got += n;
       on("kill", { x: f.x, y: f.y, mon, n });
       if (mon.side === "boss") {
         S4.won = true;
@@ -16155,7 +16138,7 @@ void main() {
       },
       /** 탑으로. 막힐 때까지, 또는 다른 부탁이 올 때까지 오릅니다 */
       climbUp() {
-        if (state !== "home") return;
+        if (state !== "home" || S4.tower >= TOWER_TOP) return;
         climb = { from: S4.tower };
         mon = floorMon(S4.tower + 1);
         over2 = 1;
@@ -16167,6 +16150,10 @@ void main() {
         hero.act = "pose";
         hero.t = 0;
         hero.face = 1;
+      },
+      /** 지금 층만 끝내고 내려옵니다 */
+      comeDown() {
+        if (climb) climb.stop = true;
       },
       /** 화면이 새 장소로 바뀐 뒤: 사냥터에 들어서거나 야영지로 돌아옵니다 */
       arrive(home2) {
@@ -16236,7 +16223,7 @@ void main() {
             f.act = "idle";
             continue;
           }
-          const d = hero.x - f.x, reach = mon.side === "boss" ? 52 : mon.side === "named" ? 38 : 32, slow = f.cold > 0 ? 0.5 : 1;
+          const d = hero.x - f.x, reach = mon.side === "boss" ? 52 : mon.side === "guard" ? 38 : 32, slow = f.cold > 0 ? 0.5 : 1;
           if (f.act === "idle") {
             f.face = d < 0 ? -1 : 1;
             f.cd -= dt * slow;
@@ -16303,8 +16290,7 @@ void main() {
             const h = S4.hunt, up = climb;
             S4.hunt = null;
             if (h) {
-              if (MON[h.id].side === "named") S4.stone += h.stone ?? 0;
-              else S4.parts[h.id] = (S4.parts[h.id] ?? 0) + h.got;
+              S4.parts[h.id] = (S4.parts[h.id] ?? 0) + h.got;
             }
             home();
             hero.act = "pose";
@@ -16360,7 +16346,7 @@ void main() {
               const n = mon.floor, stone = floorStone(S4, n);
               S4.tower = n;
               S4.stone += stone;
-              on("floor", { n, stone, x: hero.x, from: climb.from, boss: mon.side === "named" });
+              on("floor", { n, stone, x: hero.x, from: climb.from, boss: mon.side === "guard" });
             }
             state = "clear";
             clock = 0;
@@ -16377,8 +16363,8 @@ void main() {
             clock = 0;
           }
         } else if (state === "clear" && climb) {
-          if (clock > (mon.side === "named" ? 1 : 0.5) / rush()) {
-            if (S4.asks.length || S4.tower >= TOWER_TOP) {
+          if (clock > (mon.side === "guard" ? 1 : 0.5) / rush()) {
+            if (S4.asks.length || climb.stop || S4.tower >= TOWER_TOP) {
               state = "back";
               clock = 0;
             } else {
@@ -16391,7 +16377,7 @@ void main() {
             }
           }
         } else if (state === "clear") {
-          if (clock > (mon.side === "boss" ? 3 : mon.side === "named" ? 1.2 : 0.55)) {
+          if (clock > (mon.side === "boss" ? 3 : 0.55)) {
             if (S4.hunt && S4.hunt.got < S4.hunt.want) march();
             else {
               state = "back";
@@ -17842,7 +17828,7 @@ void main() {
   );
   function createUi(G2, D2) {
     const S4 = G2.S, f = D2.fmt, TABS = [["mine", "채광"], ["smelt", "재련"], ["craft", "제작"], ["hero", "용사"], ["bless", "능력"]];
-    let craftTier = Math.min(S4.mineOpen - 1, 5), down = false, last2 = "", lastTab = "", asked = false, acc = 0;
+    let craftTier = Math.min(S4.mineOpen - 1, 5), down = false, last2 = "", lastTab = "", acc = 0;
     const faces = /* @__PURE__ */ new Map();
     const calm2 = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const face = (id) => {
@@ -17869,6 +17855,7 @@ void main() {
       }
       return `<img class="face" alt="" src="${u}">`;
     };
+    const setup = (sure = false) => ui.modal(sure ? `<h1>처음부터 다시 할까요?</h1><p>장비, 능력, 광산, 탑, 마을까지 지금까지의 기록이 모두 지워집니다. 되돌릴 수 없습니다.</p><div class="two"><button ${esc("setup", false)}>취소</button><button ${esc("wipe", false, "red")}>모두 지우기</button></div>` : `<h1>설정</h1><div class="opts"><div><span>소리</span><button ${esc("sound", false, S4.sound ? "gold" : "")} aria-pressed="${S4.sound}">${S4.sound ? "켬" : "끔"}</button></div><div><span>게임 초기화<small>모든 기록을 지우고 처음부터</small></span><button ${esc("reset", false, "red")}>초기화</button></div></div><button ${esc("close", false)}>닫기</button>`);
     const homes = /* @__PURE__ */ new Map(), home = (id) => {
       let u = homes.get(id);
       if (!u) {
@@ -17905,10 +17892,6 @@ void main() {
     const esc = (k, dis, cls = "") => `data-act="${k}" data-key="${k}" class="btn ${cls}"${dis ? " disabled" : ""}`;
     const need = (kind, tier, name, have, n) => `<span class="need ${have >= n ? "ok" : "no"}">${icon(kind, tier, 22)}<span>${name} <b>${f(have)}/${n}</b></span></span>`;
     const clock = (t) => `${Math.floor(t / 60)}:${String(Math.ceil(t % 60) % 60).padStart(2, "0")}`;
-    const namedRow = (m) => {
-      const P = D2.power(S4), ok = P >= m.need, wait = D2.namedWait(S4, m), n = S4.named[m.id]?.n ?? 0, on = S4.hunt?.id === m.id, q = S4.asks.some((a) => a.id === m.id);
-      return `<section class="row mon named ${on ? "on" : ""}">${ok || n ? face(m.id) : `<span class="dark">${face(m.id)}</span>`}<div class="grow"><h3>${m.name}</h3><p>${icon("stone", 0, 22)}<b>${f(D2.bounty(S4, m))}</b>${n ? "" : ' <span class="ok">첫 토벌 2.5배</span>'}</p><p class="${ok ? "ok" : "no"}">필요 전투력 ${f(m.need)}</p></div>${on || q ? `<span class="busy">${on ? "토벌 중" : "다음 차례"}</span>` : wait > 0 ? `<span class="busy">${clock(wait)} 뒤<br>다시 나타남</span>` : `<button ${esc(`ask:${m.id}`, false, ok ? "gold" : "")}>부탁</button>`}</section>`;
-    };
     const mixPage = () => {
       const list = D2.MONSTERS.filter((m) => D2.MIX[m.id] && ((S4.parts[m.id] ?? 0) > 0 || D2.power(S4) >= m.need)).reverse(), have = (m) => S4.parts[m.id] ?? 0;
       list.sort((a, b) => Number(have(b) >= D2.MIX_COST) - Number(have(a) >= D2.MIX_COST));
@@ -17923,10 +17906,6 @@ void main() {
         const odds = D2.oreNow(S4), weak = D2.MINES.findIndex((_, i) => i < S4.mineOpen && D2.pickPower(S4) < D2.oreGrip(S4, i)), top = S4.mlv >= D2.MINE_MAX, need2 = D2.mineXp(S4.mlv), next = D2.OPEN_AT[S4.mineOpen];
         return `<section class="row mlv"><div class="grow"><h3>광산 레벨 ${S4.mlv} <small>${top ? "최고 레벨" : `경험치 ${f(S4.mxp)}/${f(need2)}`}</small></h3><div class="xp"><i style="width:${top ? 100 : S4.mxp / need2 * 100}%"></i></div><p>${weak > 0 ? `곡괭이 데미지 ${f(Math.ceil(D2.oreGrip(S4, weak)))}부터 ${D2.MINES[weak].ore} 광석을 캘 수 있습니다` : next ? `레벨 ${next}부터 ${D2.MINES[S4.mineOpen].ore} 광석이 나옵니다` : top ? "가장 깊은 곳까지 내려왔습니다" : "레벨이 오를수록 오리하르콘이 더 자주 나옵니다"}</p></div></section>
       <section class="row">${icon("pick", Math.min(6, D2.pickTier(S4)), 33)}<div class="grow"><h3>곡괭이 데미지 ${f(D2.pickPower(S4))}</h3><p>피버타임 ${+D2.feverTime(S4).toFixed(1)}초, 데미지 ${+((2 + D2.stats(S4).perfect) * (1 + D2.stats(S4).fpow)).toFixed(1)}배</p></div><button ${esc("tab:bless", false, "gold")}>능력</button></section>
-      ${(() => {
-          const p = D2.power(S4), m = D2.NAMED.find((x) => x.id === S4.hunt?.id) ?? D2.bestNamed(S4) ?? D2.NAMED.find((x) => p < x.need);
-          return m ? `<h2>네임드 토벌 <small>곡괭이를 키울 신성석을 많이 줍니다</small></h2>${namedRow(m)}` : "";
-        })()}
       <h2>나오는 광석 <small>광산 레벨에 따라 달라집니다</small></h2><div class="mines">${D2.MINES.map((m, i) => i < S4.mineOpen ? `<div class="mine">${icon("ore", i, 33)}<span>${m.ore} <small>${Math.round(odds[i] * 100)}%</small><b>${f(S4.ore[i])}</b></span></div>` : `<div class="mine off">${icon("ore", i, 33)}<span>레벨 ${D2.OPEN_AT[i]}</span></div>`).join("")}</div>`;
       },
       smelt() {
@@ -17958,8 +17937,8 @@ void main() {
           return `<div class="slot">${g ? icon(s.id, g.tier, 44) : `<span class="empty">${icon(s.id, -1, 44)}</span>`}${mixTag(g)}<span>${g ? D2.itemName(s.id, g.tier) : `${s.name} 없음`}</span>${g ? `<i class="q${g.q}">${D2.QUALITY[g.q].name}${g.plus ? ` +${g.plus}` : ""}</i>` : ""}</div>`;
         }).join("")}</div></section>
       ${(() => {
-          const n = S4.tower + 1, end = S4.tower >= D2.TOWER_TOP, need2 = D2.floorNeed(n), on = !!G2.B.climb;
-          return `<section class="row mlv ${on ? "on" : ""}"><div class="grow"><h3>마왕의 탑 <small>${S4.tower}/${D2.TOWER_TOP}층</small></h3><div class="xp tw"><i style="width:${S4.tower}%"></i></div><p>${end ? "꼭대기까지 올랐습니다" : `${n}층 필요 전투력 <b class="${P >= need2 ? "ok" : "no"}">${f(need2)}</b> · 보상 ${icon("stone", 0, 22)}${f(D2.floorStone(S4, n))}`}</p><p>${end ? "" : on ? "오르고 있습니다" : P >= need2 ? "곧 탑으로 떠납니다" : "전투력이 모이면 용사가 스스로 다시 오릅니다"}</p></div></section>`;
+          const n = S4.tower + 1, end = S4.tower >= D2.TOWER_TOP, need2 = D2.floorNeed(n), on = !!G2.B.climb, st = G2.towerState();
+          return `<section class="row mlv ${on ? "on" : ""}"><div class="grow"><h3>마왕의 탑 <small>${S4.tower}/${D2.TOWER_TOP}층</small></h3><div class="xp tw"><i style="width:${S4.tower}%"></i></div><p>${end ? "꼭대기까지 올랐습니다" : `${n}층 필요 전투력 <b class="${P >= need2 ? "ok" : "no"}">${f(need2)}</b> · 보상 ${icon("stone", 0, 22)}${f(D2.floorStone(S4, n))}`}</p>${end ? "" : `<p>${on ? "오르고 있습니다" : P >= need2 ? "지금 들어가면 오를 수 있습니다" : "더 강한 장비가 필요합니다"}</p>`}</div>${end ? "" : `<button ${esc("tower", st === "down", st === "idle" ? "gold" : "")}>${{ idle: "입장", wait: "취소", up: "내려오기", down: "내려오는 중" }[st]}</button>`}</section>`;
         })()}
       ${(() => {
           const o = D2.nextBuilding(S4), n = D2.people(S4), m = o && D2.MINES[o.metal].ore;
@@ -17969,12 +17948,11 @@ void main() {
           const m = D2.MON.demon, on = S4.hunt?.id === "demon" || S4.asks.some((a) => a.id === "demon");
           return `<section class="row mon ${on ? "on" : ""}">${P >= m.need ? face("demon") : `<span class="dark">${face("demon")}</span>`}<div class="grow"><h3>마왕 토벌</h3><p class="${P >= m.need ? "ok" : "no"}">필요 전투력 ${f(m.need)}</p></div><button ${esc("ask:demon", on, "red")}>${on ? "토벌 중" : "부탁"}</button></section>`;
         })()}
-      <h2>네임드 토벌 <small>잡고 3분 뒤 다시 나타납니다</small></h2>${D2.NAMED.filter((m, i) => !i || S4.named[m.id] || P >= D2.NAMED[i - 1].need).reverse().map(namedRow).join("")}
       <h2>몬스터 도감 <small>재료는 제작 창에서 부탁합니다</small></h2>${D2.MONSTERS.filter((m) => m.side !== "boss" && (m.region <= S4.mineOpen + 1 || P >= m.need)).map((m) => {
           const ok = P >= m.need;
           return `<section class="row mon ${S4.hunt?.id === m.id ? "on" : ""}">${ok || S4.kills[m.id] ? face(m.id) : `<span class="dark">${face(m.id)}</span>`}<div class="grow"><h3>${m.name} <small>${D2.REGIONS[m.region - 1].name}</small></h3><p>${icon(m.id, 0, 22)}${m.part} ${f(S4.parts[m.id] ?? 0)}</p><p class="${ok ? "ok" : "no"}">필요 전투력 ${f(m.need)}</p></div></section>`;
         }).join("")}
-      <h2>기록</h2><p class="log">토벌 ${f(S4.total)}마리 · 제작 ${f(S4.crafted)}개 · 함께한 시간 ${Math.floor(S4.play / 60)}분</p>${asked ? `<section class="row"><div class="grow"><h3>처음부터 다시 할까요?</h3><p>지금까지의 기록이 모두 지워집니다.</p></div><button ${esc("keep", false)}>취소</button><button ${esc("wipe", false, "red")}>모두 지우기</button></section>` : `<button ${esc("reset", false, "small")}>처음부터 다시 하기</button>`}`;
+      <h2>기록</h2><p class="log">토벌 ${f(S4.total)}마리 · 제작 ${f(S4.crafted)}개 · 함께한 시간 ${Math.floor(S4.play / 60)}분</p>`;
       },
       bless: () => ""
     };
@@ -17984,11 +17962,10 @@ void main() {
     }, give: () => {
       G2.give();
       craftTier = Math.min(craftTier, 6);
-    }, offer: G2.offer, build: G2.build, pump: () => G2.pump(), pour: () => G2.pour(), reset: () => {
-      asked = true;
-    }, keep: () => {
-      asked = false;
-    }, wipe: G2.wipe, sound: () => G2.setSound(!S4.sound), close: () => {
+    }, offer: G2.offer, build: G2.build, pump: () => G2.pump(), pour: () => G2.pour(), tower: G2.tower, setup: () => setup(), reset: () => setup(true), wipe: G2.wipe, sound: () => {
+      G2.setSound(!S4.sound);
+      setup();
+    }, close: () => {
       $2("#modal").hidden = true;
     } };
     const ACT1 = { load: (v) => G2.loadFurnace(+v), tier: (v) => {
@@ -18001,7 +17978,6 @@ void main() {
       G2.request(id, +(n ?? 1));
     }, node: tree.pick, branch: tree.jump, tab: (v) => {
       G2.setTab(v);
-      asked = false;
     } };
     document.addEventListener("click", (e) => {
       const b = (
@@ -18042,6 +18018,10 @@ void main() {
       G2.tapStage();
     });
     document.addEventListener("keydown", (e) => {
+      if (e.code === "Escape" && !$2("#modal").hidden) {
+        $2("#modal").hidden = true;
+        return;
+      }
       if (e.repeat || !$2("#modal").hidden) return;
       if (S4.tab === "bless" && !/^Digit/.test(e.code)) return;
       const t = (
@@ -18094,9 +18074,7 @@ void main() {
       html("#coins", `<span title="신성석">${icon("stone", 0, 22)}<em>신성석</em> <b>${f(S4.stone)}</b></span>`);
       set("#power", f(P));
       const m = G2.B.mon, hu = S4.hunt, bs = G2.B.state;
-      set("#where", G2.B.climb && (G2.B.away || bs === "wait") ? `마왕의 탑 ${m.floor}층 · ${m.name}` : G2.B.away || bs === "wait" && hu ? `${D2.REGIONS[m.region - 1].name} · ${m.name}${hu && !D2.isBig(hu.id) ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ""}` : `${D2.placeName(S4)} · ${bs === "home" ? G2.B.mood === "train" ? "수련 중" : "쉬는 중" : bs === "return" ? "귀환" : "출발"}`);
-      set("#snd", S4.sound ? "소리 켬" : "소리 끔");
-      $2("#snd").setAttribute("aria-pressed", String(S4.sound));
+      set("#where", G2.B.climb && (G2.B.away || bs === "wait") ? `마왕의 탑 ${m.floor}층 · ${m.name}` : G2.B.away || bs === "wait" && hu ? `${D2.REGIONS[m.region - 1].name} · ${m.name}${hu && hu.id !== "demon" ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ""}` : `${D2.placeName(S4)} · ${bs === "home" ? G2.B.mood === "train" ? "수련 중" : "쉬는 중" : bs === "return" ? "귀환" : "출발"}`);
       set("#hint", G2.advice());
       $2("#app").classList.toggle("asking", forging && G2.ui.forge.phase() === "extra");
       show("#a-gauge", tab === "mine");
@@ -18138,7 +18116,7 @@ void main() {
       const top = Math.min(6, S4.mineOpen === 6 ? 6 : S4.mineOpen - 1), dot = { mine: false, smelt: G2.melted() || !S4.furnace.n && G2.canLoad(S4.mineOpen - 1) >= 2, craft: !!S4.gift || !!S4.forging || D2.SLOTS.some((s) => {
         for (let t = top; t > (S4.gear[s.id]?.tier ?? -1); t--) if ((t < 6 || s.id === "sword") && G2.canCraft(s.id, t)) return true;
         return false;
-      }), hero: D2.canBuild(S4) || P >= D2.MON.demon.need && !S4.won || !S4.hunt && !!D2.bestNamed(S4), bless: D2.NODES.some((x) => D2.canUnlock(S4, x)) };
+      }), hero: D2.canBuild(S4) || P >= D2.MON.demon.need && !S4.won || G2.B.free && !S4.hunt && D2.canClimb(S4), bless: D2.NODES.some((x) => D2.canUnlock(S4, x)) };
       for (const [k] of TABS) {
         const b = $2(`[data-tab=${k}]`);
         b.setAttribute("aria-pressed", String(k === tab));
@@ -18644,12 +18622,7 @@ void main() {
     const m = MON[id];
     if (S3.hunt?.id === id || S3.asks.some((a) => a.id === id)) return;
     if (power(S3) < m.need) {
-      G.ui.say(id === "demon" ? "마왕은 아직 무리예요.. 더 강한 장비가 필요해요!" : m.side === "named" ? "그 네임드는 아직 무리예요.. 더 강한 장비가 필요해요!" : "그 몬스터는 너무 강해요..");
-      sfx.play("miss");
-      return;
-    }
-    if (m.side === "named" && namedWait(S3, m) > 0) {
-      G.ui.say("아직 다시 나타나지 않았어요.");
+      G.ui.say(id === "demon" ? "마왕은 아직 무리예요.. 더 강한 장비가 필요해요!" : "그 몬스터는 너무 강해요..");
       sfx.play("miss");
       return;
     }
@@ -18665,10 +18638,42 @@ void main() {
   };
   function depart(ask) {
     S3.hunt = ask;
-    G.ui.say(ask.id === "demon" ? "드디어 마왕이군요. 다녀올게요!" : isBig(ask.id) ? "이름난 녀석이군요. 제가 잡아올게요!" : "지금 잡아올게요!");
+    G.ui.say(ask.id === "demon" ? "드디어 마왕이군요. 다녀올게요!" : "지금 잡아올게요!");
     sfx.play("buy");
     B.go();
     save();
+  }
+  G.tower = () => {
+    if (B.climb) {
+      if (!B.climb.stop) {
+        B.comeDown();
+        G.ui.say("이 층만 끝내고 내려갈게요!");
+        sfx.play("tap");
+      }
+      return;
+    }
+    if (S3.tower >= TOWER_TOP) return;
+    if (V3.enter) {
+      V3.enter = false;
+      sfx.play("tap");
+      return;
+    }
+    if (S3.hunt || S3.asks.length || !B.free) {
+      V3.enter = true;
+      V3.climbT = 0;
+      G.ui.say("이것만 끝내고 바로 갈게요!");
+      sfx.play("tap");
+      return;
+    }
+    startClimb();
+  };
+  G.towerState = () => B.climb ? B.climb.stop ? "down" : "up" : V3.enter ? "wait" : "idle";
+  function startClimb() {
+    V3.enter = false;
+    V3.climbT = 0;
+    G.ui.say(canClimb(S3) ? "탑에 다녀올게요!" : "한번 부딪쳐 볼게요!");
+    sfx.play("buy");
+    B.climbUp();
   }
   G.setTab = (t) => {
     if (S3.tab === t) return;
@@ -18699,7 +18704,6 @@ void main() {
     } else if (S3.tab === "craft" && S3.forging) G.ui.forge.auto();
   };
   function offline(sec) {
-    for (const o of Object.values(S3.named)) o.at -= sec;
     if (sec < 20) return;
     const F = S3.furnace, st = stats(S3);
     if (F.n) F.heat = Math.min(1, F.heat + sec * warmth(S3));
@@ -18711,15 +18715,15 @@ void main() {
       /** @type {any[]} */
       []
     ), xp: 0, lv: 0 };
-    for (const h of [S3.hunt, ...S3.asks]) if (h && !isBig(h.id)) {
+    for (const h of [S3.hunt, ...S3.asks]) if (h && h.id !== "demon") {
       const n = Math.max(h.got, h.want);
       S3.parts[h.id] = part2(h.id) + n;
       S3.total += h.want - h.got > 0 ? h.want - h.got : 0;
       S3.kills[h.id] = (S3.kills[h.id] ?? 0) + 1;
       a.got.push([h.id, n]);
     }
-    S3.asks = S3.asks.filter((h) => isBig(h.id));
-    if (S3.hunt && !isBig(S3.hunt.id)) S3.hunt = null;
+    S3.asks = S3.asks.filter((h) => h.id === "demon");
+    if (S3.hunt && S3.hunt.id !== "demon") S3.hunt = null;
     if (st.spirit) oreNow(S3).forEach((p, i) => {
       const rocks = Math.floor(t * p * Math.min(0.5, spiritHit(S3) / spiritEvery(S3) / rockHp(i, S3.mlv)) * 0.5), l = rockLoot(S3, i, false, () => 0.5);
       if (!rocks) return;
@@ -18753,8 +18757,7 @@ void main() {
       }
       tier = best;
     }
-    const boss = !S3.hunt && bestNamed(S3);
-    if (boss && boss.region >= S3.mineOpen - 1 && NODES.some((n) => reachable(S3, n) && S3.stone < n.cost)) return `${josa(boss.name, "이", "가")} 나타났습니다. 용사에게 토벌을 부탁하면 신성석 ${fmt(bounty(S3, boss))}개를 얻습니다.`;
+    if (B.free && !S3.hunt && S3.tower < TOWER_TOP - 2 && power(S3) >= floorNeed(S3.tower + 3)) return `용사가 탑 ${S3.tower + 1}층을 넘을 만큼 강해졌습니다. 용사 창에서 탑에 들여보내세요.`;
     const name = itemName(slot, tier), r = recipe(S3, slot, tier);
     if (r.metal >= S3.mineOpen) return `광산 레벨 ${OPEN_AT[r.metal]}부터 ${josa(MINES[r.metal].ore, "이", "가")} 나옵니다. 광석을 캐서 광산 레벨을 올리세요.`;
     if (!oreNow(S3)[r.metal] && S3.ore[r.metal] + S3.ingot[r.metal] < r.ingot) return `${josa(MINES[r.metal].ore, "은", "는")} 아직 너무 단단합니다. 능력 창에서 곡괭이 데미지를 ${fmt(Math.ceil(oreGrip(S3, r.metal)))}까지 높이세요.`;
@@ -18778,6 +18781,7 @@ void main() {
   };
   var pickLook = () => Math.min(6, pickTier(S3));
   var V3 = {
+    enter: false,
     cheer: 0,
     rise: (
       /** @type {any} */
@@ -18901,7 +18905,7 @@ void main() {
         V3.warn = 1.6;
         G.ui.pop("마왕 강림", 50, 18, "bad");
         shake(5);
-      } else if (e.mon.side === "named") {
+      } else if (e.mon.side === "guard") {
         V3.warn = 1;
         G.ui.pop(e.mon.name, 50, 27, "gold");
         shake(4);
@@ -18943,7 +18947,7 @@ void main() {
       V3.stop = calm ? 0 : 0.05;
       sfx.play("slam");
     } else if (type === "kill") {
-      const named = e.mon.side === "named", c = named ? mixRamp(e.mon.aura) : MON_RAMPS[e.mon.id][0], y = GY2 - e.y - mr;
+      const named = e.mon.side === "guard", c = named ? mixRamp(e.mon.aura) : MON_RAMPS[e.mon.id][0], y = GY2 - e.y - mr;
       burst(e.x, y, e.mon.side === "boss" ? 70 : named ? 46 : 14, c.slice(1), 170, { scr: 1 });
       ring(e.x, y, mr * 1.9, c[c.length - 2], 1);
       for (let i = 0; i < (named ? 9 : e.n); i++) loot(named ? "stone" : e.mon.id, 0, e.x, y, 1);
@@ -19008,9 +19012,8 @@ void main() {
       const h = e.hunt;
       if (h) {
         const m = MON[h.id];
-        G.ui.say(h.id === "demon" ? "마왕을 쓰러뜨렸어요!" : m.side === "named" ? `${m.name}, 해치웠어요!` : `${m.part} ${h.got}개 가져왔어요!`);
-        if (m.side === "named") G.ui.pop(`신성석 +${fmt(h.stone ?? 0)}`, 50, 30, "gold");
-        for (let i = 0; i < (m.side === "named" ? 9 : Math.min(8, h.got)); i++) loot(m.side === "named" ? "stone" : h.id, 0, e.x, GY2 - 18, 1);
+        G.ui.say(h.id === "demon" ? "마왕을 쓰러뜨렸어요!" : `${m.part} ${h.got}개 가져왔어요!`);
+        for (let i = 0; i < Math.min(8, h.got); i++) loot(h.id, 0, e.x, GY2 - 18, 1);
         sfx.play("gift");
       } else if (e.climb) {
         const n = people(S3) - people({ tower: e.climb.from });
@@ -19049,7 +19052,7 @@ void main() {
     const loose = [INK, 16777215, 16774848, 16756800, 16776160, 16774064, 15332800, 16050904, 14207168, 16765040, 16097340, 16053486, 15759992, 14697540, 10231344, 1837600, 15764020, 16762970, 15764100, 12600424];
     const mobs = MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
     const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 && !tower ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};
-    const colors = buildPalette({ colors: [...loose, ...b.wall ?? [], ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(MIX).map((x) => x.color), ...namedColors(NAMED.find((m) => m.region === region))], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
+    const colors = buildPalette({ colors: [...loose, ...b.wall ?? [], ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(MIX).map((x) => x.color), ...guardColors(GUARDS.find((m) => m.region === region))], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
     const baked = bakeScene({ layers: stack.layers, stages: stages(V3.biome, deep), size: [WW, VH2], view: [app.width, VH2], seed: 3 });
     app.setScene(baked.layers, colors);
     if (!same2) {
@@ -19158,14 +19161,7 @@ void main() {
       V3.askT = 0;
       depart(S3.asks.shift());
     }
-    if (B.free && !S3.hunt && !S3.asks.length && !V3.gift && !S3.gift && canClimb(S3)) {
-      if ((V3.climbT = (V3.climbT ?? 0) + dt) > 2.4) {
-        V3.climbT = 0;
-        G.ui.say(S3.tower ? "이제 될 것 같아요!" : "저 탑에 올라가 볼게요!");
-        sfx.play("buy");
-        B.climbUp();
-      }
-    } else V3.climbT = 0;
+    if (V3.enter && B.free && !S3.hunt && !S3.asks.length && !V3.gift && (V3.climbT = (V3.climbT ?? 0) + dt) > 1.2) startClimb();
     if ((hitClock -= dt) <= 0) hitCount = 0;
     for (const s of [V3.hero, V3.rock, V3.anvil, V3.bellows, V3.furnace, V3.pickPop]) step2(s, dt);
     for (const s of V3.foe.values()) step2(s, dt);
@@ -19201,6 +19197,7 @@ void main() {
         V3.hero.v += 12;
         burst(B.hero.x, GY2 - 18, 14, [16777215, 16768876], 120, { scr: 1 });
         G.ui.pop("용사가 장비를 입었습니다", 50, 14, "gold");
+        if (B.free && !S3.hunt && canClimb(S3)) G.ui.say("탑에 다시 가 볼까요?");
       }
     }
     for (const [a, fn] of [[bits, (b) => {
@@ -19507,7 +19504,7 @@ void main() {
     for (const f of B.foes) {
       if (f.act === "die" && f.gone >= 1) continue;
       const M = V3.monFig, s = rig(f), lift = M.lift(f, t), y = GY2 - f.y - lift;
-      if (B.mon.side === "named") {
+      if (B.mon.side === "guard") {
         fx.style(FL2.back);
         const R3 = M.r + 14 + Math.round(Math.sin(t * 3) * 2);
         fx.glow(bx + f.x, y - M.r, R3 + 12, B.mon.aura, 0.55);
@@ -19688,7 +19685,7 @@ void main() {
     };
     for (const f of B.foes) {
       if (f.hp <= 0 || f.act === "enter") continue;
-      const boss = B.mon.side === "boss" || B.mon.side === "named", w = boss ? 88 : 20, y = boss ? 7 : GY2 + 5;
+      const boss = B.mon.side === "boss" || B.mon.side === "guard", w = boss ? 88 : 20, y = boss ? 7 : GY2 + 5;
       bar(Math.round(boss ? 100 : f.x - 10), y, w, f.hp / f.max, 12725312, 15755870);
       if (f.act === "wind") {
         const h = Math.round(GY2 - V3.monFig.r * 2 - 18 - V3.monFig.fly - (boss ? 6 : 0));

@@ -1,7 +1,7 @@
 // 용사의 하루와 자동 전투: 화면과 무관한 순수 로직.
 // 평소에는 야영지에서 수련하고 쉽니다. S.hunt(부탁받은 사냥)가 생기면 다녀와서 부산물을 전합니다.
 // 그림은 main.js가 이 기록(hero, foes)을 읽어 그립니다.
-import { MON, RESPAWN, TOWER_TOP, bounty, floorMon, floorStone, power, monHp, stats } from './data.js';
+import { MON, TOWER_TOP, floorMon, floorStone, power, monHp, stats } from './data.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const HOME = 58, CAMP = { left: 8, fire: 39, seat: 72, dummy: 176 };
@@ -16,7 +16,7 @@ export function createBattle(S, on, rnd = Math.random) {
   let state = 'home', clock = 0, mon = MON[S.hunt?.id ?? 'slime'], mood = 'rest', moodT = 3, cur = null, entered = false, smite = 0;
   let climb = /** @type {any} */ (null), over = 1;               // 탑을 오르는 중: { from }. over: 이 층에 필요한 힘의 몇 배인가
   const rush = () => (climb && over > 1 ? Math.min(4, Math.sqrt(over)) : 1);
-  const big = () => mon.side === 'boss' || mon.side === 'named', alive = () => foes.filter((f) => f.hp > 0);
+  const big = () => mon.side === 'boss' || mon.side === 'guard', alive = () => foes.filter((f) => f.hp > 0);
 
   function march() {
     state = 'march'; clock = 0; queue = []; cur = null; foes = [];
@@ -35,7 +35,7 @@ export function createBattle(S, on, rnd = Math.random) {
     if (!f || f.hp <= 0) return;
     const st = stats(S), crit = rnd() < 0.2 + st.crit, d = power(S) * DMG * mul * (0.86 + rnd() * 0.28) * (crit ? 2 + st.critMul : 1) * (big() ? 1 + st.bane : 1) * (f.cold > 0 ? 1 + st.chill : 1);
     f.hp -= d; if (climb && over < 1) f.hp = Math.max(f.hp, f.max * 0.06); f.flash = 1; if (st.burn) f.burn += d * st.burn; if (st.chill) f.cold = 1.5; f.squash = o.up ? -1 : 1;
-    const heavy = mon.side === 'boss' ? 0.15 : mon.side === 'named' ? 0.3 : 1;
+    const heavy = mon.side === 'boss' ? 0.15 : mon.side === 'guard' ? 0.3 : 1;
     f.vx += 0.72 * (o.push ?? 50) * hero.face * heavy;
     if (o.up && heavy === 1) f.vy = o.up;
     on('hit', { x: f.x, y: f.y, d, crit, foe: f, kind: o.kind ?? 'slash', face: hero.face });
@@ -47,8 +47,7 @@ export function createBattle(S, on, rnd = Math.random) {
     f.hp = 0; f.act = 'die'; f.t = 0; f.vy = Math.max(f.vy, 130); f.vx = hero.face * 86;
     S.total++; if (climb) { on('kill', { x: f.x, y: f.y, mon, n: 0 }); return; } S.kills[mon.id] = (S.kills[mon.id] ?? 0) + 1;
     const st = stats(S), n = (rnd() < 0.6 ? 1 : 0) + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
-    if (S.hunt) S.hunt.got += mon.side === 'named' ? 1 : n;
-    if (mon.side === 'named') { const o = S.named[mon.id]; if (S.hunt) S.hunt.stone = Math.max(S.hunt.stone ?? 0, bounty(S, mon)); S.named[mon.id] = { n: (o?.n ?? 0) + 1, at: S.play + RESPAWN }; }
+    if (S.hunt) S.hunt.got += n;
     on('kill', { x: f.x, y: f.y, mon, n });
     if (mon.side === 'boss') { S.won = true; on('won'); }
   }
@@ -132,7 +131,8 @@ export function createBattle(S, on, rnd = Math.random) {
     /** S.hunt를 정한 뒤 부르면 대답하고 떠납니다 */
     go() { if (state !== 'home') return; mon = MON[S.hunt.id]; state = 'answer'; clock = 0; queue = []; cur = null; hero.y = 0; hero.act = 'pose'; hero.t = 0; hero.face = 1; },
     /** 탑으로. 막힐 때까지, 또는 다른 부탁이 올 때까지 오릅니다 */
-    climbUp() { if (state !== 'home') return; climb = { from: S.tower }; mon = floorMon(S.tower + 1); over = 1; state = 'answer'; clock = 0; queue = []; cur = null; hero.y = 0; hero.act = 'pose'; hero.t = 0; hero.face = 1; },
+    climbUp() { if (state !== 'home' || S.tower >= TOWER_TOP) return; climb = { from: S.tower }; mon = floorMon(S.tower + 1); over = 1; state = 'answer'; clock = 0; queue = []; cur = null; hero.y = 0; hero.act = 'pose'; hero.t = 0; hero.face = 1; },
+    /** 지금 층만 끝내고 내려옵니다 */ comeDown() { if (climb) climb.stop = true; },
     /** 화면이 새 장소로 바뀐 뒤: 사냥터에 들어서거나 야영지로 돌아옵니다 */
     arrive(home) { if (home) { state = 'return'; hero.x = 262; hero.face = -1; } else { hero.x = -24; march(); entered = true; } clock = 0; foes = []; },
     tick(dt) {
@@ -150,7 +150,7 @@ export function createBattle(S, on, rnd = Math.random) {
         if (f.cold > 0) f.cold -= dt;
         if (f.burn > 0) { const b = Math.min(f.burn, Math.max(f.burn * 2.2, f.max * 0.002) * dt); f.burn -= b; f.hp -= b; if (climb && over < 1) f.hp = Math.max(f.hp, f.max * 0.06); if (b > 0 && rnd() < dt * 14) on('burn', { x: f.x, y: f.y }); if (f.hp <= 0) { kill(f); continue; } }
         if (state !== 'fight') { f.act = 'idle'; continue; }
-        const d = hero.x - f.x, reach = mon.side === 'boss' ? 52 : mon.side === 'named' ? 38 : 32, slow = f.cold > 0 ? 0.5 : 1;
+        const d = hero.x - f.x, reach = mon.side === 'boss' ? 52 : mon.side === 'guard' ? 38 : 32, slow = f.cold > 0 ? 0.5 : 1;
         if (f.act === 'idle') {
           f.face = d < 0 ? -1 : 1; f.cd -= dt * slow;
           if (Math.abs(d) > reach && f.y === 0) f.x += f.face * (big() ? 28 : 24) * slow * dt;
@@ -173,7 +173,7 @@ export function createBattle(S, on, rnd = Math.random) {
         if (out ? hero.x > 262 : hero.x < -24) { state = 'wait'; on('travel', { home: !out }); }
       } else if (state === 'return') {
         hero.act = 'run'; hero.face = -1; hero.dist += v; hero.x -= v;
-        if (hero.x <= 120) { const h = S.hunt, up = climb; S.hunt = null; if (h) { if (MON[h.id].side === 'named') S.stone += h.stone ?? 0; else S.parts[h.id] = (S.parts[h.id] ?? 0) + h.got; } home(); hero.act = 'pose'; queue.push(pause('pose', 0.9)); on('deliver', { x: hero.x, hunt: h, climb: up }); }
+        if (hero.x <= 120) { const h = S.hunt, up = climb; S.hunt = null; if (h) { S.parts[h.id] = (S.parts[h.id] ?? 0) + h.got; } home(); hero.act = 'pose'; queue.push(pause('pose', 0.9)); on('deliver', { x: hero.x, hunt: h, climb: up }); }
       } else if (state === 'march') {                       // 오른쪽으로 달려 나가 다음 전장의 왼쪽에서 등장
         hero.dist += v; hero.act = 'run'; hero.face = 1; hero.x += v;
         if (!entered && hero.x > 262) { entered = true; hero.x = -24; on('enter'); }
@@ -183,12 +183,12 @@ export function createBattle(S, on, rnd = Math.random) {
         let left = dt * fast;
         while (left > 0) { const d = Math.min(left, 1 / 60); left -= d; if (!cur && !queue.length) plan(); run(d); }
         if (climb && over < 1 && clock > 5) { state = 'wall'; clock = 0; queue = []; cur = null; hero.y = 0; hero.act = 'crouch'; hero.t = 0; hero.hurt = 1; on('wall', { floor: mon.floor, from: climb.from, need: mon.need }); return; }
-        if (!alive().length) { if (climb) { const n = mon.floor, stone = floorStone(S, n); S.tower = n; S.stone += stone; on('floor', { n, stone, x: hero.x, from: climb.from, boss: mon.side === 'named' }); }
+        if (!alive().length) { if (climb) { const n = mon.floor, stone = floorStone(S, n); S.tower = n; S.stone += stone; on('floor', { n, stone, x: hero.x, from: climb.from, boss: mon.side === 'guard' }); }
           state = 'clear'; clock = 0; hero.act = 'pose'; hero.t = 0; hero.y = 0; queue = []; cur = null; on('clear', { mon }); }
       } else if (state === 'wall') { if (clock > 1.5) { state = 'back'; clock = 0; }
       } else if (state === 'clear' && climb) {
-        if (clock > (mon.side === 'named' ? 1 : 0.5) / rush()) { if (S.asks.length || S.tower >= TOWER_TOP) { state = 'back'; clock = 0; } else { const was = mon.region; mon = floorMon(S.tower + 1); if (mon.region !== was) { state = 'wait'; on('travel', { home: false }); } else march(); } }
-      } else if (state === 'clear') { if (clock > (mon.side === 'boss' ? 3 : mon.side === 'named' ? 1.2 : 0.55)) { if (S.hunt && S.hunt.got < S.hunt.want) march(); else { state = 'back'; clock = 0; } } }
+        if (clock > (mon.side === 'guard' ? 1 : 0.5) / rush()) { if (S.asks.length || climb.stop || S.tower >= TOWER_TOP) { state = 'back'; clock = 0; } else { const was = mon.region; mon = floorMon(S.tower + 1); if (mon.region !== was) { state = 'wait'; on('travel', { home: false }); } else march(); } }
+      } else if (state === 'clear') { if (clock > (mon.side === 'boss' ? 3 : 0.55)) { if (S.hunt && S.hunt.got < S.hunt.want) march(); else { state = 'back'; clock = 0; } } }
     },
   };
   return B;

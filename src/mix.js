@@ -3,10 +3,10 @@ export const MIX_COST = 10;
 export const MIX = {
   slime: { name: '끈적이는', color: 0x7e91e8, desc: '부산물을 하나 더 얻을 확률 +12%', fx: { luck: 0.12 } },
   rabbit: { name: '날쌘', color: 0xddc7ed, desc: '용사의 속도 +6%', fx: { tempo: 0.06 } },
-  goblin: { name: '욕심쟁이', color: 0xffc84a, desc: '네임드가 주는 신성석 +10%', fx: { bounty: 0.1 } },
+  goblin: { name: '욕심쟁이', color: 0xffc84a, desc: '탑에서 얻는 신성석 +10%', fx: { bounty: 0.1 } },
   spider: { name: '예리한', color: 0xf37075, desc: '치명타 확률 +5%', fx: { crit: 0.05 } },
   bat: { name: '밤을 나는', color: 0x8a7ad8, desc: '사냥터를 오가는 걸음 +30%', fx: { travel: 0.3 } },
-  skeleton: { name: '저주받은', color: 0xb060e0, desc: '네임드와 마왕에게 주는 데미지 +15%', fx: { bane: 0.15 } },
+  skeleton: { name: '저주받은', color: 0xb060e0, desc: '탑의 파수꾼과 마왕에게 주는 데미지 +15%', fx: { bane: 0.15 } },
   hound: { name: '불타는', color: 0xff7a2a, desc: '맞은 적이 불타 데미지의 20%를 더 입음', fx: { burn: 0.2 } },
   golem: { name: '용암의', color: 0xff4a30, desc: '치명타 데미지 +0.3배', fx: { critMul: 0.3 } },
   wisp: { name: '얼어붙은', color: 0x7fe0ff, desc: '맞은 적이 얼어 느려지고 데미지를 12% 더 입음', fx: { chill: 0.12 } },
