@@ -3,14 +3,16 @@ import { FIRE, GOLD, HOLY, INK, IRON, METAL, STONE, WOOD } from './world.js';
 import { GW, GH, HOLE, OX, OY } from './dig.js';
 /** 지층의 흙빛: 어두운 색부터. 새 광석이 열릴수록 다른 땅이 나옵니다 */
 export const SOIL = [[0x4a2c34, 0x6a4038, 0x7e5040, 0x94644a, 0xb88860], [0x40303a, 0x5a4448, 0x6e5654, 0x856c62, 0xae947e], [0x2c3448, 0x3e4a60, 0x4e5e74, 0x64768a, 0x8ca0ae], [0x1f3a44, 0x2c5258, 0x3a686a, 0x4e807c, 0x7caaa0], [0x36264e, 0x4c366c, 0x604886, 0x785ea0, 0xa48cc6], [0x4a1e2c, 0x6c2c34, 0x88403c, 0xa65a48, 0xd28c66]];
+/** 번개와 전류의 빛 */
+export const VOLT = [0x4aa8ff, 0x9be8ff, 0xffffff];
 const ROCKY = [0x34304a, 0x504c68, 0x646080, 0x7c7898, 0xa8a4c0];
 const DEEP = GH + 26, img = new Uint32Array(GW * DEEP); let lutKey = -1, lut = /** @type {any} */ (null);
 /** 땅을 찍습니다. t는 반짝임에 씁니다 */
 export function drawGround(b, F, X, soil, t) {
-  if (lutKey !== soil || lut.stamp !== b.stamp()) { const c = (r) => r.map((v) => b.color(v)); lutKey = soil; lut = { stamp: b.stamp(), ink: b.color(INK), white: b.color(0xffffff), dirt: c(SOIL[soil]), stone: c(ROCKY), gold: c(GOLD), fire: c(FIRE), ore: METAL.map((m) => c(m)) }; }
-  const { kind, tone, seen, hurt, heat, clock } = F, w = Math.floor(t * 40) % 420, at = (r, i) => r[Math.max(0, Math.min(r.length - 1, i))];
+  if (lutKey !== soil || lut.stamp !== b.stamp()) { const c = (r) => r.map((v) => b.color(v)); lutKey = soil; lut = { stamp: b.stamp(), ink: b.color(INK), white: b.color(0xffffff), dirt: c(SOIL[soil]), stone: c(ROCKY), gold: c(GOLD), fire: c(FIRE), volt: c(VOLT), ore: METAL.map((m) => c(m)) }; }
+  const { kind, tone, seen, hurt, heat, volt, clock } = F, w = Math.floor(t * 40) % 420, at = (r, i) => r[Math.max(0, Math.min(r.length - 1, i))];
   for (let y = 0, i = 0; y < GH; y++) for (let x = 0; x < GW; x++, i++) {
-    const k = kind[i]; if (!k) { img[i] = 0; continue; } const m = (k & 15) - 3, shine = Math.abs(x + y - w) < 2, tw = tone[i], hot = heat[i] - clock; if (hot > 0) { img[i] = hot > 0.4 ? lut.white : lut.fire[hot > 0.26 ? 4 : hot > 0.14 ? 3 : 1]; continue; }
+    const k = kind[i]; if (!k) { img[i] = 0; continue; } const m = (k & 15) - 3, shine = Math.abs(x + y - w) < 2, tw = tone[i], hot = heat[i] - clock, amp = clock - volt[i]; if (m >= 0 && amp >= 0 && amp < 0.26 && volt[i]) { img[i] = lut.volt[amp < 0.05 ? 2 : amp < 0.13 ? 1 + ((x * 3 + y * 5) & 1) : (x * 7 + y * 3) % 5 < 3 ? 0 : 1]; continue; } if (hot > 0) { img[i] = hot > 0.4 ? lut.white : lut.fire[hot > 0.26 ? 4 : hot > 0.14 ? 3 : 1]; continue; }
     if (m >= 0 && seen[i]) { const r = k & 16 ? lut.gold : lut.ore[m]; img[i] = shine && tw > 1 ? lut.white : at(r, y && !kind[i - GW] ? 4 : tw > 2 ? 4 : tw > 0 ? 3 : 2); continue; }
 
     const r = k === 2 ? lut.stone : lut.dirt; if (m >= 0 && shine && (x * 7 + y * 13) % 11 === 0) { img[i] = at(lut.dirt, 4); continue; }   // 숨은 광맥은 가끔 반짝입니다
@@ -54,8 +56,8 @@ export function drawDwarf(b, x, y, face, id, walk, swing, t) {
   for (const ink of [true, false]) { for (let i = 0; i < 8; i++) { const X = Math.round(px + co * i), Z = Math.round(py + si * i); if (ink) b.rect(X - 1, Z - 1, 3, 3, INK); else b.rect(X, Z, 1, 1, WOOD[3]); } for (let i = -4; i <= 4; i++) { const r = 8 - Math.abs(i) * 0.3, X = Math.round(px + co * r - Math.sin(a) * i * face), Z = Math.round(py + si * r + Math.cos(a) * i); if (ink) b.rect(X - 1, Z - 1, 3, 3, INK); else b.rect(X, Z, 1, 1, Math.abs(i) > 2 ? IRON[5] : IRON[3]); } }
 }
 /** 꺾이며 내려가는 번개 */
-export function drawBolt(fx, x0, y0, x1, y1, seed, a, w = 1, lean = false) {
-  const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9)); let px = x0, py = y0; for (let i = 1; i <= n; i++) { const u = i / n, r = i < n ? Math.sin(seed * 9.7 + i * 12.9) * 5 : 0, x = x0 + (x1 - x0) * u + r, y = y0 + (y1 - y0) * u + r * 0.4; if (!lean) fx.band(px, py, x, y, 5 * w, 5 * w, 0xffc84a, a * 0.35); fx.band(px, py, x, y, 1.6 * w, 1.6 * w, 0xfff6cc, a); px = x; py = y; }
+export function drawBolt(fx, x0, y0, x1, y1, seed, a, w = 1, lean = false, c = VOLT[0], c2 = 0xe4f8ff) {
+  const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9)); let px = x0, py = y0; for (let i = 1; i <= n; i++) { const u = i / n, r = i < n ? Math.sin(seed * 9.7 + i * 12.9) * 6.5 : 0, x = x0 + (x1 - x0) * u + r, y = y0 + (y1 - y0) * u + r * 0.4; if (!lean) fx.band(px, py, x, y, 5 * w, 5 * w, c, a * 0.45); fx.band(px, py, x, y, 1.6 * w, 1.6 * w, c2, a); px = x; py = y; }
 }
 /** 불타며 떨어지는 운석 */
 export function drawMeteor(b, fx, x, y, r, side, t, lean) {

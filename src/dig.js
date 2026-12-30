@@ -9,17 +9,17 @@ const N = GW * GH, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const isOre = (k) => (k & 15) >= ORE;
 
 export function createGround(S, on, rnd = Math.random) {
-  const kind = new Uint8Array(N), tone = new Uint8Array(N), seen = new Uint8Array(N), hurt = new Float32Array(N), heat = new Float32Array(N), mark = new Uint8Array(N), queue = new Int32Array(N);
+  const kind = new Uint8Array(N), tone = new Uint8Array(N), seen = new Uint8Array(N), hurt = new Float32Array(N), heat = new Float32Array(N), volt = new Float32Array(N), mark = new Uint8Array(N), queue = new Int32Array(N);
   let solid = 0, total = 1, ores0 = 1, left = 0, cd = 0, dirty = false, checkT = 0, end = 0, blows = 0;
   const gx = new Float32Array(GRAINS), gy = new Float32Array(GRAINS), gt = new Float32Array(GRAINS), vx = new Float32Array(GRAINS), vy = new Float32Array(GRAINS), gk = new Uint8Array(GRAINS); let gn = 0;   // 날아가는 알갱이: 자리, 나이, 튕겨 나간 속도, 종류
   const bank = new Float64Array(12);                        // 이번 틱에 블랙홀이 삼킨 알갱이: 광석마다, 뒤의 여섯은 황금
   const F = {
-    kind, tone, seen, hurt, /** 이 시각(clock)까지 달아올라 빛납니다 */ heat, clock: 0, haul: 0, /** 묻힌 원석 */ gem: /** @type {any} */ (null), meteors: /** @type {any[]} */ ([]), dwarves: /** @type {any[]} */ ([]), hand: { x: GW / 2, y: GH - 30, vx: 0, vy: 0, idle: 0, goal: /** @type {any} */ (null) }, gx, gy, gt, gk, /** 날아가는 알갱이 수 */ get grains() { return gn; }, age: 0,
+    kind, tone, seen, hurt, /** 이 시각(clock)까지 달아올라 빛납니다 */ heat, /** 전류가 지나가는 시각 */ volt, clock: 0, haul: 0, /** 묻힌 원석 */ gem: /** @type {any} */ (null), meteors: /** @type {any[]} */ ([]), dwarves: /** @type {any[]} */ ([]), hand: { x: GW / 2, y: GH - 30, vx: 0, vy: 0, idle: 0, goal: /** @type {any} */ (null) }, gx, gy, gt, gk, /** 날아가는 알갱이 수 */ get grains() { return gn; }, age: 0,
     /** 이번 지층에서 부순 정도 0~1: 땅을 충분히 부수거나 광석을 거의 다 캐면 1 */ get done() { return clamp(Math.max((1 - solid / total) / (1 - D.LEFT), (1 - left / ores0) / 0.85), 0, 1); },
     get ending() { return end > 0; },
     /** 새 지층을 만듭니다 */
     layer() {
-      kind.fill(DIRT); gn = 0; seen.fill(0); hurt.fill(0); heat.fill(0); F.age = 0; F.haul = 0; F.gem = S.layer === 2 || (S.layer > 2 && rnd() < 0.34) ? { x: 24 + rnd() * (GW - 48), y: 16 + rnd() * (GH - 46), r: 9, hp: 8, max: 8, t: 9 } : null; const a = rnd() * 9, b = rnd() * 9;
+      kind.fill(DIRT); gn = 0; seen.fill(0); hurt.fill(0); heat.fill(0); volt.fill(0); F.age = 0; F.haul = 0; F.gem = S.layer === 2 || (S.layer > 2 && rnd() < 0.34) ? { x: 24 + rnd() * (GW - 48), y: 16 + rnd() * (GH - 46), r: 9, hp: 8, max: 8, t: 9 } : null; const a = rnd() * 9, b = rnd() * 9;
       for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) tone[y * GW + x] = clamp(Math.floor((Math.sin((y + Math.sin(x * 0.045 + a) * 5 + Math.sin(x * 0.11 + b) * 2) * 0.33) + 1) * 1.1 + rnd() * 1.6), 0, 3);
       const blob = (x, y, r, k) => { const p = rnd() * 6; for (let j = -r - 2; j <= r + 2; j++) for (let i = -r - 2; i <= r + 2; i++) { const X = Math.round(x + i), Y = Math.round(y + j); if (X < 0 || Y < 0 || X >= GW || Y >= GH) continue; const t = Math.atan2(j, i); if (Math.hypot(i, j) <= r * (0.86 + 0.18 * Math.sin(t * 3 + p) + 0.1 * Math.sin(t * 5 + p))) kind[Y * GW + X] = k; } };
       for (let i = 0; i < 17; i++) blob(rnd() * GW, rnd() * GH, 3 + Math.floor(rnd() * 6), STONE);
@@ -43,7 +43,7 @@ export function createGround(S, on, rnd = Math.random) {
       for (let b = 0; b < st.bolt; b++) { const [px, py] = pts[pts.length - 1], q = nearOre(px, py, 52, pts); if (!q) break; pts.push(q); const h = F.hit(q[0], q[1], r * 0.75, 0.8); n += h.n; ores += h.ores; }
       if (st.pillar) { const w = st.pillar === 1 ? 1.5 : 5; for (let j = 0; j < GH; j += 2) { const h = F.hit(x, j, w + 0.6, 0.7); n += h.n; ores += h.ores; } }
       const every = st.doom ? 1 : [0, 8, 4, 2][st.meteor]; if (every && blows % every === 0) for (let i = st.doom ? 2 : 1; i > 0; i--) F.meteors.push({ x: clamp(x + (rnd() - 0.5) * (i > 1 ? 150 : 24), 8, GW - 8), y: clamp(y + (rnd() - 0.5) * 20, 6, GH - 6), t: -0.08 * (i - 1), side: rnd() < 0.5 ? -1 : 1 });
-      on('strike', { pts, n, ores, r, big }); if (pts.some(([a, b]) => tap(a, b, r))) crack(big ? 3 : 1);
+      let amps = 0; for (const [a, b] of pts) amps += conduct(a, b, r + 3, big ? 260 : 110); on('strike', { pts, n, ores, r, big, amps }); if (pts.some(([a, b]) => tap(a, b, r))) crack(big ? 3 : 1);
     },
     /** 점검용: 칸 하나를 놓습니다 */ put(x, y, k, free = false) { const i = y * GW + x; if (kind[i]) solid--; if (isOre(kind[i])) left--; if (isOre(k) && !free) left++; kind[i] = free ? 0 : k; if (free) grain(i, k); else if (k) solid++; },
     /** 조준점: 바로 옮기거나, 조이스틱과 키보드로 밉니다(길이 0~1) */ move(x, y) { const h = F.hand; h.x = clamp(x, 0, GW - 1); h.y = clamp(y, 0, GH - 1); h.idle = 0; }, push(x, y) { F.hand.vx = x; F.hand.vy = y; },
@@ -89,6 +89,13 @@ export function createGround(S, on, rnd = Math.random) {
       if (l < 4 || v >= l) { if (isOre(gk[i])) keep(gk[i]); gn--; gx[i] = gx[gn]; gy[i] = gy[gn]; gt[i] = gt[gn]; vx[i] = vx[gn]; vy[i] = vy[gn]; gk[i] = gk[gn]; continue; }
       const w = l < 30 ? 0.9 : dx > 0 ? 0.4 : -0.4; gx[i] += (dx + dy * w) / l * v; gy[i] += (dy - dx * w) / l * v;
     }
+  }
+  /** 번개가 금속에 닿으면 이어진 광맥을 타고 전류가 흐릅니다. 지나간 광맥은 드러납니다 */
+  function conduct(x, y, r, max) {
+    mark.fill(0); let n = 0, h = 0; const add = (i, at) => { if (n < max && !mark[i] && isOre(kind[i])) { mark[i] = 1; volt[i] = at; seen[i] = 1; queue[n++] = i; } };
+    for (let j = Math.max(0, Math.ceil(y - r)); j <= Math.min(GH - 1, y + r); j++) for (let i = Math.max(0, Math.ceil(x - r)); i <= Math.min(GW - 1, x + r); i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r) add(j * GW + i, F.clock + 0.01);
+    while (h < n) { const i = queue[h++], a = i % GW, at = volt[i] + 0.007; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const X = a + u, Y = (i / GW | 0) + v; if (X >= 0 && Y >= 0 && X < GW && Y < GH) add(Y * GW + X, at); } }
+    return n;
   }
   function nearOre(x, y, r, not = []) { let b = -1, best = r * r; for (let i = 0; i < N; i++) { if ((kind[i] & 15) < ORE) continue; const dx = i % GW - x, dy = (i / GW | 0) - y, d = dx * dx + dy * dy; if (d >= best) continue; if (not.some(([a, c]) => (i % GW - a) ** 2 + ((i / GW | 0) - c) ** 2 < 64)) continue; best = d; b = i; } return b < 0 ? null : [b % GW, Math.floor(b / GW)]; }
   /** 천장과 양옆에 이어지지 않은 덩어리는 무너집니다 */

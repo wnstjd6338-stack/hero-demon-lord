@@ -16,11 +16,11 @@
 
   // engine/core/options.js
   function takes(what, have, also = "", groups = {}) {
-    const inner = Object.entries(groups).map(([name, names]) => ({ name, check: takes(`${what}: ${name}`, names) })), words2 = [];
+    const inner = Object.entries(groups).map(([name, names]) => ({ name, check: takes(`${what}: ${name}`, names) })), words = [];
     const list = have.split(" ").map((one) => {
       const at2 = one.indexOf(":");
       if (at2 < 0) return one;
-      words2.push([one.slice(0, at2), `${what}: ${one.slice(0, at2)}`, one.slice(at2 + 1).split("|")]);
+      words.push([one.slice(0, at2), `${what}: ${one.slice(0, at2)}`, one.slice(at2 + 1).split("|")]);
       return one.slice(0, at2);
     });
     let known;
@@ -28,16 +28,16 @@
     for (let k = 2; TAKES.has(at) && WRITTEN.get(at) !== have; k++) at = `${what} (${k})`;
     TAKES.set(at, list);
     WRITTEN.set(at, have);
-    if (words2.length) WORDS.set(at, Object.fromEntries(words2.map(([name, , set]) => [name, set])));
+    if (words.length) WORDS.set(at, Object.fromEntries(words.map(([name, , set]) => [name, set])));
     return (o) => {
       if (typeof o !== "object" || o === null) return;
       known ??= /* @__PURE__ */ new Set([...list, ...also.split(" ")]);
       for (const k in o) if (!known.has(k)) throw new Error(refusal(what, k, list));
-      for (let i = 0; i < words2.length; i++) {
-        const w = o[words2[i][0]];
-        if (typeof w === "string") wordOf(words2[i][1], w, words2[i][2]);
+      for (let i = 0; i < words.length; i++) {
+        const w = o[words[i][0]];
+        if (typeof w === "string") wordOf(words[i][1], w, words[i][2]);
         else if (Array.isArray(w)) {
-          for (let n = 0; n < w.length; n++) if (typeof w[n] === "string") wordOf(words2[i][1], w[n], words2[i][2]);
+          for (let n = 0; n < w.length; n++) if (typeof w[n] === "string") wordOf(words[i][1], w[n], words[i][2]);
         }
       }
       for (let i = 0; i < inner.length; i++) if (!Array.isArray(o[inner[i].name])) inner[i].check(o[inner[i].name]);
@@ -56,12 +56,12 @@
       if (--left < 0) look(o);
     };
   }
-  function wordOf(what, word2, have) {
-    if (!have.includes(word2)) {
-      const near2 = nearest(String(word2), have);
-      throw new Error(`${what} "${word2}"${near2 ? `, did you mean "${near2}"?` : "?"} (have: ${have.join(", ")})`);
+  function wordOf(what, word, have) {
+    if (!have.includes(word)) {
+      const near2 = nearest(String(word), have);
+      throw new Error(`${what} "${word}"${near2 ? `, did you mean "${near2}"?` : "?"} (have: ${have.join(", ")})`);
     }
-    return word2;
+    return word;
   }
   function refusal(what, k, list) {
     const near2 = nearest(k, list);
@@ -16642,7 +16642,7 @@ void main() {
       if (J.q !== void 0) G2.forgeEnd();
     }
     const phase = () => !J ? "" : dip >= 0 ? "dip" : J.hits.length < J.n ? "shape" : !J.done ? "extra" : J.mix === void 0 ? "mix" : "quench";
-    const word2 = (text, x, y, cls = "") => {
+    const word = (text, x, y, cls = "") => {
       for (const o of box2.querySelectorAll(".word")) o.remove();
       const e = document.createElement("div"), b = cv.getBoundingClientRect(), a = box2.getBoundingClientRect();
       e.className = `word ${cls}`;
@@ -16668,7 +16668,7 @@ void main() {
         cold = 0.5;
         lock = 0.25;
         sfx2.play("miss");
-        word2("쇠가 식었어요", x, y, "miss");
+        word("쇠가 식었어요", x, y, "miss");
         return;
       }
       const k = 1 + D2.stats(S4).tol, o = openZones(P, J.hits);
@@ -16684,7 +16684,7 @@ void main() {
       lock = 0.2;
       if (d > P.reach * k + 5) {
         sfx2.play("tap");
-        word2("빛나는 곳을 두드리세요", x, y, "miss");
+        word("빛나는 곳을 두드리세요", x, y, "miss");
         return;
       }
       const p = 2 * k * (P.reach / 11), s = clamp5(1 - Math.max(0, d - p) / (P.reach * 1.25 * k), 0, 1), h = { i, s: +s.toFixed(3), x: Math.round(x - P.at[i][0]), y: Math.round(y - P.at[i][1]) };
@@ -16702,7 +16702,7 @@ void main() {
           const a = rand(0, Math.PI * 2), v = rand(30, perfect ? 170 : 110);
           bit2(x, y, Math.cos(a) * v, Math.sin(a) * v - 40, FIRE[1 + (Math.random() * 4 | 0)], rand(0.2, 0.55), { s: Math.random() < 0.3 ? 2 : 1 });
         }
-        word2(perfect ? "완벽한 타격!" : s > 0.72 ? "좋아요!" : "빗맞았어요", x, y, perfect ? "" : s > 0.72 ? "nice" : "miss");
+        word(perfect ? "완벽한 타격!" : s > 0.72 ? "좋아요!" : "빗맞았어요", x, y, perfect ? "" : s > 0.72 ? "nice" : "miss");
         G2.forgeFx(s);
       }, 55);
       if (J.hits.length >= J.n) lock = 0.8;
@@ -16729,7 +16729,7 @@ void main() {
         sfx2.play("break");
         sfx2.play("miss");
         navigator.vibrate?.([40, 40, 90]);
-        word2("장비가 부서졌습니다", 60, y, "crack");
+        word("장비가 부서졌습니다", 60, y, "crack");
         const k = Math.max(1, Math.ceil(P.cells.length / 190));
         for (let i = 0; i < P.cells.length; i += k) {
           const c = P.cells[i], cx = c % FW, cy = c / FW | 0, a = Math.atan2(cy - y, cx - x) + rand(-0.4, 0.4), v = rand(30, 120);
@@ -16741,7 +16741,7 @@ void main() {
       sfx2.play("shatter");
       if (n > 3) sfx2.play("level");
       navigator.vibrate?.(20 + n * 5);
-      word2(`강화 성공! +${n}`, 60, y, `big plus${n > 4 ? " hot" : ""}`);
+      word(`강화 성공! +${n}`, 60, y, `big plus${n > 4 ? " hot" : ""}`);
       const pal2 = n > 6 ? [16777215, 14267135, 16748496] : n > 3 ? [16777215, 16774072, 16768876] : FIRE.slice(2);
       for (let i = 0; i < 34 + n * 9; i++) {
         const a = rand(0, 6.28), v = rand(50, 130 + n * 12);
@@ -16780,7 +16780,7 @@ void main() {
       if (id) {
         const c = D2.MIX[id].color, [x, y] = mid();
         sfx2.play("gift");
-        word2(D2.MIX[id].name, x, y, "nice");
+        word(D2.MIX[id].name, x, y, "nice");
         for (let i = 0; i < 60; i++) {
           const a = rand(0, 6.28), q = rand(20, 46);
           bit2(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.7, -Math.cos(a) * q * 2.4, -Math.sin(a) * q * 1.7, i % 4 ? c : 16777215, 0.4, { g: 0, s: 1 + i % 2 });
@@ -16801,7 +16801,7 @@ void main() {
       const shape = J.hits.reduce((a, h) => a + h.s, 0) / J.hits.length;
       G2.forgeScore(shape * 0.65 + s * 0.35);
       sfx2.play("quench");
-      word2(s > 0.96 ? "완벽한 담금질!" : s > 0.5 ? "치이익!" : "조금 어긋났어요", 60, 30, s > 0.5 ? "" : "miss");
+      word(s > 0.96 ? "완벽한 담금질!" : s > 0.5 ? "치이익!" : "조금 어긋났어요", 60, 30, s > 0.5 ? "" : "miss");
     }
     const tap = (x, y) => {
       G2.touch();
@@ -17069,7 +17069,7 @@ void main() {
           if (dip > 0.1 && dip < 0.75) for (let i = 0; i < 3; i++) bit2(rand(15, 105), rand(50, 68), rand(-8, 8), rand(-60, -22), Math.random() < 0.5 ? 15987191 : 13222876, rand(0.4, 0.8), { g: -20, puff: true, s: rand(2, 5) });
           if (a < 0.9 && dip >= 0.9) {
             const q = J.q;
-            word2(`${D2.QUALITY[q].name}${J.plus ? ` +${J.plus}` : "!"}`, 60, 44, `big q${q}`);
+            word(`${D2.QUALITY[q].name}${J.plus ? ` +${J.plus}` : "!"}`, 60, 44, `big q${q}`);
             G2.forgeReveal(q);
             for (let i = 0; i < 14 + q * 16; i++) {
               const an = rand(0, 6.28), v = rand(40, 130);
@@ -17228,6 +17228,11 @@ void main() {
         H3(900, 0.7, 0.25, 0.5, 0.05);
         T(110, 30, 0.8, "triangle", 0.4);
         [0, 4, 7, 12, 16].forEach((q, i) => T(523 * 2 ** (q / 12), 523 * 2 ** (q / 12), 0.25, "sine", 0.08, 0.35 + i * 0.07));
+      } else if (n === "clang") {
+        const k = v * (0.9 + a * 0.02);
+        [1180, 1870, 2790, 3960].forEach((q, i) => T(q * k, q * k * 0.985, 0.3 - i * 0.05, i ? "sine" : "triangle", 0.1 - i * 0.018));
+        H3(6200, 0.05, 0.3, 0.7);
+        H3(3400, 0.16, 0.08, 0.6, 0.03);
       } else if (n === "big") {
         T(180 * v, 32, 0.34, "triangle", 0.55);
         H3(420, 0.26, 0.5, 0.6);
@@ -18231,7 +18236,7 @@ void main() {
   var clamp6 = (v, a, b) => Math.max(a, Math.min(b, v));
   var isOre = (k) => (k & 15) >= ORE;
   function createGround(S4, on, rnd = Math.random) {
-    const kind = new Uint8Array(N), tone3 = new Uint8Array(N), seen = new Uint8Array(N), hurt = new Float32Array(N), heat = new Float32Array(N), mark = new Uint8Array(N), queue = new Int32Array(N);
+    const kind = new Uint8Array(N), tone3 = new Uint8Array(N), seen = new Uint8Array(N), hurt = new Float32Array(N), heat = new Float32Array(N), volt = new Float32Array(N), mark = new Uint8Array(N), queue = new Int32Array(N);
     let solid = 0, total = 1, ores0 = 1, left = 0, cd = 0, dirty = false, checkT = 0, end = 0, blows = 0;
     const gx = new Float32Array(GRAINS), gy = new Float32Array(GRAINS), gt = new Float32Array(GRAINS), vx = new Float32Array(GRAINS), vy = new Float32Array(GRAINS), gk = new Uint8Array(GRAINS);
     let gn = 0;
@@ -18243,6 +18248,8 @@ void main() {
       hurt,
       /** 이 시각(clock)까지 달아올라 빛납니다 */
       heat,
+      /** 전류가 지나가는 시각 */
+      volt,
       clock: 0,
       haul: 0,
       /** 묻힌 원석 */
@@ -18285,6 +18292,7 @@ void main() {
         seen.fill(0);
         hurt.fill(0);
         heat.fill(0);
+        volt.fill(0);
         F.age = 0;
         F.haul = 0;
         F.gem = S4.layer === 2 || S4.layer > 2 && rnd() < 0.34 ? { x: 24 + rnd() * (GW - 48), y: 16 + rnd() * (GH - 46), r: 9, hp: 8, max: 8, t: 9 } : null;
@@ -18390,7 +18398,9 @@ void main() {
         }
         const every = st.doom ? 1 : [0, 8, 4, 2][st.meteor];
         if (every && blows % every === 0) for (let i = st.doom ? 2 : 1; i > 0; i--) F.meteors.push({ x: clamp6(x + (rnd() - 0.5) * (i > 1 ? 150 : 24), 8, GW - 8), y: clamp6(y + (rnd() - 0.5) * 20, 6, GH - 6), t: -0.08 * (i - 1), side: rnd() < 0.5 ? -1 : 1 });
-        on("strike", { pts, n, ores, r, big });
+        let amps = 0;
+        for (const [a, b] of pts) amps += conduct(a, b, r + 3, big ? 260 : 110);
+        on("strike", { pts, n, ores, r, big, amps });
         if (pts.some(([a, b]) => tap(a, b, r))) crack(big ? 3 : 1);
       },
       /** 점검용: 칸 하나를 놓습니다 */
@@ -18580,6 +18590,27 @@ void main() {
         gy[i] += (dy - dx * w) / l * v;
       }
     }
+    function conduct(x, y, r, max) {
+      mark.fill(0);
+      let n = 0, h = 0;
+      const add3 = (i, at) => {
+        if (n < max && !mark[i] && isOre(kind[i])) {
+          mark[i] = 1;
+          volt[i] = at;
+          seen[i] = 1;
+          queue[n++] = i;
+        }
+      };
+      for (let j = Math.max(0, Math.ceil(y - r)); j <= Math.min(GH - 1, y + r); j++) for (let i = Math.max(0, Math.ceil(x - r)); i <= Math.min(GW - 1, x + r); i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r) add3(j * GW + i, F.clock + 0.01);
+      while (h < n) {
+        const i = queue[h++], a = i % GW, at = volt[i] + 7e-3;
+        for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
+          const X = a + u, Y = (i / GW | 0) + v;
+          if (X >= 0 && Y >= 0 && X < GW && Y < GH) add3(Y * GW + X, at);
+        }
+      }
+      return n;
+    }
     function nearOre(x, y, r, not = []) {
       let b = -1, best = r * r;
       for (let i = 0; i < N; i++) {
@@ -18688,6 +18719,7 @@ void main() {
 
   // src/dig-art.js
   var SOIL2 = [[4860980, 6963256, 8278080, 9725002, 12093536], [4206650, 5915720, 7231060, 8744034, 11441278], [2896968, 4082272, 5135988, 6583946, 9216174], [2046532, 2904664, 3827818, 5144700, 8170144], [3548750, 4994668, 6310022, 7888544, 10783942], [4857388, 7089204, 8929340, 10902088, 13798502]];
+  var VOLT = [4892927, 10217727, 16777215];
   var ROCKY = [3420234, 5262440, 6578304, 8157336, 11052224];
   var DEEP2 = GH + 26;
   var img = new Uint32Array(GW * DEEP2);
@@ -18700,16 +18732,20 @@ void main() {
     if (lutKey !== soil || lut.stamp !== b.stamp()) {
       const c = (r) => r.map((v) => b.color(v));
       lutKey = soil;
-      lut = { stamp: b.stamp(), ink: b.color(INK), white: b.color(16777215), dirt: c(SOIL2[soil]), stone: c(ROCKY), gold: c(GOLD), fire: c(FIRE), ore: METAL.map((m) => c(m)) };
+      lut = { stamp: b.stamp(), ink: b.color(INK), white: b.color(16777215), dirt: c(SOIL2[soil]), stone: c(ROCKY), gold: c(GOLD), fire: c(FIRE), volt: c(VOLT), ore: METAL.map((m) => c(m)) };
     }
-    const { kind, tone: tone3, seen, hurt, heat, clock } = F, w = Math.floor(t * 40) % 420, at = (r, i) => r[Math.max(0, Math.min(r.length - 1, i))];
+    const { kind, tone: tone3, seen, hurt, heat, volt, clock } = F, w = Math.floor(t * 40) % 420, at = (r, i) => r[Math.max(0, Math.min(r.length - 1, i))];
     for (let y = 0, i = 0; y < GH; y++) for (let x = 0; x < GW; x++, i++) {
       const k = kind[i];
       if (!k) {
         img[i] = 0;
         continue;
       }
-      const m = (k & 15) - 3, shine = Math.abs(x + y - w) < 2, tw = tone3[i], hot3 = heat[i] - clock;
+      const m = (k & 15) - 3, shine = Math.abs(x + y - w) < 2, tw = tone3[i], hot3 = heat[i] - clock, amp = clock - volt[i];
+      if (m >= 0 && amp >= 0 && amp < 0.26 && volt[i]) {
+        img[i] = lut.volt[amp < 0.05 ? 2 : amp < 0.13 ? 1 + (x * 3 + y * 5 & 1) : (x * 7 + y * 3) % 5 < 3 ? 0 : 1];
+        continue;
+      }
       if (hot3 > 0) {
         img[i] = hot3 > 0.4 ? lut.white : lut.fire[hot3 > 0.26 ? 4 : hot3 > 0.14 ? 3 : 1];
         continue;
@@ -18826,13 +18862,13 @@ void main() {
       }
     }
   }
-  function drawBolt(fx, x0, y0, x1, y1, seed, a, w = 1, lean = false) {
+  function drawBolt(fx, x0, y0, x1, y1, seed, a, w = 1, lean = false, c = VOLT[0], c2 = 15005951) {
     const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9));
     let px2 = x0, py = y0;
     for (let i = 1; i <= n; i++) {
-      const u = i / n, r = i < n ? Math.sin(seed * 9.7 + i * 12.9) * 5 : 0, x = x0 + (x1 - x0) * u + r, y = y0 + (y1 - y0) * u + r * 0.4;
-      if (!lean) fx.band(px2, py, x, y, 5 * w, 5 * w, 16762954, a * 0.35);
-      fx.band(px2, py, x, y, 1.6 * w, 1.6 * w, 16774860, a);
+      const u = i / n, r = i < n ? Math.sin(seed * 9.7 + i * 12.9) * 6.5 : 0, x = x0 + (x1 - x0) * u + r, y = y0 + (y1 - y0) * u + r * 0.4;
+      if (!lean) fx.band(px2, py, x, y, 5 * w, 5 * w, c, a * 0.45);
+      fx.band(px2, py, x, y, 1.6 * w, 1.6 * w, c2, a);
       px2 = x;
       py = y;
     }
@@ -18917,24 +18953,24 @@ void main() {
   var F0 = createGround(S3, (type, e) => {
     if (type === "strike") {
       const [x, y] = e.pts[0], st = stats(S3);
-      add2(strikes2, { pts: e.pts, t: 0, r: e.r, seed: Math.random() * 9, pillar: st.pillar, bolt: st.bolt }, 3);
+      add2(strikes2, { pts: e.pts, t: 0, r: e.r, seed: Math.random() * 9, big: e.big, amps: e.amps, pillar: st.pillar, bolt: st.bolt }, 3);
       if (e.n) sound(st.bolt ? "zap" : "poke", rankOf(S3));
-      if (e.ores) sound("gem");
+      if (e.ores || e.amps) sound("clang", rankOf(S3));
       if (S3.tab !== "mine") return;
+      for (const [i, p] of e.pts.entries()) if (i < 4) weld(inX(p[0]), inY(p[1]), (e.amps ? 11 : 3) * (e.big ? 2 : 1) / (i ? 2 : 1), e.big ? 330 : 240);
       if (e.big) {
         sound("big");
         shake(4);
         flash(0.2);
         freeze2(0.07);
         ring(inX(x), inY(y), e.r * 3.2, 16774860);
-        ring(inX(x), inY(y), e.r * 2, 16756800);
-        word(OX2 + x, OY2 + y - 12, "쾅!", 16766826);
+        ring(inX(x), inY(y), e.r * 2, VOLT[1]);
         burst(inX(x), inY(y), 16, [...FIRE.slice(2), 16777215], 210, { s: 2 });
       } else if (e.n) {
         shake(Math.min(2.6, 0.9 + e.n / 110));
-        if (rings.length < 8) ring(inX(x), inY(y), e.r * 1.7 + 3, 16769162);
+        if (rings.length < 8) ring(inX(x), inY(y), e.r * 1.7 + 3, VOLT[1]);
       }
-      for (const [i, p] of e.pts.entries()) if (i < 4) sparks(inX(p[0]), inY(p[1]), i ? 3 : 4, HOLY);
+      for (const [i, p] of e.pts.entries()) if (i < 4) sparks(inX(p[0]), inY(p[1]), 2, VOLT);
       if (e.n) burst(inX(x), inY(y), Math.min(9, 2 + e.n / 12), SOIL2[S3.mineOpen - 1].slice(2), 80 + e.r * 6);
     } else if (type === "boom") {
       sound("boom");
@@ -18947,9 +18983,10 @@ void main() {
       }
     } else if (type === "gem") {
       if (!e.broke) {
-        sound("perfect", e.k * 12);
+        sound("clang", e.k * 14);
         if (S3.tab === "mine") {
           shake(1.6);
+          weld(inX(e.x), inY(e.y), 16, 300);
           sparks(inX(e.x), inY(e.y), 8, METAL[S3.mineOpen - 1]);
           ring(inX(e.x), inY(e.y), 20, 16777215);
         }
@@ -18961,7 +18998,6 @@ void main() {
       flash(0.4);
       freeze2(0.1);
       for (const [r, c] of [[34, 16777215], [58, 16768876], [90, METAL[S3.mineOpen - 1][3]]]) ring(inX(e.x), inY(e.y), r, c);
-      word(OX2 + e.x, OY2 + e.y - 6, "대박!", 16766826);
       burst(inX(e.x), inY(e.y), 30, [...GOLD.slice(1), ...METAL[S3.mineOpen - 1].slice(2)], 260, { s: 2 });
     } else if (type === "next") {
       if (e.grew) {
@@ -18971,9 +19007,6 @@ void main() {
           flash(0.3);
         }
         G.ui.pop(`블랙홀이 자랐습니다! 광석과 신성석 +${holeLevel(S3) * 10}%`, 50, 46, "gold");
-      } else if (S3.tab === "mine" && e.age > 9) {
-        const to = HOLE_AT.find((x) => x >= S3.layer);
-        G.ui.pop(`지층 ${e.n} 완파! 광석 +${fmt(e.haul)}${to ? ` · 블랙홀 성장까지 ${to + 1 - S3.layer}층` : ""}`, 50, 46, "good");
       }
       if (S3.tab === "mine") {
         V3.hole.v += 14;
@@ -18992,7 +19025,6 @@ void main() {
       sfx.play(S3.tab === "mine" ? "crash" : "");
       if (S3.tab === "mine") {
         shake(e.age > 6 ? 5 : 2);
-        word(120, 134, "와르르!", 16766826);
         for (let i = 0; i < 40; i++) bit(inX(rand2(0, GW)), inY(rand2(0, GH)), rand2(-60, 60), rand2(-90, 20), pick1(SOIL2[S3.mineOpen - 1].slice(2)), { life: rand2(0.4, 0.8), s: 2 });
       }
     } else if (type === "store") {
@@ -19459,47 +19491,19 @@ void main() {
   var ring = (x, y, r, c, scr = 0) => add2(rings, { x, y, r, c, t: 0, scr }, 12);
   var dig = (n) => String(Math.floor(n));
   var num = (x, y, text, c, big, scr = 0) => add2(nums, { x, y, text, c, big, t: 0, vx: rand2(-12, 12), scr }, 22);
-  var wordArt = /* @__PURE__ */ new Map();
-  var wordDots = (s) => {
-    let u = wordArt.get(s);
-    if (u) return u;
-    if (!document.fonts.check("700 11px G11")) {
-      void document.fonts.load("700 11px G11");
-      return [];
-    }
-    const c = document.createElement("canvas"), w = c.width = s.length * 12 + 2, h = c.height = 15, g = (
-      /** @type {any} */
-      c.getContext("2d")
-    );
-    g.font = "700 11px G11";
-    g.fillStyle = "#fff";
-    g.textBaseline = "alphabetic";
-    g.fillText(s, 1, 12);
-    const d = g.getImageData(0, 0, w, h).data;
-    u = [];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; ) {
-      if (d[(y * w + x) * 4 + 3] < 128) {
-        x++;
-        continue;
-      }
-      let e = x + 1;
-      while (e < w && d[(y * w + e) * 4 + 3] >= 128) e++;
-      u.push(x - (w >> 1), y - 7, e - x);
-      x = e;
-    }
-    wordArt.set(s, u);
-    return u;
-  };
   var strikes2 = (
     /** @type {any[]} */
     []
   );
-  var words = (
+  var welds = (
     /** @type {any[]} */
     []
   );
-  var word = (x, y, s, c) => {
-    if (S3.tab === "mine") add2(words, { x, y, s, c, t: 0 }, 5);
+  var weld = (x, y, n, sp) => {
+    for (let i = 0; i < (pace.half ? n / 2 : n); i++) {
+      const a = rand2(-Math.PI * 1.08, Math.PI * 0.08), v = rand2(0.35, 1) * sp;
+      add2(welds, { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: rand2(0.25, 0.7) }, calm ? 30 : 130);
+    }
   };
   var loot = (kind, tier, x, y, scr = 0) => add2(loots, { kind, tier, x, y, scr, vx: rand2(-70, 70), vy: rand2(-170, -110), t: 0, wait: rand2(0.42, 0.6), x0: 0, y0: 0 }, 26);
   var hitFlash = () => {
@@ -19669,7 +19673,7 @@ void main() {
     const tower = place > 10, region = tower ? place - 10 : place, deep = S3.mineOpen - 1;
     V3.biome = place > 10 ? 6 + region : region - 1;
     const b = BIOMES[V3.biome], mons = MONSTERS.filter((m) => m.region === region).flatMap((m) => MON_RAMPS[m.id]);
-    const loose = [INK, 328458, 16777215, 16774848, 16756800, 16776160, 16774064, 15332800, 16050904, 14207168, 16765040, 16097340, 16053486, 15759992, 14697540, 10231344, 1837600, 15764020, 16762970, 15764100, 12600424, ...SOIL2[S3.mineOpen - 1], 3420234, 5262440, 6578304, 8157336, 11052224, 16042144, ...NIGHT];
+    const loose = [INK, 328458, ...VOLT, 16777215, 16774848, 16756800, 16776160, 16774064, 15332800, 16050904, 14207168, 16765040, 16097340, 16053486, 15759992, 14697540, 10231344, 1837600, 15764020, 16762970, 15764100, 12600424, ...SOIL2[S3.mineOpen - 1], 3420234, 5262440, 6578304, 8157336, 11052224, 16042144, ...NIGHT];
     const mobs = MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
     const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 && !tower ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};
     const colors = buildPalette({ colors: [...loose, ...b.wall ?? [], ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(MIX).map((x) => x.color), ...guardColors(GUARDS.find((m) => m.region === region))], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
@@ -19801,7 +19805,18 @@ void main() {
         b.vx *= 0.6;
       }
       return b.t < b.life;
-    }], [arcs, (b) => b.t < b.life], [nums, (b) => b.t < 0.62], [words, (b) => b.t < 0.42], [rings, (b) => b.t < 0.36], [V3.ghosts, (b) => b.t < 0.24]]) for (let i = a.length - 1; i >= 0; i--) {
+    }], [arcs, (b) => b.t < b.life], [nums, (b) => b.t < 0.62], [welds, (b) => {
+      b.vy += 520 * dt;
+      b.vx *= 1 - 1.2 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.y > FY02 && b.vy > 0) {
+        b.y = FY02;
+        b.vy *= -0.5;
+        b.vx *= 0.7;
+      }
+      return b.t < b.life;
+    }], [rings, (b) => b.t < 0.36], [V3.ghosts, (b) => b.t < 0.24]]) for (let i = a.length - 1; i >= 0; i--) {
       a[i].t += dt;
       if (!fn(a[i])) a.splice(i, 1);
     }
@@ -19928,7 +19943,7 @@ void main() {
         fx.style(FL2.add);
         for (let i = 0; i < 2; i++) {
           const q = Math.floor((t * 17 + i * 0.37) % 1 * F.grains);
-          drawBolt(fx, gx + F.gx[q], OY2 + F.gy[q], gx + HOLE.x, OY2 + HOLE.y - 6, Math.floor(t * 20) + i, 0.6, 0.7, pace.half);
+          drawBolt(fx, gx + F.gx[q], OY2 + F.gy[q], gx + HOLE.x, OY2 + HOLE.y - 6, Math.floor(t * 20) + i, 0.6, 0.7, pace.half, 11044064, 15259903);
         }
       }
       if (V3.flash > 0 && S3.tab === "mine") {
@@ -19955,13 +19970,18 @@ void main() {
           fx.rect(px2 - w / 2, -G.sky, w, FY02 + G.sky, 16769162, a * 0.4);
           fx.rect(px2 - w / 4, -G.sky, w / 2, FY02 + G.sky, 16776160, a * 0.8);
         }
-        if (q.bolt) {
-          drawBolt(fx, px2 + Math.sin(q.seed) * 26, -G.sky, px2, py, q.seed, a, 0.8 + q.bolt * 0.12);
+        {
+          const jig = q.seed + Math.floor(q.t * 30) * 1.7;
+          drawBolt(fx, px2 + Math.sin(q.seed) * 26, -G.sky, px2, py, jig, a, 0.7 + q.bolt * 0.12 + (q.big ? 0.8 : 0));
+          if (q.big || q.amps) for (let i = 0; i < (q.big ? 6 : 3); i++) {
+            const u = q.seed * 5 + i * (q.big ? 1.05 : 2.1), l = (q.big ? 26 : 13) * (0.6 + 0.4 * Math.sin(i * 7 + jig));
+            drawBolt(fx, px2, py, px2 + Math.cos(u) * l, py + Math.sin(u) * l, jig + i, a, 0.55, true);
+          }
           for (let i = 1; i < q.pts.length; i++) drawBolt(fx, gx + q.pts[i - 1][0], OY2 + q.pts[i - 1][1], gx + q.pts[i][0], OY2 + q.pts[i][1], q.seed + i, a, 0.8, pace.half);
-        } else if (!q.pillar) fx.poly([px2 - 2, OY2 - 2, px2 + 2, OY2 - 2, px2 + 1 + q.r * 0.5, py, px2 - q.r * 0.5, py], 16774860, a * 0.5);
+        }
         q.pts.forEach((p, i) => {
-          if (!i && !pace.half) fx.glow(gx + p[0], OY2 + p[1], q.r * 1.5 + 5, 16769162, a * 0.6);
-          else fx.circle(gx + p[0], OY2 + p[1], (q.r * 0.7 + 2) * k, 16769162, a * 0.35);
+          if (!i && !pace.half) fx.glow(gx + p[0], OY2 + p[1], q.r * 1.5 + 7, 10217727, a * 0.7);
+          else fx.circle(gx + p[0], OY2 + p[1], (q.r * 0.7 + 2) * k, 10217727, a * 0.4);
         });
         batch.style(ST.bit);
         drawStar(batch, px2, py, (3 + q.r * 0.7) * k, HOLY[3]);
@@ -20171,6 +20191,13 @@ void main() {
       const k = q.t / 0.36;
       fx.ring((q.scr ? bx : 0) + q.x, q.y, q.r * (1 - (1 - k) ** 3), 3.4 * (1 - k) + 0.6, q.c, quant(1 - k, 4), q.scr && q.y >= GY2 ? 0.3 : 1);
     }
+    if (welds.length) {
+      fx.style(FL2.add);
+      for (const b of welds) {
+        const k = b.t / b.life;
+        fx.line(b.x, b.y, b.x - b.vx * 0.03, b.y - b.vy * 0.03, 1, k < 0.25 ? 16777215 : k < 0.55 ? 16769162 : k < 0.8 ? 16753212 : 14699560, quant(1 - k * 0.6, 6));
+      }
+    }
     for (const b of bits) {
       batch.style(b.glow ? ST.glow : ST.bit);
       const s = b.t > b.life * 0.7 ? 1 : b.s;
@@ -20282,10 +20309,6 @@ void main() {
       }
     }
     const bx = Math.round(cam.x);
-    for (const q of words) {
-      const k = q.t / 0.42, x = Math.round(q.x + roomX2(0) - bx), y = Math.round(q.y - 9 * (1 - (1 - k) ** 3)), u = wordDots(q.s);
-      for (const [a, b, c] of [[-1, 0, INK], [1, 0, INK], [0, -1, INK], [0, 1, INK], [0, 0, q.c]]) for (let i = 0; i < u.length; i += 3) ui.rect(x + u[i] + a, y + u[i + 1] + b, u[i + 2], 1, c);
-    }
     for (const n of nums) {
       const k = n.t / 0.62, e = 1 - (1 - k) ** 3;
       font_exports.draw(ui, n.text, Math.round((n.scr ? 0 : -bx) + n.x + n.vx * e), Math.round(n.y - 15 * e - (n.big ? Math.sin(Math.min(1, k * 5) * Math.PI) * 5 : 0)), { font: n.big ? FONT_BOLD : FONT_UI, color: n.c, outline: INK, align: "center", alpha: k > 0.7 ? 0.5 : 1 });

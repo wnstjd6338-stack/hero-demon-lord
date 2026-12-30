@@ -11,7 +11,7 @@ import { createUi } from './ui.js';
 import { rampOf } from './icons.js';
 import { sfx } from './sfx.js';
 import { GH, GW, HOLE, OX, OY, createGround } from './dig.js';
-import { SOIL, drawBolt, drawDwarf, drawGem, drawGround, drawHole, drawMeteor, drawStar, oreColor } from './dig-art.js';
+import { SOIL, VOLT, drawBolt, drawDwarf, drawGem, drawGround, drawHole, drawMeteor, drawStar, oreColor } from './dig-art.js';
 import { boundsOf, paintLife, paintRise, paintVillage } from './village-art.js';
 
 const { VW, VH, SHOW, GY, FY, FY0, roomX } = W, KEY = 'demonlord-save-1', TAU = Math.PI * 2;
@@ -34,20 +34,19 @@ const part = (id) => S.parts[id] ?? 0;
 // ---- 천벌 채굴: 땅을 내리쳐 부수고, 부서진 것은 모두 블랙홀이 삼킵니다 ----
 const sound = (n, a = 0) => { if (S.tab === 'mine') sfx.play(n, a); }, inX = (x) => roomX(0) + OX + x, inY = (y) => OY + y;
 const F0 = createGround(S, (type, e) => {
-  if (type === 'strike') { const [x, y] = e.pts[0], st = D.stats(S); add(strikes, { pts: e.pts, t: 0, r: e.r, seed: Math.random() * 9, pillar: st.pillar, bolt: st.bolt }, 3); if (e.n) sound(st.bolt ? 'zap' : 'poke', D.rankOf(S)); if (e.ores) sound('gem'); if (S.tab !== 'mine') return; if (e.big) { sound('big'); shake(4); flash(0.2); freeze(0.07); ring(inX(x), inY(y), e.r * 3.2, 0xfff6cc); ring(inX(x), inY(y), e.r * 2, 0xffb040); word(OX + x, OY + y - 12, '쾅!', 0xffd76a); burst(inX(x), inY(y), 16, [...W.FIRE.slice(2), 0xffffff], 210, { s: 2 }); } else if (e.n) { shake(Math.min(2.6, 0.9 + e.n / 110)); if (rings.length < 8) ring(inX(x), inY(y), e.r * 1.7 + 3, 0xffe08a); } for (const [i, p] of e.pts.entries()) if (i < 4) sparks(inX(p[0]), inY(p[1]), i ? 3 : 4, W.HOLY); if (e.n) burst(inX(x), inY(y), Math.min(9, 2 + e.n / 12), SOIL[S.mineOpen - 1].slice(2), 80 + e.r * 6); }
+  if (type === 'strike') { const [x, y] = e.pts[0], st = D.stats(S); add(strikes, { pts: e.pts, t: 0, r: e.r, seed: Math.random() * 9, big: e.big, amps: e.amps, pillar: st.pillar, bolt: st.bolt }, 3); if (e.n) sound(st.bolt ? 'zap' : 'poke', D.rankOf(S)); if (e.ores || e.amps) sound('clang', D.rankOf(S)); if (S.tab !== 'mine') return; for (const [i, p] of e.pts.entries()) if (i < 4) weld(inX(p[0]), inY(p[1]), (e.amps ? 11 : 3) * (e.big ? 2 : 1) / (i ? 2 : 1), e.big ? 330 : 240); if (e.big) { sound('big'); shake(4); flash(0.2); freeze(0.07); ring(inX(x), inY(y), e.r * 3.2, 0xfff6cc); ring(inX(x), inY(y), e.r * 2, VOLT[1]); burst(inX(x), inY(y), 16, [...W.FIRE.slice(2), 0xffffff], 210, { s: 2 }); } else if (e.n) { shake(Math.min(2.6, 0.9 + e.n / 110)); if (rings.length < 8) ring(inX(x), inY(y), e.r * 1.7 + 3, VOLT[1]); } for (const [i, p] of e.pts.entries()) if (i < 4) sparks(inX(p[0]), inY(p[1]), 2, VOLT); if (e.n) burst(inX(x), inY(y), Math.min(9, 2 + e.n / 12), SOIL[S.mineOpen - 1].slice(2), 80 + e.r * 6); }
   else if (type === 'boom') { sound('boom'); if (S.tab === 'mine') { shake(3.4); ring(inX(e.x), inY(e.y), e.r * 1.6, 0xffb040); if (rings.length < 6) ring(inX(e.x), inY(e.y), e.r * 2.4, 0xfff6cc); burst(inX(e.x), inY(e.y), 12, SOIL[S.mineOpen - 1].slice(2), 220); sparks(inX(e.x), inY(e.y), 14, W.FIRE); } }
   else if (type === 'gem') {
-    if (!e.broke) { sound('perfect', e.k * 12); if (S.tab === 'mine') { shake(1.6); sparks(inX(e.x), inY(e.y), 8, W.METAL[S.mineOpen - 1]); ring(inX(e.x), inY(e.y), 20, 0xffffff); } return; }
-    sound('jackpot'); if (S.tab !== 'mine') return; shake(6); flash(0.4); freeze(0.1); for (const [r, c] of [[34, 0xffffff], [58, 0xffdf6c], [90, W.METAL[S.mineOpen - 1][3]]]) ring(inX(e.x), inY(e.y), r, c); word(OX + e.x, OY + e.y - 6, '대박!', 0xffd76a); burst(inX(e.x), inY(e.y), 30, [...W.GOLD.slice(1), ...W.METAL[S.mineOpen - 1].slice(2)], 260, { s: 2 });
+    if (!e.broke) { sound('clang', e.k * 14); if (S.tab === 'mine') { shake(1.6); weld(inX(e.x), inY(e.y), 16, 300); sparks(inX(e.x), inY(e.y), 8, W.METAL[S.mineOpen - 1]); ring(inX(e.x), inY(e.y), 20, 0xffffff); } return; }
+    sound('jackpot'); if (S.tab !== 'mine') return; shake(6); flash(0.4); freeze(0.1); for (const [r, c] of [[34, 0xffffff], [58, 0xffdf6c], [90, W.METAL[S.mineOpen - 1][3]]]) ring(inX(e.x), inY(e.y), r, c); burst(inX(e.x), inY(e.y), 30, [...W.GOLD.slice(1), ...W.METAL[S.mineOpen - 1].slice(2)], 260, { s: 2 });
   }
   else if (type === 'next') {
     if (e.grew) { sfx.play('gift'); if (S.tab === 'mine') { shake(5); flash(0.3); } G.ui.pop(`블랙홀이 자랐습니다! 광석과 신성석 +${D.holeLevel(S) * 10}%`, 50, 46, 'gold'); }
-    else if (S.tab === 'mine' && e.age > 9) { const to = D.HOLE_AT.find((x) => x >= S.layer); G.ui.pop(`지층 ${e.n} 완파! 광석 +${D.fmt(e.haul)}${to ? ` · 블랙홀 성장까지 ${to + 1 - S.layer}층` : ''}`, 50, 46, 'good'); }
     if (S.tab === 'mine') { V.hole.v += 14; for (const r of e.grew ? [40, 80, 130] : [44, 80]) ring(inX(HOLE.x), inY(HOLE.y), r, 0xc8a8ff); }
   }
   else if (type === 'fall') { sound('rumble'); if (S.tab === 'mine') { shake(1 + Math.min(3, e.n / 200)); dust(inX(e.x), inY(e.y), 10); } }
   else if (type === 'dwarf') { sound('pick'); if (S.tab === 'mine' && e.n) burst(inX(e.x), inY(e.y), 2, SOIL[S.mineOpen - 1].slice(2), 60); }
-  else if (type === 'clear') { sfx.play(S.tab === 'mine' ? 'crash' : ''); if (S.tab === 'mine') { shake(e.age > 6 ? 5 : 2); word(120, 134, '와르르!', 0xffd76a); for (let i = 0; i < 40; i++) bit(inX(rand(0, GW)), inY(rand(0, GH)), rand(-60, 60), rand(-90, 20), pick1(SOIL[S.mineOpen - 1].slice(2)), { life: rand(0.4, 0.8), s: 2 }); } }
+  else if (type === 'clear') { sfx.play(S.tab === 'mine' ? 'crash' : ''); if (S.tab === 'mine') { shake(e.age > 6 ? 5 : 2); for (let i = 0; i < 40; i++) bit(inX(rand(0, GW)), inY(rand(0, GH)), rand(-60, 60), rand(-90, 20), pick1(SOIL[S.mineOpen - 1].slice(2)), { life: rand(0.4, 0.8), s: 2 }); } }
   else if (type === 'store') { V.hole.v += V.hole.x > 0.3 ? 0.5 : e.gold ? 7 : 3; V.run = V.time - V.runAt < 0.8 ? V.run + 1 : 0; V.runAt = V.time; if (V.run % 3 === 0) sound('store', (V.run / 3) % 13); if (S.tab === 'mine') sparks(inX(HOLE.x), inY(HOLE.y - 6), e.gold ? 3 : 1, e.gold ? W.GOLD : W.METAL[e.m]); V.gain.ore += e.ore; V.gain.stone += e.stone; V.gain.c = oreColor(e.m, e.gold); }
 }); G.field = F0;
 /** 새 광석을 열었습니다: 채굴 화면으로 돌아가 땅이 무너지고 새 지층이 나옵니다 */
@@ -167,10 +166,9 @@ function dust(x, y, n, scr = 0) { for (let i = 0; i < n; i++) bit(x + rand(-5, 5
 const ring = (x, y, r, c, scr = 0) => add(rings, { x, y, r, c, t: 0, scr }, 12);
 const dig = (n) => String(Math.floor(n));                 // 화면 속 글꼴은 숫자와 영문만
 const num = (x, y, text, c, big, scr = 0) => add(nums, { x, y, text, c, big, t: 0, vx: rand(-12, 12), scr }, 22);
-/** 한글 효과 글자: 픽셀 글꼴을 도트로 옮겨 둡니다 */
-const wordArt = new Map(), wordDots = (s) => { let u = wordArt.get(s); if (u) return u; if (!document.fonts.check('700 11px G11')) { void document.fonts.load('700 11px G11'); return []; } const c = document.createElement('canvas'), w = (c.width = s.length * 12 + 2), h = (c.height = 15), g = /** @type {any} */ (c.getContext('2d')); g.font = '700 11px G11'; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; g.fillText(s, 1, 12); const d = g.getImageData(0, 0, w, h).data; u = []; for (let y = 0; y < h; y++) for (let x = 0; x < w;) { if (d[(y * w + x) * 4 + 3] < 128) { x++; continue; } let e = x + 1; while (e < w && d[(y * w + e) * 4 + 3] >= 128) e++; u.push(x - (w >> 1), y - 7, e - x); x = e; } wordArt.set(s, u); return u; };
 const strikes = /** @type {any[]} */ ([]);
-const words = /** @type {any[]} */ ([]), word = (x, y, s, c) => { if (S.tab === 'mine') add(words, { x, y, s, c, t: 0 }, 5); };
+/** 쇠를 때렸을 때 튀는 불꽃: 빛줄기로 그리고 바닥에서 튕깁니다 */
+const welds = /** @type {any[]} */ ([]), weld = (x, y, n, sp) => { for (let i = 0; i < (pace.half ? n / 2 : n); i++) { const a = rand(-Math.PI * 1.08, Math.PI * 0.08), v = rand(0.35, 1) * sp; add(welds, { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: rand(0.25, 0.7) }, calm ? 30 : 130); } };
 const loot = (kind, tier, x, y, scr = 0) => add(loots, { kind, tier, x, y, scr, vx: rand(-70, 70), vy: rand(-170, -110), t: 0, wait: rand(0.42, 0.6), x0: 0, y0: 0 }, 26);
 const hitFlash = () => { if (!calm) V.stop = Math.max(V.stop, 0.03); };
 
@@ -212,7 +210,7 @@ let place = S.hunt ? D.MON[S.hunt.id].region : 1;        // 지금 그려진 지
 function bakeNow() {
   const tower = place > 10, region = tower ? place - 10 : place, deep = S.mineOpen - 1; V.biome = place > 10 ? 6 + region : region - 1;
   const b = W.BIOMES[V.biome], mons = D.MONSTERS.filter((m) => m.region === region).flatMap((m) => A.MON_RAMPS[m.id]);
-  const loose = [W.INK, 0x05030a, 0xffffff, 0xfff6c0, 0xffb040, 0xfffbe0, 0xfff3b0, 0xe9f5c0, 0xf4ead8, 0xd8c8c0, 0xffd070, 0xf5a03c, 0xf4f4ee, 0xf07a78, 0xe04444, 0x9c1e30, 0x1c0a20, 0xf08a34, 0xffc85a, 0xf08a84, 0xc04468, ...SOIL[S.mineOpen - 1], 0x34304a, 0x504c68, 0x646080, 0x7c7898, 0xa8a4c0, 0xf4c8a0, ...W.NIGHT];
+  const loose = [W.INK, 0x05030a, ...VOLT, 0xffffff, 0xfff6c0, 0xffb040, 0xfffbe0, 0xfff3b0, 0xe9f5c0, 0xf4ead8, 0xd8c8c0, 0xffd070, 0xf5a03c, 0xf4f4ee, 0xf07a78, 0xe04444, 0x9c1e30, 0x1c0a20, 0xf08a34, 0xffc85a, 0xf08a84, 0xc04468, ...SOIL[S.mineOpen - 1], 0x34304a, 0x504c68, 0x646080, 0x7c7898, 0xa8a4c0, 0xf4c8a0, ...W.NIGHT];
   const mobs = D.MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
   const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 && !tower ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};   // 받은 그림의 색은 그대로 나오게
   const colors = buildPalette({ colors: [...loose, ...(b.wall ?? []), ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(D.MIX).map((x) => x.color), ...A.guardColors(D.GUARDS.find((m) => m.region === region))], ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
@@ -246,7 +244,7 @@ function update(dt) {
   V.hammerT += dt; V.fire = Math.max(0, V.fire - dt * 1.4); V.holy = Math.max(0, V.holy - dt); V.warn = Math.max(0, V.warn - dt);
   if (V.cheer > 0) V.cheer -= dt; if (V.rise && (V.rise.t += dt) > 1.1) { if (B.camp) { const [x0, y0, x1] = boundsOf(V.rise.id); ring((x0 + x1) / 2, (y0 + GY) / 2, 40, 0xffdf6c, 1); burst((x0 + x1) / 2, GY - 8, 16, [0xffffff, 0xffdf6c, 0xf4bc50], 130, { scr: 1 }); shake(2); } V.rise = null; } else if (V.rise && B.camp && !calm) { const [x0, , x1] = boundsOf(V.rise.id); if (Math.random() < 0.5) dust(rand(x0, x1), GY - 5, 2, 1); }
   if (V.pour) { V.pour.t += dt; if (V.pour.t > 1.1) V.pour = null; } if (V.gift) { V.gift.t += dt; if (V.gift.t > 0.95) { V.gift = null; ring(B.hero.x, GY - 16, 36, 0xfff6dc, 1); V.hero.v += 12; burst(B.hero.x, GY - 18, 14, [0xffffff, 0xffdf6c], 120, { scr: 1 }); G.ui.pop('용사가 장비를 입었습니다', 50, 14, 'gold'); if (B.free && !S.hunt && D.canClimb(S)) G.ui.say('탑에 다시 가 볼까요?'); } }
-  for (const [a, fn] of [[bits, (b) => { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const fl = b.scr ? GY : b.x < VW ? FY0 : FY; if (b.y > fl) { b.y = fl; b.vy *= -0.45; b.vx *= 0.6; } return b.t < b.life; }], [arcs, (b) => b.t < b.life], [nums, (b) => b.t < 0.62], [words, (b) => b.t < 0.42], [rings, (b) => b.t < 0.36], [V.ghosts, (b) => b.t < 0.24]]) for (let i = a.length - 1; i >= 0; i--) { a[i].t += dt; if (!fn(a[i])) a.splice(i, 1); }
+  for (const [a, fn] of [[bits, (b) => { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const fl = b.scr ? GY : b.x < VW ? FY0 : FY; if (b.y > fl) { b.y = fl; b.vy *= -0.45; b.vx *= 0.6; } return b.t < b.life; }], [arcs, (b) => b.t < b.life], [nums, (b) => b.t < 0.62], [welds, (b) => { b.vy += 520 * dt; b.vx *= 1 - 1.2 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.y > FY0 && b.vy > 0) { b.y = FY0; b.vy *= -0.5; b.vx *= 0.7; } return b.t < b.life; }], [rings, (b) => b.t < 0.36], [V.ghosts, (b) => b.t < 0.24]]) for (let i = a.length - 1; i >= 0; i--) { a[i].t += dt; if (!fn(a[i])) a.splice(i, 1); }
   for (let i = loots.length - 1; i >= 0; i--) { const l = loots[i], fl = l.scr ? GY - 5 : FY - 5; l.t += dt; if (l.t < l.wait) { l.vy += 640 * dt; l.x += l.vx * dt; l.y += l.vy * dt; if (l.y > fl) { l.y = fl; l.vy *= -0.5; } l.x0 = l.scr ? l.x : l.x - cam.x; l.y0 = l.y; } else if (l.t > l.wait + 0.42) loots.splice(i, 1); }
   // 카메라
   const to = roomX(G.room()), d = to - cam.x; cam.x = calm || Math.abs(d) < 0.6 ? to : cam.x + d * (1 - Math.exp(-9 * dt));
@@ -279,7 +277,7 @@ function render(r) {
   if (seen(0)) {
     const X = roomX(0), F = F0, st = D.stats(S), gx = X + OX;
     batch.style(ST.piece); drawGround(batch, F, X, S.mineOpen - 1, t); batch.style(ST.piece); drawHole(batch, fx.style(FL.add), X, t, quant(Math.max(0, Math.min(1.4, V.hole.x + (F.ending ? 0.8 : 0))), 8), D.holeLevel(S), pace.half && (V.odd = !V.odd)); if (F.gem) { batch.style(ST.piece); fx.style(FL.add); drawGem(batch, fx, X, F.gem, S.mineOpen - 1, t); }
-    if (F.ending && F.grains) { fx.style(FL.add); for (let i = 0; i < 2; i++) { const q = Math.floor(((t * 17 + i * 0.37) % 1) * F.grains); drawBolt(fx, gx + F.gx[q], OY + F.gy[q], gx + HOLE.x, OY + HOLE.y - 6, Math.floor(t * 20) + i, 0.6, 0.7, pace.half); } }
+    if (F.ending && F.grains) { fx.style(FL.add); for (let i = 0; i < 2; i++) { const q = Math.floor(((t * 17 + i * 0.37) % 1) * F.grains); drawBolt(fx, gx + F.gx[q], OY + F.gy[q], gx + HOLE.x, OY + HOLE.y - 6, Math.floor(t * 20) + i, 0.6, 0.7, pace.half, 0xa884e0, 0xe8d8ff); } }
     if (V.flash > 0 && S.tab === 'mine') { fx.style(FL.add); fx.rect(bx - 8, -40, VW + 16, VH + 80, 0xfff0d0, quant(V.flash, 12)); }
     batch.style(ST.tool); for (const d of F.dwarves) drawDwarf(batch, gx + d.x, OY + d.y, d.face, d.id, d.walk, d.swing, t);
     if (S.tab === 'mine' && !F.ending) {   // 조준점: 어두운 테를 둘러 어디서나 보입니다
@@ -290,8 +288,8 @@ function render(r) {
     for (const q of strikes) {   // 천벌: 하늘에서 내려온 빛, 번개, 빛기둥
       const k = 1 - q.t / 0.22, [x, y] = q.pts[0], a = quant(k, 8), px = gx + x, py = OY + y; fx.style(FL.add);
       if (q.pillar) { const w = (q.pillar === 1 ? 5 : 14) * (0.4 + 0.6 * k); fx.rect(px - w / 2, -G.sky, w, FY0 + G.sky, 0xffe08a, a * 0.4); fx.rect(px - w / 4, -G.sky, w / 2, FY0 + G.sky, 0xfffbe0, a * 0.8); }
-      if (q.bolt) { drawBolt(fx, px + Math.sin(q.seed) * 26, -G.sky, px, py, q.seed, a, 0.8 + q.bolt * 0.12); for (let i = 1; i < q.pts.length; i++) drawBolt(fx, gx + q.pts[i - 1][0], OY + q.pts[i - 1][1], gx + q.pts[i][0], OY + q.pts[i][1], q.seed + i, a, 0.8, pace.half); } else if (!q.pillar) fx.poly([px - 2, OY - 2, px + 2, OY - 2, px + 1 + q.r * 0.5, py, px - q.r * 0.5, py], 0xfff6cc, a * 0.5);
-      q.pts.forEach((p, i) => { if (!i && !pace.half) fx.glow(gx + p[0], OY + p[1], q.r * 1.5 + 5, 0xffe08a, a * 0.6); else fx.circle(gx + p[0], OY + p[1], (q.r * 0.7 + 2) * k, 0xffe08a, a * 0.35); }); batch.style(ST.bit); drawStar(batch, px, py, (3 + q.r * 0.7) * k, W.HOLY[3]);
+      { const jig = q.seed + Math.floor(q.t * 30) * 1.7; drawBolt(fx, px + Math.sin(q.seed) * 26, -G.sky, px, py, jig, a, 0.7 + q.bolt * 0.12 + (q.big ? 0.8 : 0)); if (q.big || q.amps) for (let i = 0; i < (q.big ? 6 : 3); i++) { const u = q.seed * 5 + i * (q.big ? 1.05 : 2.1), l = (q.big ? 26 : 13) * (0.6 + 0.4 * Math.sin(i * 7 + jig)); drawBolt(fx, px, py, px + Math.cos(u) * l, py + Math.sin(u) * l, jig + i, a, 0.55, true); } for (let i = 1; i < q.pts.length; i++) drawBolt(fx, gx + q.pts[i - 1][0], OY + q.pts[i - 1][1], gx + q.pts[i][0], OY + q.pts[i][1], q.seed + i, a, 0.8, pace.half); }
+      q.pts.forEach((p, i) => { if (!i && !pace.half) fx.glow(gx + p[0], OY + p[1], q.r * 1.5 + 7, 0x9be8ff, a * 0.7); else fx.circle(gx + p[0], OY + p[1], (q.r * 0.7 + 2) * k, 0x9be8ff, a * 0.4); }); batch.style(ST.bit); drawStar(batch, px, py, (3 + q.r * 0.7) * k, W.HOLY[3]);
     }
     for (const m of F.meteors) if (m.t > 0) { const u = m.t / 0.3; fx.style(FL.add); batch.style(ST.bit); drawMeteor(batch, fx, gx + m.x + m.side * (1 - u) * 46, OY + m.y - (1 - u) * (m.y + OY + 14), 6 + D.reach(S) * 0.25, m.side, t, pace.half); }
   }
@@ -337,6 +335,7 @@ function render(r) {
     else { const L = a.r * (0.5 + e * 0.6), c = Math.cos(a.a) * L, s = Math.sin(a.a) * L, n = 3.4 * (1 - k), nx = -Math.sin(a.a) * n, ny = Math.cos(a.a) * n; fx.poly([bx + a.x - c, a.y - s, bx + a.x + nx, a.y + ny, bx + a.x + c, a.y + s, bx + a.x - nx, a.y - ny], core, al); fx.star?.(bx + a.x, a.y, 9 * (1 - k), 0xfff0a8, al * 0.8); }
   }
   for (const q of rings) { const k = q.t / 0.36; fx.ring((q.scr ? bx : 0) + q.x, q.y, q.r * (1 - (1 - k) ** 3), 3.4 * (1 - k) + 0.6, q.c, quant(1 - k, 4), q.scr && q.y >= GY ? 0.3 : 1); }
+  if (welds.length) { fx.style(FL.add); for (const b of welds) { const k = b.t / b.life; fx.line(b.x, b.y, b.x - b.vx * 0.03, b.y - b.vy * 0.03, 1, k < 0.25 ? 0xffffff : k < 0.55 ? 0xffe08a : k < 0.8 ? 0xffa23c : 0xe04c28, quant(1 - k * 0.6, 6)); } }
   for (const b of bits) { batch.style(b.glow ? ST.glow : ST.bit); const s = b.t > b.life * 0.7 ? 1 : b.s; batch.rect(Math.round((b.scr ? bx : 0) + b.x), Math.round(b.y), s, s, b.c); }
   batch.style(ST.bit); for (const l of loots) { let x, y, k = 1; if (l.t < l.wait) { x = (l.scr ? bx : 0) + l.x; y = l.y; } else { const u = (l.t - l.wait) / 0.42, e = u * u * u; x = bx + l.x0 + ((l.kind === 'stone' ? 40 : 200) - l.x0) * e; y = l.y0 + (VH + 6 - l.y0) * e - Math.sin(u * Math.PI) * 14; k = 1 + Math.sin(u * Math.PI) * 0.3; } smallIcon(r, l.kind, l.tier, Math.round(x), Math.round(y), k); }
   if (S.gear.sword?.mix && !calm && Math.random() < (/slash|dash|spin|slam/.test(H.act) ? 0.7 : 0.16)) bit(H.x + H.face * rand(6, 20), GY - H.y - rand(3, 20), 0, rand(-26, -8), D.MIX[S.gear.sword.mix].color, { g: 0, life: rand(0.25, 0.5), scr: 1, s: Math.random() < 0.3 ? 2 : 1 });   // 검에 깃든 재료의 기운
@@ -367,7 +366,6 @@ function drawUi(raw) {
   const bar = (x, y, w, k, c, c2) => { ui.rect(x - 1, y - 1, w + 2, 5, W.INK); ui.rect(x, y, w, 3, 0x453b4d); const n = Math.round(w * Math.max(0, k)); if (n > 0) { ui.rect(x, y, n, 3, c); ui.rect(x, y, n, 1, c2); } };
   for (const f of B.foes) { if (f.hp <= 0 || f.act === 'enter') continue; const boss = B.mon.side === 'boss' || B.mon.side === 'guard', w = boss ? 88 : 20, y = boss ? 7 : GY + 5; bar(Math.round(boss ? 100 : f.x - 10), y, w, f.hp / f.max, 0xc22c40, 0xf06a5e); if (f.act === 'wind') { const h = Math.round(GY - V.monFig.r * 2 - 18 - V.monFig.fly - (boss ? 6 : 0)); ui.rect(Math.round(f.x) - 2, h - 1, 4, 11, W.INK); ui.rect(Math.round(f.x) - 1, h, 2, 6, 0xf5c84c); ui.rect(Math.round(f.x) - 1, h + 7, 2, 2, 0xf5c84c); } }
   const bx = Math.round(cam.x);
-  for (const q of words) { const k = q.t / 0.42, x = Math.round(q.x + roomX(0) - bx), y = Math.round(q.y - 9 * (1 - (1 - k) ** 3)), u = wordDots(q.s); for (const [a, b, c] of [[-1, 0, W.INK], [1, 0, W.INK], [0, -1, W.INK], [0, 1, W.INK], [0, 0, q.c]]) for (let i = 0; i < u.length; i += 3) ui.rect(x + u[i] + a, y + u[i + 1] + b, u[i + 2], 1, c); }
   for (const n of nums) { const k = n.t / 0.62, e = 1 - (1 - k) ** 3; font.draw(ui, n.text, Math.round((n.scr ? 0 : -bx) + n.x + n.vx * e), Math.round(n.y - 15 * e - (n.big ? Math.sin(Math.min(1, k * 5) * Math.PI) * 5 : 0)), { font: n.big ? FONT_BOLD : FONT_UI, color: n.c, outline: W.INK, align: 'center', alpha: k > 0.7 ? 0.5 : 1 }); }
   if (hitCount > 4) font.draw(ui, `${hitCount} HIT`, 5, 40, { font: FONT_BOLD, color: hitCount > 40 ? 0xffdf6c : 0xffffff, outline: W.INK, align: 'left' });
 }
