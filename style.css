@@ -89,5 +89,4 @@ h1 { font-size: 24px; line-height: 1.3; } h2 { font-size: 14px; margin: 14px 0 6
 #a-make { padding-top: 2px; } 
 #stage { touch-action: none; }
 .share { height: 12px; margin: 5px 0 4px; border: 2px solid var(--ink); background: linear-gradient(#8a7c98 0 2px, #5f5272 2px 5px, #463b58 5px); box-shadow: 0 0 0 2px #7d6540; } .share i { display: block; height: 100%; background: linear-gradient(#fffdf0 0 2px, #ffe08a 2px 5px, #f4bc50 5px); }
-#pads { display: flex; gap: 8px; margin-top: 10px; } #pads button { flex: 1; min-height: 72px; touch-action: none; user-select: none; -webkit-user-select: none; } #pads b { display: block; font-size: 16px; } #pads small { display: block; margin-top: 4px; font-size: 12px; } #b-left { background: #5a2f9c; color: #fff6cc; box-shadow: inset 0 2px #9a5af0, inset 0 -4px #34205c; } #pads .hit { animation: pad .12s steps(2); } @keyframes pad { from { transform: translateY(3px); filter: brightness(1.35); } } kbd { font: inherit; } @media (hover: none) { kbd { display: none; } }
-#pads button { flex-direction: column; }
+#m-bar { background: linear-gradient(#fff6cc 0 4px, #f4bc50 4px 13px, #d0903c 13px) !important; } .tip { margin: 0; text-align: center; color: #b6b1cf; } #stage { cursor: crosshair; }

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>용사의 마왕 토벌기</title>
-<meta name="claude:search" content="신이 되어 광석을 빚고 녹여 장비를 벼리고, 용사에게 하사해 마왕을 토벌하는 픽셀 도트 인크리멘탈 게임. 광물 창조, 재련소, 대장간, 자동 전투, 부산물 요청, 신전 부활.">
+<meta name="claude:search" content="신이 되어 천벌로 땅을 부수고 광석을 녹여 장비를 벼리고, 용사에게 하사해 마왕을 토벌하는 픽셀 도트 인크리멘탈 게임. 천벌 채굴, 재련소, 대장간, 자동 전투, 부산물 요청, 신전 부활.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="style.css?v=1978038271">
+<link rel="stylesheet" href="style.css?v=1070120049">
 </head>
 <body>
 <div id="app">
@@ -13,13 +13,13 @@
     <canvas id="view" aria-label="위에서는 용사가 싸우고 아래에서는 신이 일하는 게임 화면"></canvas>
     <div id="hud"><div class="who"><span class="pw">전투력 <b id="power"></b></span></div><button id="snd" data-act="setup">설정</button></div>
     <div id="where"></div><div id="pops" aria-live="polite"></div><div id="veil"></div><div id="say" role="status" hidden></div>
-    <div id="loading">세상을 빚는 중</div>
+    <div id="loading">하늘을 여는 중</div>
   </div>
   <main id="side">
     <div id="coins"></div>
     <p id="hint"></p>
     <div id="act">
-      <div id="a-make" hidden><div class="cap"><span id="m-name"></span><span id="m-side"></span></div><div id="pads"><button id="b-left" class="btn"><b>왼쪽 젓가락</b><small>조약돌 <kbd>A</kbd></small></button><button id="b-right" class="btn gold"><b>오른쪽 젓가락</b><small>광석 <kbd>D</kbd></small></button></div></div>
+      <div id="a-make" hidden><div class="cap"><span id="m-name"></span><span id="m-side"></span></div><div class="heat"><i id="m-bar"></i></div><p class="tip">누르거나 끌어 파세요. 광석은 아래로 흘러야 담깁니다</p></div>
       <div id="a-smelt" hidden><div class="cap"><span id="s-name"></span><span id="s-side"></span></div><div class="heat"><i id="heat"></i></div><div class="two"><button id="b-pump" class="btn" data-act="pump">풀무질</button><button id="b-pour" class="btn gold" data-act="pour">쇳물 붓기</button></div></div>
       <div id="a-forge" hidden><div class="cap"><span id="f-name"></span><span id="f-side"></span></div><div class="heat fh"><i id="f-heat"></i></div><div id="f-box"><canvas id="forge" aria-label="모루. 점선 모양을 따라 빛나는 곳을 두드리세요"></canvas></div><div id="f-ask" hidden><div id="f-odds"></div><div class="two"><button id="f-yes" class="btn gold">강화하기</button><button id="f-no" class="btn">강화 그만하기</button></div></div><button id="f-btn" class="btn"></button></div>
       <div id="a-gift" hidden></div>
@@ -42,7 +42,7 @@
     const say = (t) => { const d = document.getElementById('trouble'); if (!document.querySelector('#loading[hidden]') && d.hidden) { d.textContent = t; d.hidden = false; } };
     addEventListener('error', (e) => say('게임을 불러오지 못했습니다. ' + (e.message || '파일이 빠졌거나 막혔습니다.')), true);
     const s = document.createElement('script');
-    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) s.src = 'play.js?v=1978038271'; else { s.type = 'module'; s.src = 'src/main.js'; }
+    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) s.src = 'play.js?v=1070120049'; else { s.type = 'module'; s.src = 'src/main.js'; }
     document.body.append(s);
   }
 </script>

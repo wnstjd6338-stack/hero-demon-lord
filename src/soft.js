@@ -35,6 +35,9 @@ export function createSoft(canvas, W, H) {
     }
   };
   const batch = {
+    /** 미리 팔레트에 맞춘 색으로 된 그림을 통째로 찍습니다 (0은 투명). stamp는 팔레트가 바뀌었는지 보는 표 */
+    color: (c) => snap(c), stamp: () => exact,
+    image(p, w, h, x, y) { x = Math.round(x - ox); const a = Math.max(0, -x), b = Math.min(w, W - x); for (let j = Math.max(0, -y); j < h && y + j < H; j++) for (let i = a, q = j * w + a, k = (y + j) * W + x + a; i < b; i++, q++, k++) if (p[q] && Z <= zb[k]) { zb[k] = Z; col[k] = p[q]; } return batch; },
     style(s) { if (s !== style) { style = s; Z = s._zb; } return batch; },
     rect(x, y, w, h, c) { if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; } x -= ox; const x0 = Math.ceil(x - 0.5), x1 = Math.ceil(x + w - 0.5), y1 = Math.ceil(y + h - 0.5), k = snap(c); for (let j = Math.ceil(y - 0.5); j < y1; j++) span(j, x0, x1, k); return batch; },
     tri(ax, ay, bx, by, cx, cy, c) { P[0] = ax - ox; P[1] = ay; P[2] = bx - ox; P[3] = by; P[4] = cx - ox; P[5] = cy; fill(3, span, snap(c)); return batch; },
@@ -67,7 +70,7 @@ export function createSoft(canvas, W, H) {
       if (t === RECT) { const x0 = Math.ceil(a - 0.5), x1 = Math.ceil(c - 0.5), y1 = Math.ceil(d - 0.5); for (let y = Math.ceil(b - 0.5); y < y1; y++) soft(y, x0, x1); }
       else if (t === TRI) { P[0] = a; P[1] = b; P[2] = c; P[3] = d; P[4] = e; P[5] = f; fill(3, soft); }
       else if (t === RING) { const ry = c * e, ri = c - d, y1 = Math.floor(b + ry - 0.5); for (let y = Math.ceil(b - ry - 0.5); y <= y1; y++) { const v = (y + 0.5 - b) / e, h = Math.sqrt(Math.max(0, c * c - v * v)), x0 = Math.ceil(a - h - 0.5), x1 = Math.floor(a + h - 0.5) + 1; if (ri > 0 && Math.abs(v) <= ri) { const n = Math.sqrt(ri * ri - v * v); soft(y, x0, Math.ceil(a - n - 0.5)); soft(y, Math.max(x0, Math.floor(a + n - 0.5) + 1), x1); } else soft(y, x0, x1); } }
-      else if (t === GLOW) { const y1 = Math.min(H - 1, Math.floor(b + c)), xa = Math.max(0, Math.ceil(a - c - 0.5)), xb = Math.min(W - 1, Math.floor(a + c - 0.5)); for (let y = Math.max(0, Math.ceil(b - c - 0.5)); y <= y1; y++) for (let x = xa; x <= xb; x++) { const r = 1 - Math.hypot(x + 0.5 - a, y + 0.5 - b) / c; if (r > 0) dot(y * W + x, r * r); } }
+      else if (t === GLOW) { const y1 = Math.min(H - 1, Math.floor(b + c)), xa = Math.max(0, Math.ceil(a - c - 0.5)), xb = Math.min(W - 1, Math.floor(a + c - 0.5)); for (let y = Math.max(0, Math.ceil(b - c - 0.5)); y <= y1; y++) { const dy = y + 0.5 - b, q2 = dy * dy; for (let x = xa; x <= xb; x++) { const dx = x + 0.5 - a, e2 = dx * dx + q2; if (e2 < c * c) { const r = 1 - Math.sqrt(e2) / c; dot(y * W + x, r * r); } } } }
       else { const n = Math.max(1, Math.round(Math.max(Math.abs(c - a), Math.abs(d - b)))); for (let j = 0; j < n; j++) { const u = (j + 0.5) / n, x = Math.floor(a + (c - a) * u), y = Math.floor(b + (d - b) * u); if (x >= 0 && x < W && y >= 0 && y < H) dot(y * W + x, 1); } }
     }
     const S = (v) => TO[v >= 1 ? 4096 : v * 4096 | 0];

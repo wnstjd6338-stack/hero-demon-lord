@@ -3,7 +3,7 @@
 import { wornMix } from './mix.js';
 import { BUILDINGS } from './village.js';
 export const BRANCHES = [
-  { id: 'mine', name: '창조', color: '#7fd0ff' }, { id: 'smelt', name: '재련', color: '#ff9a52' },
+  { id: 'mine', name: '천벌', color: '#7fd0ff' }, { id: 'smelt', name: '재련', color: '#ff9a52' },
   { id: 'craft', name: '제작', color: '#d9a7ff' }, { id: 'hero', name: '용사', color: '#ffd45c' },
 ];
 const mineCost = (k, m) => 11 * Math.pow(4.5, k) * m, depthCost = (d) => 9 * Math.pow(4.5, d * 0.54);
@@ -11,41 +11,41 @@ const round = (n) => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(
 export const NODES = /** @type {any[]} */ ([]);
 const add = (branch, id, x, y, from, cost, icon, name, desc, fx) => NODES.push({ branch, id, x, y, from: from ? from.split(' ') : [], cost: round(cost), icon, name, desc, fx });
 
-// ---- 창조 (위로): 두 갈래로 젓가락의 광휘를 올려 신의 격을 높이고, 바깥으로 젓가락질과 자동 능력이 뻗습니다 ----
+// ---- 천벌 (위로): 두 갈래로 위력을 올려 신의 격을 높이고, 바깥으로 새로운 천벌과 드워프가 뻗습니다 ----
 /** 신의 격. 처음에는 이름뿐인 신입니다 */
 export const RANKS = ['허접한 신', '견습 신', '그럴듯한 신', '쓸 만한 신', '이름난 신', '위대한 신', '창조의 신', '창세신'];
-const EDGE = [['집중하기', '숨 고르기'], ['또렷한 상상', '굳은 의지'], ['신성한 말', '맑은 눈'], ['빛의 손길', '별의 숨결'], ['대지의 노래', '하늘의 뜻'], ['태초의 불', '태초의 말씀']];
+const EDGE = [['집중하기', '숨 고르기'], ['또렷한 분노', '굳은 의지'], ['신성한 말', '매서운 눈'], ['하늘의 손길', '별의 숨결'], ['대지의 진노', '하늘의 뜻'], ['태초의 불', '태초의 말씀']];
 const SIDE = [
-  [['grip1', 'chop', '한 젓가락에 둘', '젓가락 한 짝이 한 번에 2개씩 튕깁니다', { chopMany: 1 }], ['grip2', 'chop', '한 젓가락에 셋', '젓가락 한 짝이 한 번에 3개씩 튕깁니다', { chopMany: 1 }],
-    ['room1', 'orb', '넓어진 아공간', '아공간에 조각을 15개 더 쌓을 수 있습니다', { pile: 15 }], ['quick1', 'hourglass', '빠른 손짓', '창조가 20% 빨라집니다', { quick: 0.2 }]],
-  [['chain1', 'star', '번지는 빛', '조약돌이 광석으로 변할 때, 빛이 옆의 조약돌 하나에도 닿습니다', { chain: 1 }], ['chop2', 'chop', '챱챱 연타', '젓가락이 2배 빨리 돌아옵니다', { chopFast: 1 }],
-    ['many1', 'twin', '겹친 창조', '한 번에 조각을 2개 더 빚습니다', { many: 2 }], ['ore1', 'ore', '알찬 광석', '광석을 30% 더 얻습니다', { ore: 0.3 }]],
-  [['pull1', 'hole', '블랙홀의 숨', '블랙홀 가까이 있는 조약돌이 저절로 빨려 들어갑니다. 빨려 가며 광휘에 절반의 확률로 물듭니다', { pull: 1 }], ['pull2', 'hole', '블랙홀의 갈증', '더 멀리 있는 조약돌까지 더 자주 빨아들입니다', { pull: 1 }],
-    ['spirit1', 'spirit', '주머니 정령', '정령이 1초마다 광석을 하나씩 주머니에 넣습니다', { spirit: 1 }], ['spirit2', 'spirit', '부지런한 정령', '정령이 2배 빨리 움직입니다', { haste: 0.4 }]],
-  [['chop3', 'chop', '한 젓가락에 여섯', '젓가락 한 짝이 한 번에 6개씩 튕깁니다', { chopMany: 3 }], ['room2', 'orb', '드넓은 아공간', '아공간에 조각을 30개 더 쌓을 수 있습니다', { pile: 30 }],
-    ['gold1', 'nugget', '황금의 기적', '광석 중 10%가 보상이 5배인 황금 광석이 됩니다', { gold: 0.1 }], ['many2', 'twin', '쏟아지는 창조', '한 번에 조각을 4개 더 빚습니다', { many: 4 }]],
-  [['pull3', 'hole', '블랙홀의 폭식', '아공간 절반의 조약돌을 쉴 새 없이 빨아들입니다', { pull: 1 }], ['press', 'stone', '압축', '블랙홀이 삼킨 조약돌이 신성석이 되어 돌아옵니다', { press: 1 }],
-    ['spirit3', 'spirit', '정령의 각성', '정령이 한 번에 4개씩 나릅니다', { carry: 3 }], ['ore2', 'ore', '풍요의 광석', '광석을 60% 더 얻습니다', { ore: 0.6 }]],
-  [['pull4', 'hole', '사건의 지평선', '모든 조약돌이 저절로 블랙홀에 빨려 들어갑니다', { pull: 1 }], ['many3', 'twin', '창조의 폭포', '한 번에 조각을 14개 더 빚습니다', { many: 14 }],
-    ['gold2', 'nugget', '황금의 손', '광석 중 25%가 황금 광석이 됩니다', { gold: 0.15 }], ['spirit4', 'spirit', '정령 군단', '정령들이 빚은 광석을 바로바로 주머니로 나릅니다', { haste: 0.4 }]],
+  [['reach1', 'burst', '굵은 손가락', '천벌이 닿는 범위가 넓어집니다', { reach: 0.8 }], ['bolt1', 'bolt', '날벼락', '천벌이 번개가 됩니다. 가까운 광맥으로 한 번 더 튑니다', { bolt: 1 }],
+    ['eye1', 'eye', '꿰뚫는 눈', '땅속에 숨은 광맥이 훨씬 멀리까지 보입니다', { eye: 14 }], ['quick1', 'hourglass', '급한 성미', '천벌이 20% 빨라집니다', { quick: 0.2 }]],
+  [['reach2', 'burst', '묵직한 꾸지람', '천벌이 닿는 범위가 더 넓어집니다', { reach: 1 }], ['bolt2', 'bolt', '번지는 벼락', '번개가 2번 더 튑니다', { bolt: 2 }],
+    ['rich1', 'ore', '살찐 땅', '땅에 묻힌 광맥이 40% 늘어납니다', { vein: 0.4 }], ['dwarf1', 'dwarf', '드워프 광부', '드워프가 찾아와 스스로 광맥을 팝니다', { dwarf: 1 }]],
+  [['pillar1', 'pillar', '빛기둥', '천벌이 떨어진 자리를 빛기둥이 위아래로 꿰뚫습니다', { pillar: 1 }], ['reach3', 'burst', '큰 꾸짖음', '천벌이 닿는 범위가 크게 넓어집니다', { reach: 1.6 }],
+    ['ore1', 'ore', '알찬 광석', '광석을 30% 더 얻습니다', { ore: 0.3 }], ['dwarf2', 'dwarf', '드워프 형제', '드워프가 한 명 더 옵니다', { dwarf: 1 }]],
+  [['meteor1', 'meteor', '별똥별', '천벌을 8번 내릴 때마다 운석이 떨어집니다', { meteor: 1 }], ['bolt3', 'bolt', '벼락 폭풍', '번개가 3번 더 튑니다', { bolt: 3 }],
+    ['gold1', 'nugget', '황금의 기적', '광맥 중 10%가 보상이 5배인 황금 광맥이 됩니다', { gold: 0.1 }], ['dwarf3', 'dwarf', '드워프 가족', '드워프가 2명 더 옵니다', { dwarf: 2 }]],
+  [['pillar2', 'pillar', '심판의 기둥', '빛기둥이 3배 넘게 굵어집니다', { pillar: 1 }], ['meteor2', 'meteor', '쏟아지는 별', '4번마다 운석이 떨어집니다', { meteor: 1 }],
+    ['dwarf4', 'pick', '신이 벼린 곡괭이', '드워프가 2배 빨리, 더 넓게 팝니다', { dig: 1 }], ['ore2', 'ore', '풍요의 광석', '광석을 60% 더 얻습니다', { ore: 0.6 }]],
+  [['meteor3', 'meteor', '유성우', '2번마다 운석이 떨어집니다', { meteor: 1 }], ['reach4', 'burst', '하늘이 무너지듯', '천벌이 닿는 범위가 아주 크게 넓어집니다', { reach: 2.6 }],
+    ['gold2', 'nugget', '황금의 땅', '광맥 중 25%가 황금 광맥이 됩니다', { gold: 0.15 }], ['dwarf5', 'dwarf', '드워프 왕국', '드워프가 4명 더 옵니다', { dwarf: 4 }]],
 ];
-// 광휘의 배수: 뒤로 갈수록 광석보다 더 가파르게 강해집니다
+// 위력의 배수: 뒤로 갈수록 광석보다 더 가파르게 강해집니다
 const BLADE = [1.4, 1.7, 2.2, 3, 4, 5], PICK = [2, 2.5, 3.5, 5, 7, 10];
 for (let k = 0; k < 6; k++) {
   const y = -(2 * k + 1), root = k ? `pick${k}` : '', [a, b, c, d] = SIDE[k];
-  add('mine', `edge${k}`, -1, y, root, mineCost(k, 1), ['faith', 0], EDGE[k][0], `젓가락의 광휘가 ${BLADE[k]}배가 됩니다. 닿은 조약돌이 광석으로 더 잘 변합니다`, { dmg: BLADE[k] });
-  add('mine', `heft${k}`, 1, y, root, mineCost(k, 1.4), ['faith', 0], EDGE[k][1], `젓가락의 광휘가 ${BLADE[k]}배가 됩니다. 닿은 조약돌이 광석으로 더 잘 변합니다`, { dmg: BLADE[k] });
-  add('mine', `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ['orb', k + 1], RANKS[k + 1], `신의 격이 오릅니다. 광휘가 ${PICK[k]}배가 됩니다`, { dmg: PICK[k], pick: 1 });
+  add('mine', `edge${k}`, -1, y, root, mineCost(k, 1), ['faith', 0], EDGE[k][0], `천벌의 위력이 ${BLADE[k]}배가 됩니다`, { dmg: BLADE[k] });
+  add('mine', `heft${k}`, 1, y, root, mineCost(k, 1.4), ['faith', 0], EDGE[k][1], `천벌의 위력이 ${BLADE[k]}배가 됩니다`, { dmg: BLADE[k] });
+  add('mine', `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ['orb', k + 1], RANKS[k + 1], `신의 격이 오릅니다. 천벌의 위력이 ${PICK[k]}배가 됩니다`, { dmg: PICK[k], pick: 1 });
   for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add('mine', n[0], x, y, from, mineCost(k, m), [n[1], n[1] === 'ore' ? k : 0], n[2], n[3], n[4]);
 }
-add('mine', 'quick2', 4, -1, 'quick1', mineCost(0, 2.4), ['hourglass', 0], '재빠른 손짓', '창조가 15% 더 빨라집니다', { quick: 0.15 });
+add('mine', 'quick2', 4, -1, 'quick1', mineCost(0, 2.4), ['hourglass', 0], '불같은 성미', '천벌이 15% 더 빨라집니다', { quick: 0.15 });
 add('mine', 'stone1', 4, -3, 'quick2', mineCost(1, 2.4), ['stone', 0], '신성석 감별', '신성석을 40% 더 얻습니다', { stone: 0.4 });
-add('mine', 'self1', 4, -5, 'stone1', mineCost(2, 2.4), ['spirit', 0], '넘치는 창조', '누르지 않아도 저절로 조각을 빚습니다', { self: 1 });
-add('mine', 'quick3', 4, -7, 'self1', mineCost(3, 2.4), ['hourglass', 0], '찰나의 창조', '창조가 20% 더 빨라집니다', { quick: 0.2 });
-add('mine', 'genesis', 0, -13, 'pick6 many3', mineCost(6, 1.6), ['orb', 6], '창세신', '젓가락에 닿는 조약돌은 모두 광석으로 변하고, 광석을 2배로 얻습니다', { dmg: 20, pure: 1, ore: 1, pick: 1 });
+add('mine', 'self1', 4, -5, 'stone1', mineCost(2, 2.4), ['eye', 0], '저절로 내리는 천벌', '누르지 않아도 광맥을 찾아 천벌이 떨어집니다', { self: 1 });
+add('mine', 'quick3', 4, -7, 'self1', mineCost(3, 2.4), ['hourglass', 0], '찰나의 심판', '천벌이 20% 더 빨라집니다', { quick: 0.2 });
+add('mine', 'genesis', 0, -13, 'pick6 reach4', mineCost(6, 1.6), ['orb', 6], '천지개벽', '천벌을 내릴 때마다 운석이 쏟아지고, 광석을 2배로 얻습니다', { dmg: 20, doom: 1, ore: 1, pick: 1 });
 
-/** 없앤 능력(채광, 맨손, 피버)의 값: 예전 기록에 신성석으로 돌려줍니다 */
-export const REFUND = Object.fromEntries(Object.entries({ eye1: [0, 1.8], eye2: [0, 3], combo1: [0, 1.8], calm1: [0, 3], twin1: [1, 1.8], twin2: [1, 3], crush1: [2, 1.8], crush2: [2, 3], triple: [3, 1.8], combo2: [3, 3], keep: [3, 3], quake1: [4, 1.8], quake2: [4, 3], smash1: [5, 1.8], smash2: [5, 3], short1: [0, 2.4], short2: [1, 2.4], short3: [2, 2.4], short4: [3, 2.4], fspirit: [4, 3], hand1: [0, 1.8], hand2: [0, 3], chop1: [1, 1], fgain1: [0, 3], flen1: [1, 1.8], fpow1: [1, 3], fgain2: [2, 2], fore: [2, 3], flen2: [3, 2], fpow2: [3, 3], fleft: [3, 2.4], fgain3: [4, 2], fgold: [4, 3] }).map(([id, [k, m]]) => [id, round(mineCost(k, m))]));
+/** 없앤 능력(채광, 맨손, 피버, 젓가락)의 값: 예전 기록에 신성석으로 돌려줍니다 */
+export const REFUND = Object.fromEntries(Object.entries({ eye2: [0, 3], combo1: [0, 1.8], calm1: [0, 3], twin1: [1, 1.8], twin2: [1, 3], crush1: [2, 1.8], crush2: [2, 3], triple: [3, 1.8], combo2: [3, 3], keep: [3, 3], quake1: [4, 1.8], quake2: [4, 3], smash1: [5, 1.8], smash2: [5, 3], short1: [0, 2.4], short2: [1, 2.4], short3: [2, 2.4], short4: [3, 2.4], fspirit: [4, 3], hand1: [0, 1.8], hand2: [0, 3], chop1: [1, 1], fgain1: [0, 3], flen1: [1, 1.8], fpow1: [1, 3], fgain2: [2, 2], fore: [2, 3], flen2: [3, 2], fpow2: [3, 3], fleft: [3, 2.4], fgain3: [4, 2], fgold: [4, 3], grip1: [0, 1.8], grip2: [0, 3], room1: [0, 1.8], chain1: [1, 1.8], chop2: [1, 3], many1: [1, 1.8], pull1: [2, 1.8], pull2: [2, 3], spirit1: [2, 1.8], spirit2: [2, 3], chop3: [3, 1.8], room2: [3, 1.8], many2: [3, 3], pull3: [4, 1.8], press: [4, 3], spirit3: [4, 1.8], pull4: [5, 1.8], many3: [5, 3], spirit4: [5, 3] }).map(([id, [k, m]]) => [id, round(mineCost(k, m))]));
 
 // ---- 재련 (왼쪽으로): 풀무질 횟수를 줄여 가다 끝내 모두 자동으로 ----
 add('smelt', 'bel1', -1, 0, '', depthCost(0), ['bellows', 0], '손에 익은 풀무', '풀무질이 10번에서 8번으로 줄어듭니다', { pump: 2 });
@@ -62,9 +62,9 @@ add('smelt', 'cap3', -6, 1, 'loader', depthCost(5.8), ['furnace', 0], '거인의
 add('smelt', 'bel5', -7, 0, 'loader', depthCost(6.2), ['bellows', 0], '바람의 풀무', '풀무질이 2번으로 줄어듭니다', { pump: 1 });
 add('smelt', 'yield1', -7, -1, 'bel5', depthCost(6.6), ['ingot', 3], '순도 높은 쇳물', '주괴를 30% 더 얻습니다', { yield: 0.3 });
 add('smelt', 'bel6', -8, 0, 'bel5', depthCost(7), ['bellows', 0], '폭풍의 풀무', '풀무질 한 번이면 모두 녹습니다', { pump: 1 });
-add('smelt', 'auto1', -9, 0, 'bel6', depthCost(7.8), ['spirit', 0], '풀무 정령', '정령이 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다', { auto: 1 });
+add('smelt', 'auto1', -9, 0, 'bel6', depthCost(7.8), ['dwarf', 0], '풀무 드워프', '드워프가 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다', { auto: 1 });
 add('smelt', 'yield2', -9, 1, 'auto1', depthCost(8.6), ['ingot', 5], '연금술', '주괴를 70% 더 얻습니다', { yield: 0.7 });
-add('smelt', 'auto2', -10, 0, 'auto1', depthCost(9.2), ['furnace', 0], '영원의 용광로', '정령이 1초마다 풀무질합니다', { auto: 1 });
+add('smelt', 'auto2', -10, 0, 'auto1', depthCost(9.2), ['furnace', 0], '영원의 용광로', '드워프가 1초마다 풀무질합니다', { auto: 1 });
 
 // ---- 제작 (오른쪽으로): 망치질은 끝까지 신의 몫입니다 ----
 add('craft', 'ham1', 1, 0, '', depthCost(0.6), ['hammer', 0], '무거운 망치', '쇠가 더 넓게 펴져 망치질이 10번에서 8번으로 줄어듭니다', { hammer: 1 });

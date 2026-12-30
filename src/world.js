@@ -49,9 +49,9 @@ export const biomeColors = (b) => [b.sky, b.cloud, b.far, b.mid, b.near, b.groun
 const noise1 = (x, seed, s) => { const i = Math.floor(x / s), f = x / s - i, k = f * f * (3 - 2 * f); return hash2(i, seed, 1) * (1 - k) + hash2(i + 1, seed, 1) * k; };
 /** 방의 안쪽인가 */
 export function inRoom(x, y) {
-  const i = Math.floor(x / VW), u = x - i * VW, side = i === 0 ? 10 : 14; if (y >= FY || i < 0 || i >= ROOMS) return false;
-  const n = i === 0 ? Math.round(noise1(y, 3, 11) * 6) : 0; if (u < side + n || u >= VW - side - n) return false;
-  const d = Math.abs(u + 0.5 - 120) / (120 - side), arch = i === 0 ? noise1(u, 5, 15) * 6 + d ** 5 * 18 : d ** 4 * 16;
+  const i = Math.floor(x / VW), u = x - i * VW, side = 14; if (y >= FY || i < 0 || i >= ROOMS) return false;
+  if (i === 0) return y >= TOP && u >= 14 && u < 226; if (u < side || u >= VW - side) return false;   // 첫 방은 천벌로 파는 땅이 꽉 차는 네모
+  const d = Math.abs(u + 0.5 - 120) / (120 - side), arch = d ** 4 * 16;
   return y > TOP + arch - 4;
 }
 /** 뒷배경 층의 깊이: main.js가 layerStack의 값으로 채웁니다 */
@@ -125,7 +125,7 @@ export function stages(biome, mineTier, seed = 3) {
     tones(P, Z.WALL);
     for (let y = TOP - 6; y <= FY; y++) for (let x = 0; x < WW; x++) { if (!inRoom(x, y)) { if (inRoom(x - 1, y) || inRoom(x + 1, y) || inRoom(x, y + 1) || inRoom(x, y - 1)) { P.brush({ z: Z.SURFACE - 0.01 }); P.put(x, y, INK); P.brush({ z: Z.WALL }); } continue; }
       const i = Math.floor(x / VW), t = i === 3 ? [STONE[0], 0x4c4868, 0x6c688c] : [CAVE[1], CAVE[0], CAVE[2]]; let c = t[0];
-      if (i === 0) { const u = Math.hypot((x - 120) / 1.7, y - 151), n = noise1(x + y * 0.6, 91, 23) * 16 + noise1(y * 1.4 - x * 0.3, 17, 15) * 9, q = u + n, h = hash2(x, y, seed + 9); c = q < 34 ? CAVE[1] : q < 47 ? CAVE[0] : q < 62 ? NIGHT[1] : NIGHT[0]; if (h < 0.006) c = HOLY[2]; else if (h < 0.016) c = HOLY[0]; else if (h < 0.026) c = CAVE[3]; const e = Math.hypot((x - 120) / 1.5, (y - 151) * 1.05); if (Math.abs(e - 30) < 0.5 || (Math.abs(e - 34) < 0.7 && Math.floor(Math.atan2(y - 151, x - 120) * 9) % 2)) c = CAVE[3]; } else { const r = Math.floor(y / 7), u = x + (r & 1) * 8, q = Math.floor(u / 16), h = hash2(q, r, seed + i); if (h < 0.3) c = y % 7 === 6 || u % 16 === 0 ? t[1] : y % 7 === 0 ? t[2] : h < 0.12 ? t[2] : t[0]; }
+      if (i === 0) { const n = noise1(x + y * 0.6, 91, 23) + noise1(y * 1.4 - x * 0.3, 17, 11) * 0.6, h = hash2(x, y, seed + 9); c = n < 0.62 ? NIGHT[0] : n < 1 ? NIGHT[1] : CAVE[0]; if (h < 0.004) c = HOLY[0]; else if (h < 0.014) c = CAVE[2]; } else { const r = Math.floor(y / 7), u = x + (r & 1) * 8, q = Math.floor(u / 16), h = hash2(q, r, seed + i); if (h < 0.3) c = y % 7 === 6 || u % 16 === 0 ? t[1] : y % 7 === 0 ? t[2] : h < 0.12 ? t[2] : t[0]; }
       if (!inRoom(x, y - 3) || !inRoom(x - 3, y) || !inRoom(x + 3, y)) c = i ? t[1] : NIGHT[0]; P.put(x, y, c); }
   } };
   const rooms = { name: 'rooms', paint(ctx) {

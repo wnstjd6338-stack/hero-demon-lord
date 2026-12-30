@@ -206,13 +206,13 @@
   }
   function stepRate(hz, T = 0) {
     if (!(hz > 0)) return 0;
-    const want = 60 / hz, loops = T > 0, N = loops ? Math.round(T * 60) : 0;
-    if (!loops || Math.abs(T * 60 - N) < 1e-4) {
+    const want = 60 / hz, loops = T > 0, N2 = loops ? Math.round(T * 60) : 0;
+    if (!loops || Math.abs(T * 60 - N2) < 1e-4) {
       if (want < 1.34) return 60;
       let lo = 2 * Math.floor(want / 2), hi = 2 * Math.ceil(want / 2);
-      while (lo > 0 && N % lo) lo -= 2;
-      while (N % hi && hi < 2 * want) hi += 2;
-      const down = lo > 0 ? want / lo : 9, up = N % hi ? 9 : hi / want;
+      while (lo > 0 && N2 % lo) lo -= 2;
+      while (N2 % hi && hi < 2 * want) hi += 2;
+      const down = lo > 0 ? want / lo : 9, up = N2 % hi ? 9 : hi / want;
       if (Math.min(down, up) <= 1.75) return 60 / (down < up ? lo : hi);
     }
     return loops ? Math.max(1, Math.round(T * hz)) / T : hz;
@@ -5478,13 +5478,13 @@ void main() {
   var LINE = 5;
   var REC = 12;
   function createSoft(canvas, W3, H3) {
-    const g2 = canvas.getContext("2d", { alpha: false }), img = g2.createImageData(W3, H3), out4 = new Uint32Array(img.data.buffer), N = W3 * H3;
-    const col = new Uint32Array(N), zb = new Uint8Array(N), bgC = new Uint32Array(N), bgZ = new Uint8Array(N);
-    const lr = new Float32Array(N), lg = new Float32Array(N), lb = new Float32Array(N), hit = new Uint8Array(N), touched = new Int32Array(N);
+    const g2 = canvas.getContext("2d", { alpha: false }), img2 = g2.createImageData(W3, H3), out4 = new Uint32Array(img2.data.buffer), N2 = W3 * H3;
+    const col = new Uint32Array(N2), zb = new Uint8Array(N2), bgC = new Uint32Array(N2), bgZ = new Uint8Array(N2);
+    const lr = new Float32Array(N2), lg = new Float32Array(N2), lb = new Float32Array(N2), hit = new Uint8Array(N2), touched = new Int32Array(N2);
     let nt = 0;
     let layers = [], bgKey = "", ox = 0;
     let pal2 = [], palLab = new Float32Array(0), exact = /* @__PURE__ */ new Map();
-    const lut = new Uint32Array(SIDE ** 3);
+    const lut2 = new Uint32Array(SIDE ** 3);
     const nearest2 = (r, g, b) => {
       const [L, A3, B2] = lab(r, g, b);
       let best = 0, d = 1e9;
@@ -5503,10 +5503,10 @@ void main() {
       return v;
     };
     const mixed = (i) => {
-      let v = lut[i];
+      let v = lut2[i];
       if (!v) {
         const k = 255 / (SIDE - 1);
-        v = lut[i] = nearest2(LIN[Math.round((i >> 2 * BITS) * k)], LIN[Math.round((i >> BITS & SIDE - 1) * k)], LIN[Math.round((i & SIDE - 1) * k)]);
+        v = lut2[i] = nearest2(LIN[Math.round((i >> 2 * BITS) * k)], LIN[Math.round((i >> BITS & SIDE - 1) * k)], LIN[Math.round((i & SIDE - 1) * k)]);
       }
       return v;
     };
@@ -5543,6 +5543,18 @@ void main() {
       }
     };
     const batch = {
+      /** 미리 팔레트에 맞춘 색으로 된 그림을 통째로 찍습니다 (0은 투명). stamp는 팔레트가 바뀌었는지 보는 표 */
+      color: (c) => snap(c),
+      stamp: () => exact,
+      image(p, w, h, x, y) {
+        x = Math.round(x - ox);
+        const a = Math.max(0, -x), b = Math.min(w, W3 - x);
+        for (let j = Math.max(0, -y); j < h && y + j < H3; j++) for (let i = a, q = j * w + a, k = (y + j) * W3 + x + a; i < b; i++, q++, k++) if (p[q] && Z2 <= zb[k]) {
+          zb[k] = Z2;
+          col[k] = p[q];
+        }
+        return batch;
+      },
       style(s) {
         if (s !== style) {
           style = s;
@@ -5722,9 +5734,15 @@ void main() {
           }
         } else if (t === GLOW) {
           const y1 = Math.min(H3 - 1, Math.floor(b + c)), xa = Math.max(0, Math.ceil(a - c - 0.5)), xb = Math.min(W3 - 1, Math.floor(a + c - 0.5));
-          for (let y = Math.max(0, Math.ceil(b - c - 0.5)); y <= y1; y++) for (let x = xa; x <= xb; x++) {
-            const r = 1 - Math.hypot(x + 0.5 - a, y + 0.5 - b) / c;
-            if (r > 0) dot(y * W3 + x, r * r);
+          for (let y = Math.max(0, Math.ceil(b - c - 0.5)); y <= y1; y++) {
+            const dy = y + 0.5 - b, q2 = dy * dy;
+            for (let x = xa; x <= xb; x++) {
+              const dx = x + 0.5 - a, e2 = dx * dx + q2;
+              if (e2 < c * c) {
+                const r = 1 - Math.sqrt(e2) / c;
+                dot(y * W3 + x, r * r);
+              }
+            }
           }
         } else {
           const n = Math.max(1, Math.round(Math.max(Math.abs(c - a), Math.abs(d - b))));
@@ -5803,7 +5821,7 @@ void main() {
         palLab = new Float32Array(pal2.length * 3);
         pal2.forEach((c, i) => palLab.set(lab(LIN[c & 255], LIN[c >> 8 & 255], LIN[c >> 16 & 255]), i * 3));
         exact = /* @__PURE__ */ new Map();
-        lut.fill(0);
+        lut2.fill(0);
         bgKey = "";
         layers = [...baked].sort((a, b) => b.z - a.z).map((l) => {
           const n = l.width * l.height, c = new Uint32Array(n), z = new Uint8Array(n);
@@ -5835,7 +5853,7 @@ void main() {
         }
         else out4.set(col);
         drawUi2(ui);
-        g2.putImageData(img, 0, 0);
+        g2.putImageData(img2, 0, 0);
       }
     };
   }
@@ -6824,10 +6842,10 @@ void main() {
   var PAINT_BLOCKOUT_OPTIONS = takes("paintBlockout", "z backZ");
   var EDGE_SOLID = Object.freeze({ top: true, bottom: true, left: true, right: true });
   function* pixelFieldSteps(solid, W3, H3, due, edge) {
-    const N = W3 * H3;
-    const up = new Uint8Array(N), dn = new Uint8Array(N);
+    const N2 = W3 * H3;
+    const up = new Uint8Array(N2), dn = new Uint8Array(N2);
     if (due()) yield;
-    const lf = new Uint8Array(N), rt = new Uint8Array(N);
+    const lf = new Uint8Array(N2), rt = new Uint8Array(N2);
     if (due()) yield;
     const colStep = H3 > 512 ? 31 : 63;
     for (let x = 0; x < W3; x++) {
@@ -6893,7 +6911,7 @@ void main() {
         }
       }
     };
-    const dist = new Uint8Array(N), distOut = new Uint8Array(N);
+    const dist = new Uint8Array(N2), distOut = new Uint8Array(N2);
     if (due()) yield;
     d.fill(6e4);
     if (!edge.top) d.fill(0, 0, PW2);
@@ -6936,9 +6954,9 @@ void main() {
     return { up, dn, lf, rt, dist, distOut };
   }
   function* buildSurfaceSteps(grid2, due) {
-    const T = TILE_SIZE, tw = grid2.w, th = grid2.h, W3 = grid2.pxW, H3 = grid2.pxH, N = W3 * H3;
+    const T = TILE_SIZE, tw = grid2.w, th = grid2.h, W3 = grid2.pxW, H3 = grid2.pxH, N2 = W3 * H3;
     const kinds = grid2.kinds, mats = grid2.mats;
-    const solid = new Uint8Array(N), back = new Uint8Array(N);
+    const solid = new Uint8Array(N2), back = new Uint8Array(N2);
     const backTile = new Uint8Array(tw * th);
     for (let i = 0; i < tw * th; i++) if (kinds[i] === TILE.EMPTY && mats[i]) backTile[i] = mats[i];
     const gone = (k) => k === TILE.BREAKABLE || k === TILE.CRUMBLE;
@@ -9346,7 +9364,7 @@ void main() {
   }
   function finishOf(w, h, o) {
     const S4 = scaleOf(o.unit), E2 = softRow(SOFT_EDGES, o.edge ?? "round", "edge"), I = softRow(SOFT_INSIDES, o.inside ?? "whole", "inside"), G2 = softRow(SOFT_FEET, o.foot ?? "none", "foot");
-    const wind = o.wind ?? [40, -9], speed = Math.hypot(wind[0], wind[1]), wx = speed > 0 ? wind[0] / speed : 1, wy = speed > 0 ? wind[1] / speed : 0, every = o.every ?? 8, seed = o.seed ?? 1, N = w * h;
+    const wind = o.wind ?? [40, -9], speed = Math.hypot(wind[0], wind[1]), wx = speed > 0 ? wind[0] / speed : 1, wy = speed > 0 ? wind[1] / speed : 0, every = o.every ?? 8, seed = o.seed ?? 1, N2 = w * h;
     const blown2 = (cell, px2, salt) => {
       const long = Math.max(1, S4.len(cell[0])), tiles = Math.max(4, Math.round(px2 * every / long) || 4);
       return { A: latticeOf(tiles, seed + salt), tiles, long, thin: Math.max(1, S4.len(cell[1])), shift: px2 > 0 ? tiles : 0 };
@@ -9354,7 +9372,7 @@ void main() {
     const tear = E2.tear > 0 ? S4.len(E2.tear) : 0, cap = Math.ceil(tear) + 2, gust = blown2([E2.cell[0] * 2.4, E2.cell[1] * 9], speed, 10), wide = blown2(E2.cell, speed, 11), fine = blown2([E2.cell[0] * 0.42, Math.max(1.6, E2.cell[1] * 0.5)], speed * 1.3, 12);
     const high = G2.high > 0 ? S4.len(G2.high) : 0, ahead = Math.max(1, Math.round(S4.len(G2.ahead))), low = blown2(G2.cell, speed * G2.run, 13), bits2 = blown2([G2.cell[0] * 0.5, Math.max(1, G2.cell[1] * 0.34)], speed * G2.run * 1.6, 14);
     const OPEN = E2.open ?? 0, holes = OPEN > 0 ? blown2(E2.hole ?? E2.cell, speed, 15) : null;
-    const D2 = new Float32Array(N), was = new Uint8Array(N), cover = new Float32Array(w), sum = new Float32Array(w + 1);
+    const D2 = new Float32Array(N2), was = new Uint8Array(N2), cover = new Float32Array(w), sum = new Float32Array(w + 1);
     let marks = null;
     const NONE8 = [];
     const near2 = (m, i, j, by) => {
@@ -9374,7 +9392,7 @@ void main() {
       }
     };
     const back = (m) => {
-      for (let y = h - 1, i = N - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--, i--) {
+      for (let y = h - 1, i = N2 - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--, i--) {
         if (x < w - 1) near2(m, i, i + 1, 1);
         if (y < h - 1) {
           near2(m, i, i + w, 1);
@@ -9382,7 +9400,7 @@ void main() {
           if (x) near2(m, i, i + w - 1, 1.4);
         }
       }
-      for (let i = 0; i < N; i++) if (m[i] === 0) D2[i] = -D2[i];
+      for (let i = 0; i < N2; i++) if (m[i] === 0) D2[i] = -D2[i];
     };
     const ROUND2 = new Float64Array(1);
     function open2(mask, thin) {
@@ -9408,7 +9426,7 @@ void main() {
         if (d < 0) {
           const e = 2 - d, X = clamp2(Math.round(x - gx / m * e), 0, w - 1), Y = clamp2(Math.round(y - gy / m * e), 0, h - 1);
           j = Y * w + X;
-          for (let q = 0; q < cap && was[j] === 0 && j + w < N; q++) j += w;
+          for (let q = 0; q < cap && was[j] === 0 && j + w < N2; q++) j += w;
         }
         UV[0] = a / gust.long - dg;
         UV[1] = c / gust.thin;
@@ -9432,7 +9450,7 @@ void main() {
       const at = (f, shares, on) => {
         const H3 = new Uint32Array(512);
         let n = 0;
-        for (let i = 0; i < N; i++) if (mask[i] && on(i)) {
+        for (let i = 0; i < N2; i++) if (mask[i] && on(i)) {
           H3[clamp2(f[i], 0, 0.999) * 512 | 0]++;
           n++;
         }
@@ -9485,7 +9503,7 @@ void main() {
       inside(mask, light, calm2, tone3) {
         if (marks === null) marks = measure2(mask, light, calm2);
         const cut2 = marks[0], deep = marks[1], ends = marks.length - 2;
-        for (let i = 0; i < N; i++) {
+        for (let i = 0; i < N2; i++) {
           if (mask[i] === 0) {
             tone3[i] = -1;
             continue;
@@ -9734,8 +9752,8 @@ void main() {
   var CLASSIFY_OPTIONS = often(takes("classify", "limbMax outline rim mid limbTone tone"));
   function createSculptGrid(w, h, o = {}) {
     SCULPT_GRID_OPTIONS(o);
-    const N = w * h, MAXR = o.maxRects ?? 256;
-    const part3 = new Uint8Array(N), tone3 = new Uint8Array(N);
+    const N2 = w * h, MAXR = o.maxRects ?? 256;
+    const part3 = new Uint8Array(N2), tone3 = new Uint8Array(N2);
     const bb = new Int32Array([w, h, -1, -1]);
     const XS = new Float64Array(256);
     const list = { rx: new Int16Array(MAXR), ry: new Int16Array(MAXR), rw: new Int16Array(MAXR), rh: new Int16Array(MAXR), key: new Uint8Array(MAXR), n: 0, nSil: 0, dropped: 0 };
@@ -12446,9 +12464,9 @@ void main() {
   }
   function poses(o) {
     const T = o.loop && o.loop > 0 ? o.loop : 0, want = o.hz === 0 ? 60 : Math.min(60, o.hz ?? 7.5);
-    const hz = stepRate(want, T), N = T > 0 ? Math.max(1, Math.round(T * hz)) : 0;
+    const hz = stepRate(want, T), N2 = T > 0 ? Math.max(1, Math.round(T * hz)) : 0;
     const pose = (t) => Math.floor(loopT(t, T) * hz + 1e-6);
-    return { T, N, hz, pose, at: (t) => pose(t) / hz };
+    return { T, N: N2, hz, pose, at: (t) => pose(t) / hz };
   }
   var GLYPH_WAVE_OPTIONS = takes("font.glyphWave", "amp period spread hz loop");
   function glyphWave(o = {}) {
@@ -13250,7 +13268,7 @@ void main() {
     const sun = q.sun ?? [1, 0.5], stood = sun.length >= 2 ? null : sun.at ?? null, d = stood ? [0, 0] : sun.dir ?? sun, L = [-d[0], -d[1]], k = Math.max(2, Math.min(cx, cy) * 0.18), px2 = stood ? stood.x ?? stood[0] : 0, py = stood ? stood.y ?? stood[1] : 0;
     let ll = stood ? 1 : Math.hypot(L[0], L[1]) || 1, lx = stood ? 0 : L[0] / ll * k, ly = stood ? 0 : L[1] / ll * k;
     const soft = o.soft ?? R3?.soft ?? 0.6, fade = o.fade ?? R3?.fade ?? 0, belly = o.belly ?? S_.px(R3?.belly ?? 4), thr = 1 - cover, band = Math.max(1, bot - top), at = o.at;
-    const RIM = n > 3 ? 0 : -1, LIT3 = n > 3 ? 1 : 0, BODY4 = Math.min(n - 1, LIT3 + 1), SHADE = n - 1;
+    const RIM = n > 3 ? 0 : -1, LIT3 = n > 3 ? 1 : 0, BODY5 = Math.min(n - 1, LIT3 + 1), SHADE = n - 1;
     const dens = (X, Y) => {
       const v = (Y - top) / band;
       if (v <= 0 || v >= 1) return 0;
@@ -13259,8 +13277,8 @@ void main() {
       const lean = slant ? slant * (bot - Y) : 0, near2 = patch ? patch * (valueNoise((X + lean) / S_.len(170), Y / S_.len(70), seed + 7) * 1.6 - 0.95) : 0;
       return fbm3((X + lean) / cx, Y / cy, seed) * (1 - soft + soft * prof) * open2 + near2 + (at ? at(X, Y) : 0);
     };
-    const T = traitsOf(q), W3 = Math.max(1, Math.ceil(x1 - x0)), H3 = Math.max(1, Math.ceil(bot - top)), N = W3 * H3, plain = !(T.torn || T.shared || T.stands);
-    const tone3 = new Int8Array(plain ? 0 : N).fill(-1), mask = new Uint8Array(tone3.length), light = new Float32Array(tone3.length), calm2 = new Float32Array(tone3.length), thin = new Float32Array(tone3.length), was = new Float32Array(tone3.length);
+    const T = traitsOf(q), W3 = Math.max(1, Math.ceil(x1 - x0)), H3 = Math.max(1, Math.ceil(bot - top)), N2 = W3 * H3, plain = !(T.torn || T.shared || T.stands);
+    const tone3 = new Int8Array(plain ? 0 : N2).fill(-1), mask = new Uint8Array(tone3.length), light = new Float32Array(tone3.length), calm2 = new Float32Array(tone3.length), thin = new Float32Array(tone3.length), was = new Float32Array(tone3.length);
     let count2 = 0;
     for (let Y = top, i = 0; Y < bot; Y++) for (let X = x0; X < x1; X++, i++) {
       const d2 = dens(X, Y);
@@ -13274,7 +13292,7 @@ void main() {
         ly = (py - Y) / ll * k;
       }
       const toward2 = dens(X + lx, Y + ly), away = dens(X - lx, Y - ly);
-      let t = BODY4;
+      let t = BODY5;
       if (toward2 < d2 - 0.035) t = LIT3;
       else if (away < d2 - 0.05 || dens(X, Y + belly) <= thr) t = SHADE;
       if (RIM === 0 && t === LIT3 && dens(X + lx * 0.4, Y + ly * 0.4) <= thr) t = RIM;
@@ -13293,7 +13311,7 @@ void main() {
     const F = createSoftFinish(W3, H3, { edge: T.edge, inside: T.inside, foot: T.foot, wind: [Math.sign(slant) * -40 || 40, 0], seed, unit: S_ });
     F.edge(mask, 0, [was, light, calm2], thin);
     if (T.shared) F.inside(mask, light, calm2, tone3);
-    else for (let i = 0; i < N; i++) tone3[i] = mask[i] ? 3 - Math.round(was[i] + (n > 3 ? 0 : 1)) : -1;
+    else for (let i = 0; i < N2; i++) tone3[i] = mask[i] ? 3 - Math.round(was[i] + (n > 3 ? 0 : 1)) : -1;
     if (T.stands) F.foot(mask, tone3, () => H3 - 1, 0);
     const most = T.shared ? F.tones - 1 : 3;
     count2 = 0;
@@ -13313,6 +13331,7 @@ void main() {
     BRANCHES: () => BRANCHES,
     BUILDINGS: () => BUILDINGS,
     GUARDS: () => GUARDS,
+    LEFT: () => LEFT,
     MINES: () => MINES,
     MINE_MAX: () => MINE_MAX,
     MIX: () => MIX,
@@ -13326,7 +13345,6 @@ void main() {
     PLUS: () => PLUS,
     QUALITY: () => QUALITY,
     RANKS: () => RANKS,
-    RAW: () => RAW,
     REFUND: () => REFUND,
     REGIONS: () => REGIONS,
     RISK: () => RISK,
@@ -13339,9 +13357,12 @@ void main() {
     canBuild: () => canBuild,
     canClimb: () => canClimb,
     canUnlock: () => canUnlock,
-    chopEvery: () => chopEvery,
-    chopMany: () => chopMany,
     divinity: () => divinity,
+    dwarfCount: () => dwarfCount,
+    dwarfEvery: () => dwarfEvery,
+    dwarfForce: () => dwarfForce,
+    dwarfRate: () => dwarfRate,
+    dwarfReach: () => dwarfReach,
     failRisk: () => failRisk,
     floorMon: () => floorMon,
     floorNeed: () => floorNeed,
@@ -13351,39 +13372,33 @@ void main() {
     fullName: () => fullName,
     furnaceCap: () => furnaceCap,
     gearPower: () => gearPower,
+    hardOf: () => hardOf,
+    hitsOf: () => hitsOf,
     itemName: () => itemName,
     itemPower: () => itemPower,
-    makeEvery: () => makeEvery,
     meltValue: () => meltValue,
     mineXp: () => mineXp,
     monHp: () => monHp,
     monOf: () => monOf,
     nextBuilding: () => nextBuilding,
-    nextPiece: () => nextPiece,
-    oreNow: () => oreNow,
+    oreAt: () => oreAt,
     oreOdds: () => oreOdds,
     oreOpen: () => oreOpen,
-    oreShare: () => oreShare,
     oreXp: () => oreXp,
     people: () => people,
-    perMake: () => perMake,
     pieceLoot: () => pieceLoot,
     placeName: () => placeName,
     poured: () => poured,
     power: () => power,
-    pressStone: () => pressStone,
     pumps: () => pumps,
     rankOf: () => rankOf,
+    reach: () => reach,
     reachable: () => reachable,
     recipe: () => recipe,
     restore: () => restore,
-    roomMax: () => roomMax,
-    spiritEvery: () => spiritEvery,
-    spiritMany: () => spiritMany,
     stats: () => stats,
+    strikeEvery: () => strikeEvery,
     strikes: () => strikes,
-    turnNow: () => turnNow,
-    turnOf: () => turnOf,
     warmth: () => warmth,
     worth: () => worth
   });
@@ -13421,7 +13436,7 @@ void main() {
     { id: "chapel", name: "기도당", people: 66, metal: 3, ingot: 90, desc: "신성석을 20% 더 얻습니다", fx: { stone: 0.2 } },
     { id: "watch", name: "망루", people: 74, metal: 4, ingot: 110, desc: "용사의 전투력이 10% 오릅니다", fx: { might: 0.1 } },
     { id: "wall", name: "성벽", people: 84, metal: 4, ingot: 150, desc: "용사의 전투력이 15% 오릅니다", fx: { might: 0.15 } },
-    { id: "castle", name: "왕성", people: 95, metal: 5, ingot: 220, desc: "젓가락의 광휘가 2배가 됩니다", fx: { dmg: 2 } }
+    { id: "castle", name: "왕성", people: 95, metal: 5, ingot: 220, desc: "천벌의 위력이 2배가 됩니다", fx: { dmg: 2 } }
   ];
   var people = (S4) => S4.tower + 5 * Math.floor(S4.tower / 10);
   var nextBuilding = (S4) => BUILDINGS[S4.built];
@@ -13433,7 +13448,7 @@ void main() {
 
   // src/skills.js
   var BRANCHES = [
-    { id: "mine", name: "창조", color: "#7fd0ff" },
+    { id: "mine", name: "천벌", color: "#7fd0ff" },
     { id: "smelt", name: "재련", color: "#ff9a52" },
     { id: "craft", name: "제작", color: "#d9a7ff" },
     { id: "hero", name: "용사", color: "#ffd45c" }
@@ -13450,60 +13465,60 @@ void main() {
   );
   var add = (branch, id, x, y, from, cost, icon2, name, desc, fx) => NODES.push({ branch, id, x, y, from: from ? from.split(" ") : [], cost: round(cost), icon: icon2, name, desc, fx });
   var RANKS = ["허접한 신", "견습 신", "그럴듯한 신", "쓸 만한 신", "이름난 신", "위대한 신", "창조의 신", "창세신"];
-  var EDGE = [["집중하기", "숨 고르기"], ["또렷한 상상", "굳은 의지"], ["신성한 말", "맑은 눈"], ["빛의 손길", "별의 숨결"], ["대지의 노래", "하늘의 뜻"], ["태초의 불", "태초의 말씀"]];
+  var EDGE = [["집중하기", "숨 고르기"], ["또렷한 분노", "굳은 의지"], ["신성한 말", "매서운 눈"], ["하늘의 손길", "별의 숨결"], ["대지의 진노", "하늘의 뜻"], ["태초의 불", "태초의 말씀"]];
   var SIDE2 = [
     [
-      ["grip1", "chop", "한 젓가락에 둘", "젓가락 한 짝이 한 번에 2개씩 튕깁니다", { chopMany: 1 }],
-      ["grip2", "chop", "한 젓가락에 셋", "젓가락 한 짝이 한 번에 3개씩 튕깁니다", { chopMany: 1 }],
-      ["room1", "orb", "넓어진 아공간", "아공간에 조각을 15개 더 쌓을 수 있습니다", { pile: 15 }],
-      ["quick1", "hourglass", "빠른 손짓", "창조가 20% 빨라집니다", { quick: 0.2 }]
+      ["reach1", "burst", "굵은 손가락", "천벌이 닿는 범위가 넓어집니다", { reach: 0.8 }],
+      ["bolt1", "bolt", "날벼락", "천벌이 번개가 됩니다. 가까운 광맥으로 한 번 더 튑니다", { bolt: 1 }],
+      ["eye1", "eye", "꿰뚫는 눈", "땅속에 숨은 광맥이 훨씬 멀리까지 보입니다", { eye: 14 }],
+      ["quick1", "hourglass", "급한 성미", "천벌이 20% 빨라집니다", { quick: 0.2 }]
     ],
     [
-      ["chain1", "star", "번지는 빛", "조약돌이 광석으로 변할 때, 빛이 옆의 조약돌 하나에도 닿습니다", { chain: 1 }],
-      ["chop2", "chop", "챱챱 연타", "젓가락이 2배 빨리 돌아옵니다", { chopFast: 1 }],
-      ["many1", "twin", "겹친 창조", "한 번에 조각을 2개 더 빚습니다", { many: 2 }],
-      ["ore1", "ore", "알찬 광석", "광석을 30% 더 얻습니다", { ore: 0.3 }]
+      ["reach2", "burst", "묵직한 꾸지람", "천벌이 닿는 범위가 더 넓어집니다", { reach: 1 }],
+      ["bolt2", "bolt", "번지는 벼락", "번개가 2번 더 튑니다", { bolt: 2 }],
+      ["rich1", "ore", "살찐 땅", "땅에 묻힌 광맥이 40% 늘어납니다", { vein: 0.4 }],
+      ["dwarf1", "dwarf", "드워프 광부", "드워프가 찾아와 스스로 광맥을 팝니다", { dwarf: 1 }]
     ],
     [
-      ["pull1", "hole", "블랙홀의 숨", "블랙홀 가까이 있는 조약돌이 저절로 빨려 들어갑니다. 빨려 가며 광휘에 절반의 확률로 물듭니다", { pull: 1 }],
-      ["pull2", "hole", "블랙홀의 갈증", "더 멀리 있는 조약돌까지 더 자주 빨아들입니다", { pull: 1 }],
-      ["spirit1", "spirit", "주머니 정령", "정령이 1초마다 광석을 하나씩 주머니에 넣습니다", { spirit: 1 }],
-      ["spirit2", "spirit", "부지런한 정령", "정령이 2배 빨리 움직입니다", { haste: 0.4 }]
+      ["pillar1", "pillar", "빛기둥", "천벌이 떨어진 자리를 빛기둥이 위아래로 꿰뚫습니다", { pillar: 1 }],
+      ["reach3", "burst", "큰 꾸짖음", "천벌이 닿는 범위가 크게 넓어집니다", { reach: 1.6 }],
+      ["ore1", "ore", "알찬 광석", "광석을 30% 더 얻습니다", { ore: 0.3 }],
+      ["dwarf2", "dwarf", "드워프 형제", "드워프가 한 명 더 옵니다", { dwarf: 1 }]
     ],
     [
-      ["chop3", "chop", "한 젓가락에 여섯", "젓가락 한 짝이 한 번에 6개씩 튕깁니다", { chopMany: 3 }],
-      ["room2", "orb", "드넓은 아공간", "아공간에 조각을 30개 더 쌓을 수 있습니다", { pile: 30 }],
-      ["gold1", "nugget", "황금의 기적", "광석 중 10%가 보상이 5배인 황금 광석이 됩니다", { gold: 0.1 }],
-      ["many2", "twin", "쏟아지는 창조", "한 번에 조각을 4개 더 빚습니다", { many: 4 }]
+      ["meteor1", "meteor", "별똥별", "천벌을 8번 내릴 때마다 운석이 떨어집니다", { meteor: 1 }],
+      ["bolt3", "bolt", "벼락 폭풍", "번개가 3번 더 튑니다", { bolt: 3 }],
+      ["gold1", "nugget", "황금의 기적", "광맥 중 10%가 보상이 5배인 황금 광맥이 됩니다", { gold: 0.1 }],
+      ["dwarf3", "dwarf", "드워프 가족", "드워프가 2명 더 옵니다", { dwarf: 2 }]
     ],
     [
-      ["pull3", "hole", "블랙홀의 폭식", "아공간 절반의 조약돌을 쉴 새 없이 빨아들입니다", { pull: 1 }],
-      ["press", "stone", "압축", "블랙홀이 삼킨 조약돌이 신성석이 되어 돌아옵니다", { press: 1 }],
-      ["spirit3", "spirit", "정령의 각성", "정령이 한 번에 4개씩 나릅니다", { carry: 3 }],
+      ["pillar2", "pillar", "심판의 기둥", "빛기둥이 3배 넘게 굵어집니다", { pillar: 1 }],
+      ["meteor2", "meteor", "쏟아지는 별", "4번마다 운석이 떨어집니다", { meteor: 1 }],
+      ["dwarf4", "pick", "신이 벼린 곡괭이", "드워프가 2배 빨리, 더 넓게 팝니다", { dig: 1 }],
       ["ore2", "ore", "풍요의 광석", "광석을 60% 더 얻습니다", { ore: 0.6 }]
     ],
     [
-      ["pull4", "hole", "사건의 지평선", "모든 조약돌이 저절로 블랙홀에 빨려 들어갑니다", { pull: 1 }],
-      ["many3", "twin", "창조의 폭포", "한 번에 조각을 14개 더 빚습니다", { many: 14 }],
-      ["gold2", "nugget", "황금의 손", "광석 중 25%가 황금 광석이 됩니다", { gold: 0.15 }],
-      ["spirit4", "spirit", "정령 군단", "정령들이 빚은 광석을 바로바로 주머니로 나릅니다", { haste: 0.4 }]
+      ["meteor3", "meteor", "유성우", "2번마다 운석이 떨어집니다", { meteor: 1 }],
+      ["reach4", "burst", "하늘이 무너지듯", "천벌이 닿는 범위가 아주 크게 넓어집니다", { reach: 2.6 }],
+      ["gold2", "nugget", "황금의 땅", "광맥 중 25%가 황금 광맥이 됩니다", { gold: 0.15 }],
+      ["dwarf5", "dwarf", "드워프 왕국", "드워프가 4명 더 옵니다", { dwarf: 4 }]
     ]
   ];
   var BLADE = [1.4, 1.7, 2.2, 3, 4, 5];
   var PICK = [2, 2.5, 3.5, 5, 7, 10];
   for (let k = 0; k < 6; k++) {
     const y = -(2 * k + 1), root = k ? `pick${k}` : "", [a, b, c, d] = SIDE2[k];
-    add("mine", `edge${k}`, -1, y, root, mineCost(k, 1), ["faith", 0], EDGE[k][0], `젓가락의 광휘가 ${BLADE[k]}배가 됩니다. 닿은 조약돌이 광석으로 더 잘 변합니다`, { dmg: BLADE[k] });
-    add("mine", `heft${k}`, 1, y, root, mineCost(k, 1.4), ["faith", 0], EDGE[k][1], `젓가락의 광휘가 ${BLADE[k]}배가 됩니다. 닿은 조약돌이 광석으로 더 잘 변합니다`, { dmg: BLADE[k] });
-    add("mine", `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ["orb", k + 1], RANKS[k + 1], `신의 격이 오릅니다. 광휘가 ${PICK[k]}배가 됩니다`, { dmg: PICK[k], pick: 1 });
+    add("mine", `edge${k}`, -1, y, root, mineCost(k, 1), ["faith", 0], EDGE[k][0], `천벌의 위력이 ${BLADE[k]}배가 됩니다`, { dmg: BLADE[k] });
+    add("mine", `heft${k}`, 1, y, root, mineCost(k, 1.4), ["faith", 0], EDGE[k][1], `천벌의 위력이 ${BLADE[k]}배가 됩니다`, { dmg: BLADE[k] });
+    add("mine", `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ["orb", k + 1], RANKS[k + 1], `신의 격이 오릅니다. 천벌의 위력이 ${PICK[k]}배가 됩니다`, { dmg: PICK[k], pick: 1 });
     for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add("mine", n[0], x, y, from, mineCost(k, m), [n[1], n[1] === "ore" ? k : 0], n[2], n[3], n[4]);
   }
-  add("mine", "quick2", 4, -1, "quick1", mineCost(0, 2.4), ["hourglass", 0], "재빠른 손짓", "창조가 15% 더 빨라집니다", { quick: 0.15 });
+  add("mine", "quick2", 4, -1, "quick1", mineCost(0, 2.4), ["hourglass", 0], "불같은 성미", "천벌이 15% 더 빨라집니다", { quick: 0.15 });
   add("mine", "stone1", 4, -3, "quick2", mineCost(1, 2.4), ["stone", 0], "신성석 감별", "신성석을 40% 더 얻습니다", { stone: 0.4 });
-  add("mine", "self1", 4, -5, "stone1", mineCost(2, 2.4), ["spirit", 0], "넘치는 창조", "누르지 않아도 저절로 조각을 빚습니다", { self: 1 });
-  add("mine", "quick3", 4, -7, "self1", mineCost(3, 2.4), ["hourglass", 0], "찰나의 창조", "창조가 20% 더 빨라집니다", { quick: 0.2 });
-  add("mine", "genesis", 0, -13, "pick6 many3", mineCost(6, 1.6), ["orb", 6], "창세신", "젓가락에 닿는 조약돌은 모두 광석으로 변하고, 광석을 2배로 얻습니다", { dmg: 20, pure: 1, ore: 1, pick: 1 });
-  var REFUND = Object.fromEntries(Object.entries({ eye1: [0, 1.8], eye2: [0, 3], combo1: [0, 1.8], calm1: [0, 3], twin1: [1, 1.8], twin2: [1, 3], crush1: [2, 1.8], crush2: [2, 3], triple: [3, 1.8], combo2: [3, 3], keep: [3, 3], quake1: [4, 1.8], quake2: [4, 3], smash1: [5, 1.8], smash2: [5, 3], short1: [0, 2.4], short2: [1, 2.4], short3: [2, 2.4], short4: [3, 2.4], fspirit: [4, 3], hand1: [0, 1.8], hand2: [0, 3], chop1: [1, 1], fgain1: [0, 3], flen1: [1, 1.8], fpow1: [1, 3], fgain2: [2, 2], fore: [2, 3], flen2: [3, 2], fpow2: [3, 3], fleft: [3, 2.4], fgain3: [4, 2], fgold: [4, 3] }).map(([id, [k, m]]) => [id, round(mineCost(k, m))]));
+  add("mine", "self1", 4, -5, "stone1", mineCost(2, 2.4), ["eye", 0], "저절로 내리는 천벌", "누르지 않아도 광맥을 찾아 천벌이 떨어집니다", { self: 1 });
+  add("mine", "quick3", 4, -7, "self1", mineCost(3, 2.4), ["hourglass", 0], "찰나의 심판", "천벌이 20% 더 빨라집니다", { quick: 0.2 });
+  add("mine", "genesis", 0, -13, "pick6 reach4", mineCost(6, 1.6), ["orb", 6], "천지개벽", "천벌을 내릴 때마다 운석이 쏟아지고, 광석을 2배로 얻습니다", { dmg: 20, doom: 1, ore: 1, pick: 1 });
+  var REFUND = Object.fromEntries(Object.entries({ eye2: [0, 3], combo1: [0, 1.8], calm1: [0, 3], twin1: [1, 1.8], twin2: [1, 3], crush1: [2, 1.8], crush2: [2, 3], triple: [3, 1.8], combo2: [3, 3], keep: [3, 3], quake1: [4, 1.8], quake2: [4, 3], smash1: [5, 1.8], smash2: [5, 3], short1: [0, 2.4], short2: [1, 2.4], short3: [2, 2.4], short4: [3, 2.4], fspirit: [4, 3], hand1: [0, 1.8], hand2: [0, 3], chop1: [1, 1], fgain1: [0, 3], flen1: [1, 1.8], fpow1: [1, 3], fgain2: [2, 2], fore: [2, 3], flen2: [3, 2], fpow2: [3, 3], fleft: [3, 2.4], fgain3: [4, 2], fgold: [4, 3], grip1: [0, 1.8], grip2: [0, 3], room1: [0, 1.8], chain1: [1, 1.8], chop2: [1, 3], many1: [1, 1.8], pull1: [2, 1.8], pull2: [2, 3], spirit1: [2, 1.8], spirit2: [2, 3], chop3: [3, 1.8], room2: [3, 1.8], many2: [3, 3], pull3: [4, 1.8], press: [4, 3], spirit3: [4, 1.8], pull4: [5, 1.8], many3: [5, 3], spirit4: [5, 3] }).map(([id, [k, m]]) => [id, round(mineCost(k, m))]));
   add("smelt", "bel1", -1, 0, "", depthCost(0), ["bellows", 0], "손에 익은 풀무", "풀무질이 10번에서 8번으로 줄어듭니다", { pump: 2 });
   add("smelt", "bel2", -2, 0, "bel1", depthCost(1.2), ["bellows", 0], "큰 풀무", "풀무질이 6번으로 줄어듭니다", { pump: 2 });
   add("smelt", "cap1", -2, 1, "bel2", depthCost(1.5), ["furnace", 0], "넓은 용광로", "한 번에 녹이는 주괴가 10개 늘어납니다", { room: 10 });
@@ -13518,9 +13533,9 @@ void main() {
   add("smelt", "bel5", -7, 0, "loader", depthCost(6.2), ["bellows", 0], "바람의 풀무", "풀무질이 2번으로 줄어듭니다", { pump: 1 });
   add("smelt", "yield1", -7, -1, "bel5", depthCost(6.6), ["ingot", 3], "순도 높은 쇳물", "주괴를 30% 더 얻습니다", { yield: 0.3 });
   add("smelt", "bel6", -8, 0, "bel5", depthCost(7), ["bellows", 0], "폭풍의 풀무", "풀무질 한 번이면 모두 녹습니다", { pump: 1 });
-  add("smelt", "auto1", -9, 0, "bel6", depthCost(7.8), ["spirit", 0], "풀무 정령", "정령이 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다", { auto: 1 });
+  add("smelt", "auto1", -9, 0, "bel6", depthCost(7.8), ["dwarf", 0], "풀무 드워프", "드워프가 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다", { auto: 1 });
   add("smelt", "yield2", -9, 1, "auto1", depthCost(8.6), ["ingot", 5], "연금술", "주괴를 70% 더 얻습니다", { yield: 0.7 });
-  add("smelt", "auto2", -10, 0, "auto1", depthCost(9.2), ["furnace", 0], "영원의 용광로", "정령이 1초마다 풀무질합니다", { auto: 1 });
+  add("smelt", "auto2", -10, 0, "auto1", depthCost(9.2), ["furnace", 0], "영원의 용광로", "드워프가 1초마다 풀무질합니다", { auto: 1 });
   add("craft", "ham1", 1, 0, "", depthCost(0.6), ["hammer", 0], "무거운 망치", "쇠가 더 넓게 펴져 망치질이 10번에서 8번으로 줄어듭니다", { hammer: 1 });
   add("craft", "sense1", 2, 0, "ham1", depthCost(1.8), ["eye", 0], "장인의 감각", "망치질과 담금질 판정이 25% 너그러워집니다", { tol: 0.25 });
   add("craft", "offer", 2, 1, "sense1", depthCost(2.2), ["mold", 0], "타오르는 제단", "녹인 장비에서 나오는 신성석이 2배가 됩니다", { offer: 1 });
@@ -13639,51 +13654,44 @@ void main() {
   }
   var floorStone = (S4, n) => Math.round(1.2 * Math.pow(1.13, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S4).stone) * (1 + stats(S4).bounty));
   var canClimb = (S4) => S4.tower < TOWER_TOP && power(S4) >= floorNeed(S4.tower + 1);
-  var ORE_PER_INGOT = 5;
+  var ORE_PER_INGOT = 20;
+  var LEFT = 0.32;
   var rankOf = (S4) => stats(S4).pick;
   var divinity = (S4) => Math.round(5 * stats(S4).dmg);
-  var ORES = [[28, 1, 0.2], [130, 1, 0.22], [1300, 1.1, 0.34], [7e4, 1.2, 0.56], [12e6, 1.4, 2], [3e10, 1.6, 2.6]];
-  var RAW = 0.2;
-  var turnOf = (S4, t) => stats(S4).pure ? 1 : divinity(S4) / (divinity(S4) + ORES[t][0]);
-  var turnNow = (S4) => oreOdds(S4.mlv).reduce((a, o, i) => a + o * turnOf(S4, i), 0);
-  var oreNow = (S4) => oreOdds(S4.mlv).map((o, i) => o * (RAW + (1 - RAW) * turnOf(S4, i)));
-  var oreShare = (S4) => oreNow(S4).reduce((a, b) => a + b, 0);
-  function nextPiece(S4, rnd = Math.random) {
-    const odds = oreOdds(S4.mlv);
-    let x = rnd(), o = 0;
-    for (let i = odds.length - 1; i > 0; i--) if ((x -= odds[i]) < 0) {
-      o = i;
-      break;
-    }
-    return { m: rnd() < RAW ? o : -1, o, gold: rnd() < stats(S4).gold };
-  }
-  var perMake = (S4) => 12 + stats(S4).many;
-  var roomMax = (S4) => 45 + stats(S4).pile;
-  var makeEvery = (S4) => 1.3 * (1 - stats(S4).quick);
-  var chopEvery = (S4) => stats(S4).chopFast ? 0.15 : 0.32;
-  var chopMany = (S4) => 1 + stats(S4).chopMany;
-  var spiritEvery = (S4) => [1, 0.5, 0.17][Math.round(stats(S4).haste / 0.4)];
-  var spiritMany = (S4) => 1 + stats(S4).carry;
-  function pieceLoot(S4, t, gold, rnd = Math.random) {
-    const s = stats(S4), k = gold ? 5 : 1, n = ORES[t][1] * (1 + 0.8 * Math.max(0, S4.mineOpen - 1 - t)) * (1 + s.ore) * k, g = ORES[t][2] * (1 + s.stone) * k;
-    return { ore: Math.floor(n) + (rnd() < n % 1 ? 1 : 0), stone: Math.floor(g) + (rnd() < g % 1 ? 1 : 0) };
-  }
-  var pressStone = (S4, rnd = Math.random) => {
-    if (!stats(S4).press) return 0;
-    const g = ORES[S4.mineOpen - 1][2] * 0.25 * (1 + stats(S4).stone);
-    return Math.floor(g) + (rnd() < g % 1 ? 1 : 0);
+  var ORES = [[16, 1, 0.06], [80, 1.1, 0.15], [1e3, 1.4, 0.32], [4e4, 1, 0.12], [4e6, 1, 0.15], [25e8, 1, 0.09]];
+  var hardOf = (S4, k) => {
+    const t = (k & 15) - 3;
+    return t >= 0 ? ORES[t][0] * 0.55 : ORES[S4.mineOpen - 1][0] * (k === 1 ? 0.25 : 1);
   };
+  var hitsOf = (S4, k) => Math.max(1, Math.ceil(hardOf(S4, k) / divinity(S4)));
+  var reach = (S4) => (2.6 + stats(S4).reach) * (1 + 0.06 * Math.min(9, Math.max(0, Math.log2(divinity(S4) / hardOf(S4, 1)))));
+  var strikeEvery = (S4) => 0.3 * (1 - stats(S4).quick);
+  var oreAt = (S4, rnd = Math.random) => {
+    const o = oreOdds(S4.mlv);
+    let x = rnd();
+    for (let i = o.length - 1; i > 0; i--) if ((x -= o[i]) < 0) return i;
+    return 0;
+  };
+  var dwarfCount = (S4) => stats(S4).dwarf;
+  var dwarfEvery = (S4) => stats(S4).dig ? 0.32 : 0.65;
+  var dwarfReach = (S4) => 3.2 + stats(S4).dig * 1.8 + reach(S4) * 0.12;
+  var dwarfForce = () => 0.7;
+  var dwarfRate = (S4) => dwarfCount(S4) * 1.2 * (stats(S4).dig ? 3 : 1) * Math.min(1, divinity(S4) * 0.7 / hardOf(S4, 1));
+  function pieceLoot(S4, t, gold, rnd = Math.random, n = 1) {
+    const s = stats(S4), k = (gold ? 5 : 1) * n, a = ORES[t][1] * (1 + 0.8 * Math.max(0, S4.mineOpen - 1 - t)) * (1 + s.ore) * k, g = ORES[t][2] * (1 + s.stone) * k;
+    return { ore: Math.floor(a) + (rnd() < a % 1 ? 1 : 0), stone: Math.floor(g) + (rnd() < g % 1 ? 1 : 0) };
+  }
   var OPEN_AT = [1, 6, 11, 16, 21, 26];
   var MINE_MAX = 30;
   var oreOpen = (lv) => OPEN_AT.filter((x) => lv >= x).length;
-  var mineXp = (lv) => Math.round(29 * Math.pow(1.462, lv - 1));
+  var mineXp = (lv) => Math.round(110 * Math.pow(1.462, lv - 1));
   function oreOdds(lv) {
     const top = oreOpen(lv) - 1;
     if (!top) return [1, 0, 0, 0, 0, 0];
     const best = 0.3 + 0.12 * Math.min(4, lv - OPEN_AT[top]), low = 0.06 * Math.max(0, top - 1);
     return MINES.map((_, i) => i > top ? 0 : i === top ? best : i === top - 1 ? 1 - best - low : 0.06);
   }
-  var oreXp = (t, gold) => 2 ** t * (gold ? 3 : 1);
+  var oreXp = (t, gold) => [1, 3, 7, 5, 4, 4][t] * (gold ? 3 : 1);
   function addXp(S4, n) {
     const at = S4.mlv;
     S4.mxp += n;
@@ -13717,7 +13725,7 @@ void main() {
   var recipe = (S4, slot, tier) => {
     const s = SLOTS.find((x) => x.id === slot), t = stats(S4), cut2 = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, Math.ceil(n * (1 - t.savePart))])), ing = (n) => Math.ceil(n * (1 - t.save));
     if (tier === 6) return { ingot: ing(12e3), metal: 5, parts: cut2({ a: 100, b: 100 }) };
-    return { ingot: ing(Math.round(s.ingot * (1 + 2.4 * tier + 3.4 * tier * tier))), metal: tier, parts: tier ? cut2(s.parts(tier)) : {} };
+    return { ingot: ing(Math.round(s.ingot * (1 + 2.4 * tier + 3.4 * tier * tier * Math.max(1, 2 ** (tier - 2))))), metal: tier, parts: tier ? cut2(s.parts(tier)) : {} };
   };
   var ITEM_NAMES = { sword: "검", helm: "투구", armor: "갑옷", charm: "부적" };
   var itemName = (slot, tier) => tier === 6 ? "여명의 성검" : `${MINES[tier].ore} ${ITEM_NAMES[slot]}`;
@@ -13744,12 +13752,12 @@ void main() {
   var fresh = () => ({
     v: 1,
     tree: {},
-    tossed: 0,
+    layer: 1,
     mineOpen: 1,
     mlv: 1,
     mxp: 0,
     stone: 0,
-    fine: 1,
+    fine: 2,
     tower: 0,
     built: 0,
     ore: [0, 0, 0, 0, 0, 0],
@@ -13775,8 +13783,8 @@ void main() {
     at: 0
   });
   function restore(o) {
-    const S4 = fresh(), { fever, mine, named, up, pick, dead, target, faith, lv, xp, ...rest2 } = o;
-    void fever, mine, named, dead, target, lv, xp;
+    const S4 = fresh(), { fever, tossed, mine, named, up, pick, dead, target, faith, lv, xp, ...rest2 } = o;
+    void fever, tossed, mine, named, dead, target, lv, xp;
     Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: "train1", faith2: "road1" }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
     if (o.tree?.fmore) S4.stone += 49e3;
     let back = 0;
@@ -13785,9 +13793,11 @@ void main() {
       S4.stone += back;
       S4.refund = { stone: back, make: true };
     }
-    if (!o.fine) {
-      S4.fine = 1;
-      S4.ore = S4.ore.map((n) => Math.round(n * 2.5));
+    if ((o.fine ?? 0) < 2) {
+      const k = o.fine ? 4 : 10;
+      S4.ore = S4.ore.map((n) => n * k);
+      S4.mxp *= o.fine ? 3.8 : 1;
+      S4.fine = 2;
     }
     if (S4.tree.loader) S4.tree.sift = 1;
     if (!o.mlv) S4.mlv = OPEN_AT[S4.mineOpen - 1];
@@ -13901,11 +13911,11 @@ void main() {
     return hash2(i, seed, 1) * (1 - k) + hash2(i + 1, seed, 1) * k;
   };
   function inRoom(x, y) {
-    const i = Math.floor(x / VW), u = x - i * VW, side = i === 0 ? 10 : 14;
+    const i = Math.floor(x / VW), u = x - i * VW, side = 14;
     if (y >= FY || i < 0 || i >= ROOMS) return false;
-    const n = i === 0 ? Math.round(noise1(y, 3, 11) * 6) : 0;
-    if (u < side + n || u >= VW - side - n) return false;
-    const d = Math.abs(u + 0.5 - 120) / (120 - side), arch = i === 0 ? noise1(u, 5, 15) * 6 + d ** 5 * 18 : d ** 4 * 16;
+    if (i === 0) return y >= TOP && u >= 14 && u < 226;
+    if (u < side || u >= VW - side) return false;
+    const d = Math.abs(u + 0.5 - 120) / (120 - side), arch = d ** 4 * 16;
     return y > TOP + arch - 4;
   }
   var zOf = { bg1: 0.68, bg2: 0.8, bg3: 0.92 };
@@ -13935,42 +13945,42 @@ void main() {
       P.flush(S4, b.cloud);
     } };
     const far = { name: "far", paint(ctx) {
-      const H3 = GY + 20, [F, M, N] = [ctx.layers.bg3, ctx.layers.bg2, ctx.layers.bg1], sharp = k === "snow" || k === "volcano" || k === "castle" || k === "throne";
+      const H3 = GY + 20, [F, M, N2] = [ctx.layers.bg3, ctx.layers.bg2, ctx.layers.bg1], sharp = k === "snow" || k === "volcano" || k === "castle" || k === "throne";
       if (k === "tower") {
-        tones(N, zOf.bg1);
+        tones(N2, zOf.bg1);
         const [d, m, l] = b.wall, gap = 78, arch = (u, y, g) => Math.abs(u) < 13 + g && y < 68 + g && (y > 34 || u * u + (y - 34) ** 2 < (13 + g) ** 2);
-        for (let y = 0; y < H3; y++) for (let x = 0; x < N.w; x++) {
+        for (let y = 0; y < H3; y++) for (let x = 0; x < N2.w; x++) {
           const u = (x + 20) % gap - gap / 2 + 0.5, a = Math.abs(u);
           if (arch(u, y, 0)) {
-            if (a < 1) N.put(x, y, INK);
+            if (a < 1) N2.put(x, y, INK);
             continue;
           }
           if (arch(u, y, 1)) {
-            N.put(x, y, INK);
+            N2.put(x, y, INK);
             continue;
           }
           if (arch(u, y, 4)) {
-            N.put(x, y, (Math.floor(Math.atan2(y - 34, u) * 5) + (y >> 3)) % 2 ? l : m);
+            N2.put(x, y, (Math.floor(Math.atan2(y - 34, u) * 5) + (y >> 3)) % 2 ? l : m);
             continue;
           }
           if (a > gap / 2 - 7) {
             const e = a > gap / 2 - 1;
-            N.put(x, y, a < gap / 2 - 6 ? INK : y % 24 === 0 ? d : u > 0 ? e ? m : l : e ? m : d);
+            N2.put(x, y, a < gap / 2 - 6 ? INK : y % 24 === 0 ? d : u > 0 ? e ? m : l : e ? m : d);
             continue;
           }
           if (y > 82) {
-            N.put(x, y, y === 83 ? INK : y < 86 ? l : m);
+            N2.put(x, y, y === 83 ? INK : y < 86 ? l : m);
             continue;
           }
           const row = Math.floor(y / 8), q = x + (row & 1) * 9, h = hash2(Math.floor(q / 18), row, seed + biome);
-          N.put(x, y, y % 8 === 7 || q % 18 === 0 ? d : h < 0.18 ? l : h < 0.5 ? m : y % 8 === 0 ? m : d);
+          N2.put(x, y, y % 8 === 7 || q % 18 === 0 ? d : h < 0.18 ? l : h < 0.5 ? m : y % 8 === 0 ? m : d);
         }
-        for (let x = gap - 20; x < N.w; x += gap) {
-          N.rect(x - 3, 50, 6, 3, INK);
-          N.rect(x - 1, 53, 2, 8, INK);
-          N.rect(x - 2, 51, 4, 1, GOLD[2]);
-          N.poly([[x - 4, 50], [x, 38], [x + 4, 50]], FIRE[1]);
-          N.poly([[x - 2, 50], [x, 43], [x + 2, 50]], FIRE[3]);
+        for (let x = gap - 20; x < N2.w; x += gap) {
+          N2.rect(x - 3, 50, 6, 3, INK);
+          N2.rect(x - 1, 53, 2, 8, INK);
+          N2.rect(x - 2, 51, 4, 1, GOLD[2]);
+          N2.poly([[x - 4, 50], [x, 38], [x + 4, 50]], FIRE[1]);
+          N2.poly([[x - 2, 50], [x, 43], [x + 2, 50]], FIRE[3]);
         }
         return;
       }
@@ -13991,7 +14001,7 @@ void main() {
         }
         return top;
       };
-      const tf = land(F, zOf.bg3, 74, 34, b.far, seed + biome * 31, 46), tm = land(M, zOf.bg2, 84, 22, b.mid, seed + 3 + biome * 31, 34), tn = land(N, zOf.bg1, 93, 12, b.near, seed + 6 + biome * 31, 42);
+      const tf = land(F, zOf.bg3, 74, 34, b.far, seed + biome * 31, 46), tm = land(M, zOf.bg2, 84, 22, b.mid, seed + 3 + biome * 31, 34), tn = land(N2, zOf.bg1, 93, 12, b.near, seed + 6 + biome * 31, 42);
       const each = (L, gap, sd, fn) => {
         for (let x = 4, i = 0; x < L.w - 4; i++) {
           fn(Math.round(x), hash2(i, sd, 3));
@@ -14014,17 +14024,17 @@ void main() {
       };
       if (k === "meadow") {
         each(M, 30, 1, (x, h) => puff(M, x, tm[x] + 1, 4 + h * 3, b.mid));
-        each(N, 52, 2, (x, h) => puff(N, x, tn[x] + 1, 7 + h * 4, b.near));
+        each(N2, 52, 2, (x, h) => puff(N2, x, tn[x] + 1, 7 + h * 4, b.near));
       }
       if (k === "forest") {
         each(F, 13, 4, (x, h) => pine(F, x, tf[x] + 4, 14 + h * 12, b.far));
         each(M, 18, 5, (x, h) => pine(M, x, tm[x] + 4, 24 + h * 16, b.mid));
-        each(N, 40, 6, (x, h) => {
+        each(N2, 40, 6, (x, h) => {
           const w = 6 + (h * 4 | 0);
-          N.rect(x, 8, w, 96, b.near[0]);
-          N.rect(x + 1, 8, 2, 96, b.near[1]);
-          N.ellipse(x + 3, 8 + h * 6, 20, 9, b.near[0]);
-          N.ellipse(x, 5 + h * 6, 15, 6, b.near[1]);
+          N2.rect(x, 8, w, 96, b.near[0]);
+          N2.rect(x + 1, 8, 2, 96, b.near[1]);
+          N2.ellipse(x + 3, 8 + h * 6, 20, 9, b.near[0]);
+          N2.ellipse(x, 5 + h * 6, 15, 6, b.near[1]);
         });
       }
       if (k === "grave") {
@@ -14035,23 +14045,23 @@ void main() {
           M.tri(x - 2, y - g, x + w + 2, y - g, x + w / 2, y - g - 10, b.mid[0]);
           M.rect(x + 4, y - g + 6, 2, 4, 16050904);
         });
-        each(N, 24, 8, (x, h) => {
+        each(N2, 24, 8, (x, h) => {
           const y = tn[x] + 2;
           if (h < 0.4) {
-            N.rect(x + 3, y - 13, 3, 13, b.near[2]);
-            N.rect(x, y - 10, 9, 3, b.near[2]);
+            N2.rect(x + 3, y - 13, 3, 13, b.near[2]);
+            N2.rect(x, y - 10, 9, 3, b.near[2]);
           } else {
-            N.rect(x, y - 8, 9, 9, b.near[1]);
-            N.ellipse(x + 4.5, y - 8, 4.5, 4, b.near[1]);
-            N.rect(x, y - 8, 2, 8, b.near[2]);
+            N2.rect(x, y - 8, 9, 9, b.near[1]);
+            N2.ellipse(x + 4.5, y - 8, 4.5, 4, b.near[1]);
+            N2.rect(x, y - 8, 2, 8, b.near[2]);
           }
         });
-        each(N, 130, 9, (x) => {
+        each(N2, 130, 9, (x) => {
           const y = tn[x] + 2, c = b.near[0];
-          N.line(x, y, x - 2, y - 26, c, 4);
-          N.line(x - 2, y - 24, x + 11, y - 42, c, 2);
-          N.line(x - 2, y - 18, x - 14, y - 34, c, 2);
-          N.line(x + 5, y - 33, x + 3, y - 44, c, 2);
+          N2.line(x, y, x - 2, y - 26, c, 4);
+          N2.line(x - 2, y - 24, x + 11, y - 42, c, 2);
+          N2.line(x - 2, y - 18, x - 14, y - 34, c, 2);
+          N2.line(x + 5, y - 33, x + 3, y - 44, c, 2);
         });
       }
       if (k === "volcano") {
@@ -14067,14 +14077,14 @@ void main() {
           F.put(x, y, 16762970);
         }
         F.rect(v - 7, 23, 15, 2, 16762970);
-        each(N, 40, 8, (x, h) => {
-          N.poly([[x, tn[x] + 5], [x + 5, tn[x] - 12 - h * 16], [x + 12, tn[x] + 5]], b.near[0]);
-          N.poly([[x + 1, tn[x] + 5], [x + 5, tn[x] - 9 - h * 16], [x + 6, tn[x] + 5]], b.near[2]);
+        each(N2, 40, 8, (x, h) => {
+          N2.poly([[x, tn[x] + 5], [x + 5, tn[x] - 12 - h * 16], [x + 12, tn[x] + 5]], b.near[0]);
+          N2.poly([[x + 1, tn[x] + 5], [x + 5, tn[x] - 9 - h * 16], [x + 6, tn[x] + 5]], b.near[2]);
         });
       }
       if (k === "snow") {
         each(M, 24, 3, (x, h) => pine(M, x, tm[x] + 3, 13 + h * 9, b.mid));
-        each(N, 50, 6, (x, h) => pine(N, x, tn[x] + 3, 22 + h * 12, b.near));
+        each(N2, 50, 6, (x, h) => pine(N2, x, tn[x] + 3, 22 + h * 12, b.near));
       }
       if (k === "castle" || k === "throne") {
         const tower = (L, x, y, w, h, t) => {
@@ -14088,9 +14098,9 @@ void main() {
         F.rect(c - 32, 58, 74, 40, b.far[0]);
         for (const [dx, w, h] of [[-34, 10, 32], [-20, 11, 46], [-1, 15, 58], [20, 11, 42], [36, 9, 28]]) tower(F, c + dx, 80, w, h, b.far);
         each(M, 70, 5, (x, h) => tower(M, x, tm[x] + 6, 10, 20 + (h * 20 | 0), b.mid));
-        each(N, 42, 7, (x, h) => {
-          N.poly([[x, 102], [x + 4, 80 - h * 16], [x + 10, 102]], b.near[0]);
-          N.poly([[x + 1, 102], [x + 4, 83 - h * 16], [x + 5, 102]], b.near[2]);
+        each(N2, 42, 7, (x, h) => {
+          N2.poly([[x, 102], [x + 4, 80 - h * 16], [x + 10, 102]], b.near[0]);
+          N2.poly([[x + 1, 102], [x + 4, 83 - h * 16], [x + 5, 102]], b.near[2]);
         });
       }
     } };
@@ -14155,13 +14165,10 @@ void main() {
         const i = Math.floor(x / VW), t = i === 3 ? [STONE[0], 4999272, 7104652] : [CAVE[1], CAVE[0], CAVE[2]];
         let c = t[0];
         if (i === 0) {
-          const u = Math.hypot((x - 120) / 1.7, y - 151), n = noise1(x + y * 0.6, 91, 23) * 16 + noise1(y * 1.4 - x * 0.3, 17, 15) * 9, q = u + n, h = hash2(x, y, seed + 9);
-          c = q < 34 ? CAVE[1] : q < 47 ? CAVE[0] : q < 62 ? NIGHT[1] : NIGHT[0];
-          if (h < 6e-3) c = HOLY[2];
-          else if (h < 0.016) c = HOLY[0];
-          else if (h < 0.026) c = CAVE[3];
-          const e = Math.hypot((x - 120) / 1.5, (y - 151) * 1.05);
-          if (Math.abs(e - 30) < 0.5 || Math.abs(e - 34) < 0.7 && Math.floor(Math.atan2(y - 151, x - 120) * 9) % 2) c = CAVE[3];
+          const n = noise1(x + y * 0.6, 91, 23) + noise1(y * 1.4 - x * 0.3, 17, 11) * 0.6, h = hash2(x, y, seed + 9);
+          c = n < 0.62 ? NIGHT[0] : n < 1 ? NIGHT[1] : CAVE[0];
+          if (h < 4e-3) c = HOLY[0];
+          else if (h < 0.014) c = CAVE[2];
         } else {
           const r = Math.floor(y / 7), u = x + (r & 1) * 8, q = Math.floor(u / 16), h = hash2(q, r, seed + i);
           if (h < 0.3) c = y % 7 === 6 || u % 16 === 0 ? t[1] : y % 7 === 0 ? t[2] : h < 0.12 ? t[2] : t[0];
@@ -14964,15 +14971,15 @@ void main() {
     const t = cut(slot, Math.max(0, tier)), key = `${slot}${tier}${ramp ? ramp.join() : ""}`;
     const old = icons.get(key);
     if (old) return old;
-    const g = MAKE[slot](t), V4 = VIEW[slot], m = ramp ?? METAL[t], N = 24, px2 = new Int32Array(N * N).fill(-1);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const g = MAKE[slot](t), V4 = VIEW[slot], m = ramp ?? METAL[t], N2 = 24, px2 = new Int32Array(N2 * N2).fill(-1);
+    for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
       const [u, v] = V4(x + 0.5, y + 0.5), c = ramp ? -1 : g.trim(u, v), k = c < 0 ? g.metal(u, v) : 0;
-      px2[y * N + x] = c >= 0 ? c : k >= 0 ? m[Math.min(m.length - 1, k)] : -1;
+      px2[y * N2 + x] = c >= 0 ? c : k >= 0 ? m[Math.min(m.length - 1, k)] : -1;
     }
     const o = px2.slice();
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const i = y * N + x;
-      if (px2[i] < 0 && (x && px2[i - 1] >= 0 || x < N - 1 && px2[i + 1] >= 0 || y && px2[i - N] >= 0 || y < N - 1 && px2[i + N] >= 0)) o[i] = INK;
+    for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
+      const i = y * N2 + x;
+      if (px2[i] < 0 && (x && px2[i - 1] >= 0 || x < N2 - 1 && px2[i + 1] >= 0 || y && px2[i - N2] >= 0 || y < N2 - 1 && px2[i + N2] >= 0)) o[i] = INK;
     }
     if (icons.size > 90) icons.clear();
     icons.set(key, o);
@@ -15014,12 +15021,12 @@ void main() {
       return k < 0 ? -1 : m[k];
     });
   }
-  function wornArmor(t, BODY4, BOOT2, HC2) {
+  function wornArmor(t, BODY5, BOOT2, HC2) {
     const m = METAL[t], R3 = trimOf(t), K2 = { W: m[3], w: m[2], v: m[1] }, of = (s, f) => part(s.x, s.y, s.w, s.h, (x, y, i, j) => {
       const ch = s.rows[j][i];
       return !ch || ch === " " ? -1 : f(ch, i, j) ?? HC2[ch];
     });
-    const body = of(BODY4, (ch, i, j) => j === 5 ? ch === "P" ? R3[1] : R3[3] : j < 5 ? j === 3 && i === 3 && t > 1 ? GEMS[t][1] : ch === "P" ? R3[1] : K2[ch] : t > 1 && j < 9 && (i < 2 || i > 4) ? m[i < 2 ? 3 : 1] : j === 9 && t > 0 && ch !== " " ? R3[2] : void 0);
+    const body = of(BODY5, (ch, i, j) => j === 5 ? ch === "P" ? R3[1] : R3[3] : j < 5 ? j === 3 && i === 3 && t > 1 ? GEMS[t][1] : ch === "P" ? R3[1] : K2[ch] : t > 1 && j < 9 && (i < 2 || i > 4) ? m[i < 2 ? 3 : 1] : j === 9 && t > 0 && ch !== " " ? R3[2] : void 0);
     const boot2 = of(BOOT2, (ch) => K2[ch]), rr = 1.7 + t * 0.24, pad = (cx, cy, dim) => part(Math.floor(cx - 5), Math.floor(cy - 6), 11, 11, (x, y) => {
       const d = H(x - cx, (y - cy) * 1.05);
       if (t > 2 && !dim && inPoly([[cx - 1.6, cy - 1], [cx + 1, cy - 1.6], [cx - 2.6, cy - 3.2 - t * 0.35]], x, y)) return R3[3];
@@ -15031,16 +15038,16 @@ void main() {
   }
   function wornSword(t) {
     const g = sword(t), m = METAL[t], len = 13 + t * 0.85, half = 2.15 + t * 0.15, KL = (LEN2[t] - 9) / len, KW = WID[t] / half;
-    const reach = 6, F = 4, NL = Math.ceil((len + 1) * F), NK = reach * 2 * F, tab = new Int32Array(NL * NK), dot = (l, k) => {
+    const reach2 = 6, F = 4, NL = Math.ceil((len + 1) * F), NK = reach2 * 2 * F, tab = new Int32Array(NL * NK), dot = (l, k) => {
       const u = 9 + l * KL, v = -k * KW, c = l < 0.2 ? -1 : g.trim(u, v);
       if (c >= 0) return c;
       if (l < 0.2) return -1;
       const q = g.metal(u, v);
       return q < 0 ? -1 : m[q];
     };
-    for (let i = 0; i < NL; i++) for (let j = 0; j < NK; j++) tab[i * NK + j] = dot((i + 0.5) / F, (j + 0.5) / F - reach);
-    return { len, reach, at(l, k) {
-      const i = Math.floor(l * F), j = Math.floor((k + reach) * F);
+    for (let i = 0; i < NL; i++) for (let j = 0; j < NK; j++) tab[i * NK + j] = dot((i + 0.5) / F, (j + 0.5) / F - reach2);
+    return { len, reach: reach2, at(l, k) {
+      const i = Math.floor(l * F), j = Math.floor((k + reach2) * F);
       return i < 0 || j < 0 || i >= NL || j >= NK ? -1 : tab[i * NK + j];
     } };
   }
@@ -16173,12 +16180,12 @@ void main() {
             f.act = "idle";
             continue;
           }
-          const d = hero.x - f.x, reach = mon.side === "boss" ? 52 : mon.side === "guard" ? 38 : 32, slow = f.cold > 0 ? 0.5 : 1;
+          const d = hero.x - f.x, reach2 = mon.side === "boss" ? 52 : mon.side === "guard" ? 38 : 32, slow = f.cold > 0 ? 0.5 : 1;
           if (f.act === "idle") {
             f.face = d < 0 ? -1 : 1;
             f.cd -= dt * slow;
-            if (Math.abs(d) > reach && f.y === 0) f.x += f.face * (big() ? 28 : 24) * slow * dt;
-            if (f.cd <= 0 && f.y === 0 && Math.abs(d) < reach + 28) {
+            if (Math.abs(d) > reach2 && f.y === 0) f.x += f.face * (big() ? 28 : 24) * slow * dt;
+            if (f.cd <= 0 && f.y === 0 && Math.abs(d) < reach2 + 28) {
               f.act = "wind";
               f.t = 0;
             }
@@ -16189,7 +16196,7 @@ void main() {
           } else if (f.act === "lunge") {
             if (!f.did && f.t > 0.07) {
               f.did = true;
-              if (Math.abs(d) < reach + 32) strike(f);
+              if (Math.abs(d) < reach2 + 32) strike(f);
               on("lunge", { x: f.x, face: f.face, mon });
             }
             if (f.t > 0.26) {
@@ -16347,8 +16354,10 @@ void main() {
     stone: [".....#.....", "....#4#....", "...#443#...", "..#44332#..", ".#4433322#.", "#443332221#", ".#3322211#.", "..#32211#..", "...#211#...", "....#1#....", ".....#....."],
     faith: [".....4.....", ".....4.....", "..#..4..#..", "...4343....", "....333....", "44433333444", "....333....", "...4343....", "..#..4..#..", ".....4.....", ".....4....."],
     orb: ["...#####...", "..#44433#..", ".#4443332#.", "#444333322#", "#443333222#", "#433332221#", "#333322211#", ".#3222111#.", "..#22111#..", "...#####..."],
-    hole: ["...#####...", ".##33444##.", "#33##4#443#", "#3#######3#", "#4#######4#", "#4#######3#", "#344#4##33#", ".##44433##.", "...#####..."],
-    chop: [".##.....##.", "#42#...#42#", "#33#...#33#", "#42#...#42#", ".#3#...#3#.", ".#4##.##4#.", "..#3#.#3#..", "..#4#.#4#..", "..##4#4##..", "...#4#4#...", "....#.#...."],
+    pillar: ["..#444#....", "..#444#....", "..#444#....", "..#444#....", "..#444#....", "..#444#....", ".##444##...", "#2#444#2#..", "#33444332#.", ".#2333322#.", "..#######.."],
+    meteor: [".......##.#", ".....##11#.", "...##112#..", "..#22221##.", ".#333322#1#", "#3444332##.", "#4##4432#..", "#4#3#432#..", "#44##43#...", ".#4443#....", "..####....."],
+    pick: ["..#####....", ".#44433##..", "..###3332#.", ".....#322#.", "....#1#332#", "...#1#.#32#", "..#1#..#32#", ".#1#....#2#", "#1#.....#2#", "#1#......#.", ".#........."],
+    dwarf: ["...#####...", "..#44332#..", ".#4433322#.", ".#########.", ".#1#444#1#.", ".#14#4#41#.", ".#1134311#.", ".#1111111#.", "..#11111#..", "...#111#...", "....###...."],
     hammer: [".########..", "#44333222#.", "#43333221#.", "#43332221#.", ".###22###..", "...#22#....", "...#22#....", "...#22#....", "...#21#....", "....##....."],
     eye: ["...........", "...#####...", ".##44433##.", "#443###332#", "#43##4##32#", "#43#####32#", ".##3###22#.", "...#####..."],
     flame: [".....#.....", "....#3#....", "...#33#.#..", "..#334##3#.", ".#3344#33#.", ".#3444433#.", "#23444432#.", "#2344432#..", ".#22332#...", "..#####...."],
@@ -16356,7 +16365,6 @@ void main() {
     twin: [".......##..", "......#4#.#", ".....#43##4", "....#43##43", "...#43##43#", "..#43##43#.", ".#43##43#..", "#43##43#...", "##.#43#....", "...##......"],
     narrow: ["#.........#", "4#.......#4", "4#.#...#.#4", "4##4#.#4##4", "4#444#444#4", "4##4#.#4##4", "4#.#...#.#4", "4#.......#4", "#.........#"],
     burst: [".....#.....", ".#..#4#..#.", ".4#.#4#.#4.", "..44#4#44..", "..#44444#..", "#444444444#", "..#44444#..", "..44#4#44..", ".4#.#4#.#4.", ".#..#4#..#.", ".....#....."],
-    spirit: [".##.....##.", "#44#...#44#", "#444###444#", "#444443444#", ".#4444433#.", "..#4#4#3#..", "..#4#4#3#..", "..#44433#..", "...#333#...", "....###...."],
     nugget: ["...........", "....####...", "..##4443#..", ".#4444332#.", "#444333322#", "#433443221#", "#33443221#.", ".#2222211#.", "..#######.."],
     bolt: [".....####..", "....#443#..", "...#443#...", "..#443#....", ".#44433##..", "#4444333#..", ".###433#...", "...#43#....", "..#43#.....", "..##......."],
     furnace: ["...####....", "...#32#....", ".########..", "#44333222#.", "#43333221#.", "#3######1#.", "#3#4444#1#.", "#3#4444#1#.", "#22222211#.", "##########."],
@@ -16382,8 +16390,7 @@ void main() {
     demon: ["........##.", ".......#4#.", "......#43#.", ".....#443#.", "....#443#..", "..##4332#..", ".#443322#..", "#4433221#..", "#3322211#..", "#222111#...", ".######...."]
   };
   var R5 = (r) => r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]);
-  var VIOLET = [1314086, 5910428, 10115824, 14201087, 16774860];
-  var NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, spirit: HOLY, chop: HOLY, hole: VIOLET, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
+  var NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, pillar: GOLD, meteor: FIRE, pick: IRON, dwarf: [12074040, 6315136, 11973071, 14867946, 16042144], nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
   var cache = /* @__PURE__ */ new Map();
   var hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
   function rampOf(kind, tier) {
@@ -16448,12 +16455,12 @@ void main() {
     const key = `${slot}${tier}/${n}`;
     const old = plans.get(key);
     if (old) return old;
-    const M = forgeShape(slot, tier), N = FW * FH, zone = new Int16Array(N).fill(-1), cells = (
+    const M = forgeShape(slot, tier), N2 = FW * FH, zone = new Int16Array(N2).fill(-1), cells = (
       /** @type {number[]} */
       []
     );
     for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (M.has(x, y)) cells.push(y * FW + x);
-    const X = (c) => c % FW, Y = (c) => c / FW | 0, has = new Uint8Array(N);
+    const X = (c) => c % FW, Y = (c) => c / FW | 0, has = new Uint8Array(N2);
     for (const c of cells) has[c] = 1;
     let at = [M.at];
     while (at.length < n) {
@@ -16505,9 +16512,9 @@ void main() {
     };
     for (const c of cells) {
       link(zone[c], X(c) < FW - 1 ? zone[c + 1] : -1);
-      link(zone[c], c + FW < N ? zone[c + FW] : -1);
+      link(zone[c], c + FW < N2 ? zone[c + FW] : -1);
     }
-    const lump = new Uint8Array(N);
+    const lump = new Uint8Array(N2);
     let first = 0, d0 = 1e9;
     at.forEach(([x, y], i) => {
       const m = (x - M.at[0]) ** 2 + (y - M.at[1]) ** 2;
@@ -16526,7 +16533,7 @@ void main() {
         if (z !== void 0) rim.push([c, z]);
       }
     }
-    const tone3 = new Uint8Array(N);
+    const tone3 = new Uint8Array(N2);
     for (const c of cells) {
       const x = X(c), y = Y(c), no = (i, j) => !has[(y + j) * FW + x + i];
       tone3[c] = no(-1, 0) || no(0, -1) ? 4 : no(1, 0) || no(0, 1) ? 1 : no(-2, 0) || no(0, -2) ? 3 : no(2, 0) || no(0, 2) ? 1 : M.tone(x, y) ?? 2;
@@ -16569,7 +16576,7 @@ void main() {
     ), box2 = $3("#f-box");
     cv.width = FW;
     cv.height = FH;
-    const g = cv.getContext("2d"), img = g.createImageData(FW, FH), px2 = new Uint32Array(img.data.buffer), base = new Uint32Array(FW * FH);
+    const g = cv.getContext("2d"), img2 = g.createImageData(FW, FH), px2 = new Uint32Array(img2.data.buffer), base = new Uint32Array(FW * FH);
     for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) base[y * FW + x] = ab(y < 2 ? 9210540 : y > FH - 3 ? 2366262 : hash(x >> 2, y) > 0.965 ? 4736102 : hash(x, y >> 1) > 0.985 ? 3419980 : 3946584);
     let J = (
       /** @type {any} */
@@ -16972,7 +16979,7 @@ void main() {
         rect(x - 7, y - 8, 13, 3, 14867946);
         rect(x - 7, y, 13, 3, 6315136);
       }
-      g.putImageData(img, 0, 0);
+      g.putImageData(img2, 0, 0);
       void dt;
     }
     let btn = "";
@@ -17201,26 +17208,34 @@ void main() {
         H3(700, 0.32, 0.45, 0.7);
         T(160, 50, 0.25, "triangle", 0.35);
         [0, 4, 7, 12].forEach((s, i) => T(660 * 2 ** (s / 12), 640 * 2 ** (s / 12), 0.12, "square", 0.05, 0.06 + i * 0.05));
-      } else if (n === "make") {
-        T(330 * v, 990, 0.16, "sine", 0.22);
-        T(660 * v, 1320, 0.2, "triangle", 0.07, 0.04);
-        H3(3600, 0.12, 0.08, 1);
-      } else if (n === "void") {
-        T(210 * v, 38, 0.2, "sine", 0.32);
-        H3(360, 0.16, 0.16, 0.8);
       } else if (n === "store") {
         T(784 * up, 1175 * up, 0.09, "triangle", 0.16);
         T(1568 * up, 1568 * up, 0.12, "sine", 0.07, 0.04);
-      } else if (n === "chop") {
-        H3(3200 * v, 0.018, 0.42, 6);
-        T(1500 * up * v, 900 * up, 0.03, "triangle", 0.16);
-        T(3136 * up, 3100 * up, 0.14, "sine", 0.028, 0.01);
-      } else if (n === "turn") {
-        const p = [1568, 1760, 2093, 2349, 2637][Math.floor(Math.random() * 5)];
-        T(p, p, 0.22, "sine", 0.11);
-        T(p * 2, p * 2, 0.3, "sine", 0.045, 0.03);
-        T(p * 1.5, p * 1.5, 0.2, "triangle", 0.04, 0.05);
-      } else if (n === "spirit") T(740, 500, 0.06, "triangle", 0.08);
+      } else if (n === "poke") {
+        H3(1700 * v, 0.05, 0.3, 1.2);
+        T(260 * v, 90, 0.07, "triangle", 0.26);
+        T(1240 * up, 1100 * up, 0.08, "sine", 0.05);
+      } else if (n === "zap") {
+        H3(5200, 0.05, 0.3, 0.8);
+        H3(1300 * v, 0.14, 0.24, 0.7, 0.02);
+        T(900 * v, 60, 0.13, "sawtooth", 0.05);
+        T(140, 45, 0.14, "triangle", 0.28, 0.02);
+      } else if (n === "gem") {
+        const p = [2093, 2349, 2637, 3136][Math.floor(Math.random() * 4)];
+        T(p, p * 0.98, 0.14, "sine", 0.06, 0.02);
+      } else if (n === "boom") {
+        T(130 * v, 28, 0.42, "triangle", 0.5);
+        H3(260, 0.4, 0.5, 0.6);
+        H3(2400, 0.12, 0.2, 0.8);
+      } else if (n === "rumble") {
+        H3(180, 0.4, 0.4, 0.6);
+        T(90, 40, 0.3, "triangle", 0.2);
+      } else if (n === "crash") {
+        H3(150, 1, 0.6, 0.5);
+        H3(900, 0.7, 0.25, 0.5, 0.05);
+        T(110, 30, 0.8, "triangle", 0.4);
+        [0, 4, 7, 12, 16].forEach((q, i) => T(523 * 2 ** (q / 12), 523 * 2 ** (q / 12), 0.25, "sine", 0.08, 0.35 + i * 0.07));
+      } else if (n === "pick") T(1900 * v, 1500, 0.04, "triangle", 0.045);
       else if (n === "bellows") H3(420, 0.25, 0.3, 0.8);
       else if (n === "pour") {
         H3(1200, 0.6, 0.25, 0.5);
@@ -17642,7 +17657,7 @@ void main() {
     document.querySelector(s)
   );
   function createUi(G2, D2) {
-    const S4 = G2.S, f = D2.fmt, TABS = [["mine", "창조"], ["smelt", "재련"], ["craft", "제작"], ["hero", "용사"], ["bless", "능력"]];
+    const S4 = G2.S, f = D2.fmt, TABS = [["mine", "채굴"], ["smelt", "재련"], ["craft", "제작"], ["hero", "용사"], ["bless", "능력"]];
     let craftTier = Math.min(S4.mineOpen - 1, 5), down = false, last2 = "", lastTab = "", acc = 0;
     const faces = /* @__PURE__ */ new Map();
     const calm2 = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -17670,7 +17685,7 @@ void main() {
       }
       return `<img class="face" alt="" src="${u}">`;
     };
-    const setup = (sure = false) => ui.modal(sure ? `<h1>처음부터 다시 할까요?</h1><p>장비, 능력, 창조 레벨, 탑, 마을까지 지금까지의 기록이 모두 지워집니다. 되돌릴 수 없습니다.</p><div class="two"><button ${esc("setup", false)}>취소</button><button ${esc("wipe", false, "red")}>모두 지우기</button></div>` : `<h1>설정</h1><div class="opts"><div><span>소리</span><button ${esc("sound", false, S4.sound ? "gold" : "")} aria-pressed="${S4.sound}">${S4.sound ? "켬" : "끔"}</button></div><div><span>게임 초기화<small>모든 기록을 지우고 처음부터</small></span><button ${esc("reset", false, "red")}>초기화</button></div></div><button ${esc("close", false)}>닫기</button>`);
+    const setup = (sure = false) => ui.modal(sure ? `<h1>처음부터 다시 할까요?</h1><p>장비, 능력, 채굴 레벨, 탑, 마을까지 지금까지의 기록이 모두 지워집니다. 되돌릴 수 없습니다.</p><div class="two"><button ${esc("setup", false)}>취소</button><button ${esc("wipe", false, "red")}>모두 지우기</button></div>` : `<h1>설정</h1><div class="opts"><div><span>소리</span><button ${esc("sound", false, S4.sound ? "gold" : "")} aria-pressed="${S4.sound}">${S4.sound ? "켬" : "끔"}</button></div><div><span>게임 초기화<small>모든 기록을 지우고 처음부터</small></span><button ${esc("reset", false, "red")}>초기화</button></div></div><button ${esc("close", false)}>닫기</button>`);
     const homes = /* @__PURE__ */ new Map(), home = (id) => {
       let u = homes.get(id);
       if (!u) {
@@ -17718,13 +17733,16 @@ void main() {
     const mixTag = (g) => g?.mix ? `<em class="mix" style="color:#${D2.MIX[g.mix].color.toString(16).padStart(6, "0")}">${D2.MIX[g.mix].name}</em>` : "";
     const PAGES = {
       mine() {
-        const odds = D2.oreOdds(S4.mlv), turn2 = D2.turnNow(S4), top = S4.mlv >= D2.MINE_MAX, need2 = D2.mineXp(S4.mlv), next = D2.OPEN_AT[S4.mineOpen], pc = (v) => {
+        const odds = D2.oreOdds(S4.mlv), top = S4.mlv >= D2.MINE_MAX, need2 = D2.mineXp(S4.mlv), next = D2.OPEN_AT[S4.mineOpen], pc = (v) => {
           const n = v * 100;
           return n > 0 && n < 1 ? "1% 미만" : `${Math.round(n)}%`;
-        }, rank = D2.rankOf(S4), st = D2.stats(S4);
-        return `<section class="row">${icon("chop", 0, 33)}<div class="grow"><h3>${D2.RANKS[Math.min(7, rank)]}의 젓가락 <small>광휘 ${f(D2.divinity(S4))}</small></h3><div class="share"><i style="width:${turn2 * 100}%"></i></div><p>닿은 조약돌의 <b class="ok">${pc(turn2)}</b>가 광석으로</p><p>한 번에 ${D2.chopMany(S4)}개씩 튕깁니다</p></div><button ${esc("tab:bless", false, "gold")}>능력</button></section>
-      <section class="row mlv"><div class="grow"><h3>창조 레벨 ${S4.mlv} <small>${top ? "최고 레벨" : `경험치 ${f(S4.mxp)}/${f(need2)}`}</small></h3><div class="xp"><i style="width:${top ? 100 : S4.mxp / need2 * 100}%"></i></div><p>${next ? `레벨 ${next}부터 ${D2.MINES[S4.mineOpen].ore} 광석을 빚을 수 있습니다` : top ? "가장 귀한 광석까지 빚을 수 있습니다" : "레벨이 오를수록 오리하르콘이 더 자주 나옵니다"}</p></div></section>
-      <h2>빚는 광석 <small>한 번에 조각 ${D2.perMake(S4)}개, ${D2.makeEvery(S4).toFixed(1)}초마다${st.self ? " 저절로" : ""}</small></h2><div class="mines">${D2.MINES.map((m, i) => i < S4.mineOpen ? `<div class="mine">${icon("ore", i, 33)}<span>${m.ore} <small>${pc(odds[i])}</small><b>${f(S4.ore[i])}</b></span></div>` : `<div class="mine off">${icon("ore", i, 33)}<span>레벨 ${D2.OPEN_AT[i]}</span></div>`).join("")}</div>${S4.tossed ? `<p class="log">지금까지 블랙홀에 버린 조약돌 ${f(S4.tossed)}개</p>` : ""}`;
+        }, rank = D2.rankOf(S4), st = D2.stats(S4), new_ = D2.MINES[S4.mineOpen - 1].ore, hit = (k) => {
+          const n = D2.hitsOf(S4, k);
+          return `<b class="${n < 3 ? "ok" : n > 9 ? "no" : ""}">${n > 999 ? "999+" : n}번</b>`;
+        };
+        return `<section class="row">${icon(st.bolt ? "bolt" : "burst", 0, 33)}<div class="grow"><h3>${D2.RANKS[Math.min(7, rank)]}의 천벌 <small>위력 ${f(D2.divinity(S4))}</small></h3><p>흙 ${hit(1)} · 돌 ${hit(2)} · ${new_} ${hit(2 + S4.mineOpen)}</p>${st.dwarf ? `<p>드워프 ${D2.dwarfCount(S4)}명이 함께 팝니다</p>` : ""}</div><button ${esc("tab:bless", false, "gold")}>능력</button></section>
+      <section class="row mlv"><div class="grow"><h3>채굴 레벨 ${S4.mlv} <small>${top ? "최고 레벨" : `경험치 ${f(S4.mxp)}/${f(need2)}`}</small></h3><div class="xp"><i style="width:${top ? 100 : S4.mxp / need2 * 100}%"></i></div><p>${next ? `레벨 ${next}부터 ${D2.MINES[S4.mineOpen].ore} 광맥이 나옵니다` : top ? "가장 귀한 광맥까지 모두 나옵니다" : "레벨이 오를수록 오리하르콘이 더 자주 나옵니다"}</p></div></section>
+      <h2>묻힌 광석</h2><div class="mines">${D2.MINES.map((m, i) => i < S4.mineOpen ? `<div class="mine">${icon("ore", i, 33)}<span>${m.ore} <small>${pc(odds[i])}</small><b>${f(S4.ore[i])}</b></span></div>` : `<div class="mine off">${icon("ore", i, 33)}<span>레벨 ${D2.OPEN_AT[i]}</span></div>`).join("")}</div>`;
       },
       smelt() {
         const busy2 = S4.furnace.n > 0;
@@ -17820,47 +17838,15 @@ void main() {
     for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, () => setTimeout(() => {
       down = false;
     }, 60));
-    let turn = 1;
-    const hold = [
-      /** @type {any} */
-      null,
+    const F = G2.field, view = $2("#view");
+    let finger = (
       /** @type {any} */
       null
-    ], again = () => {
-      const now2 = performance.now();
-      for (const i of [0, 1]) {
-        const h = hold[i];
-        if (h && S4.tab === "mine" && now2 - h.t > Math.max(300, D2.chopEvery(S4) * 1600)) {
-          h.t = now2;
-          poke(i);
-        }
-      }
+    );
+    const cell = (e) => {
+      const r = view.getBoundingClientRect(), k = r.width / G2.viewW;
+      return [(e.clientX - r.left) / k + (240 - G2.viewW) / 2 - 14, (e.clientY - r.top) / k - 114];
     };
-    const grab = (i, id) => {
-      hold[i] = { id, t: performance.now() };
-      poke(i);
-    }, drop = (id) => {
-      for (const i of [0, 1]) if (hold[i] && (id === void 0 || hold[i].id === id)) hold[i] = null;
-    };
-    for (const t of ["pointerup", "pointercancel"]) addEventListener(t, (e) => drop(
-      /** @type {any} */
-      e.pointerId
-    ));
-    addEventListener("blur", () => drop());
-    document.addEventListener("keyup", (e) => drop(e.code));
-    const poke = (i = 1 - turn) => {
-      turn = i;
-      G2.chop(i);
-      const b = $2(i ? "#b-right" : "#b-left");
-      b.classList.remove("hit");
-      void b.offsetWidth;
-      b.classList.add("hit");
-    };
-    for (const i of [0, 1]) $2(i ? "#b-right" : "#b-left").addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      G2.touch();
-      grab(i, e.pointerId);
-    });
     $2("#stage").addEventListener("pointerdown", (e) => {
       if (
         /** @type {HTMLElement} */
@@ -17871,9 +17857,45 @@ void main() {
         G2.tapStage();
         return;
       }
+      if (e.button) return;
       e.preventDefault();
-      const r = $2("#view").getBoundingClientRect();
-      grab(e.clientX < r.left + r.width / 2 ? 0 : 1, e.pointerId);
+      finger = e.pointerId;
+      F.down(...cell(e));
+    });
+    addEventListener("pointermove", (e) => {
+      if (S4.tab !== "mine") return;
+      if (finger !== null) {
+        if (e.pointerId === finger) F.move(...cell(e));
+      } else if (e.pointerType === "mouse") {
+        const [x, y] = cell(e);
+        F.hand.hover = x > -4 && x < 216 && y > -4 && y < 80;
+        if (F.hand.hover) F.move(x, y);
+      }
+    });
+    for (const n of ["pointerup", "pointercancel"]) addEventListener(n, (e) => {
+      if (
+        /** @type {PointerEvent} */
+        e.pointerId === finger
+      ) {
+        finger = null;
+        F.up();
+        if (
+          /** @type {PointerEvent} */
+          e.pointerType !== "mouse"
+        ) F.hand.hover = false;
+      }
+    });
+    addEventListener("blur", () => {
+      finger = null;
+      F.up();
+    });
+    document.addEventListener("keyup", (e) => {
+      if (e.code === "Space" || e.code === "Enter") {
+        if (finger === "key") {
+          finger = null;
+          F.up();
+        }
+      }
     });
     document.addEventListener("keydown", (e) => {
       if (e.code === "Escape" && !$2("#modal").hidden) {
@@ -17885,17 +17907,15 @@ void main() {
       const t = (
         /** @type {HTMLElement} */
         e.target
-      ), ctl = t.closest?.("button"), side = S4.tab === "mine" && !e.ctrlKey && !e.metaKey && !e.altKey ? { KeyA: 0, ArrowLeft: 0, KeyD: 1, ArrowRight: 1 }[e.code] : void 0;
-      if (side !== void 0) {
-        e.preventDefault();
-        G2.touch();
-        grab(side, e.code);
-        return;
-      }
+      ), ctl = t.closest?.("button");
       if ((e.code === "Space" || e.code === "Enter") && !ctl) {
         e.preventDefault();
         G2.touch();
-        G2.tapStage();
+        if (S4.tab !== "mine") G2.tapStage();
+        else if (finger === null) {
+          finger = "key";
+          F.down(...F.aim());
+        }
       } else if (/^Digit[1-5]$/.test(e.code)) {
         ACT1.tab(TABS[+e.code[5] - 1][0]);
         draw2(true);
@@ -17936,8 +17956,14 @@ void main() {
       show("#a-smelt", tab === "smelt");
       show("#a-gift", tab === "craft" && !!S4.gift);
       if (tab === "mine") {
-        set("#m-name", `쌓인 조각 ${G2.field.count}/${D2.roomMax(S4)}`);
-        set("#m-side", "번갈아 챱챱!");
+        const done = F.done;
+        set("#m-name", `지층 ${f(S4.layer)}`);
+        set("#m-side", F.ending ? "무너집니다!" : `붕괴까지 ${100 - Math.floor(done * 100)}%`);
+        $2("#m-bar").style.width = `${F.ending ? 100 : done * 100}%`;
+        if (finger === "key") {
+          const q = F.aim();
+          F.move(q[0], q[1]);
+        }
       } else if (forging) {
         const J = S4.forging;
         const ph = G2.ui.forge.phase();
@@ -17953,12 +17979,12 @@ void main() {
         set("#f-side", ph === "shape" ? J.heat < 0.3 ? "쇠가 식었습니다. 다시 달구세요" : `빛나는 곳을 두드리세요 ${J.hits.length}/${J.n}` : ph === "extra" ? "모양 완성!" : ph === "mix" ? "아래에서 재료를 고르세요" : ph === "quench" ? "하늘색 칸에서 담그세요" : "");
       }
       if (tab === "smelt") {
-        const F = S4.furnace, full = G2.melted();
-        set("#s-name", F.n ? `${D2.MINES[F.metal].ore} 주괴 ${F.n}개` : "용광로가 비었습니다");
-        set("#s-side", !F.n ? "아래에서 광석을 고르세요" : full ? "다 녹았습니다" : D2.autoPump(S4) ? "정령이 풀무질하고 있습니다" : `풀무질 ${Math.ceil((1 - F.heat) * D2.pumps(S4) - 1e-6)}번 남음`);
-        $2("#heat").style.width = `${F.n ? F.heat * 100 : 0}%`;
+        const F2 = S4.furnace, full = G2.melted();
+        set("#s-name", F2.n ? `${D2.MINES[F2.metal].ore} 주괴 ${F2.n}개` : "용광로가 비었습니다");
+        set("#s-side", !F2.n ? "아래에서 광석을 고르세요" : full ? "다 녹았습니다" : D2.autoPump(S4) ? "드워프가 풀무질하고 있습니다" : `풀무질 ${Math.ceil((1 - F2.heat) * D2.pumps(S4) - 1e-6)}번 남음`);
+        $2("#heat").style.width = `${F2.n ? F2.heat * 100 : 0}%`;
         $2("#b-pour").disabled = !full;
-        $2("#b-pump").disabled = !F.n || full;
+        $2("#b-pump").disabled = !F2.n || full;
       }
       if (tab === "craft" && S4.gift) {
         const g = S4.gift, now2 = S4.gear[g.slot], a = D2.worth(S4, g.slot, g), b = D2.worth(S4, g.slot, now2);
@@ -18003,7 +18029,6 @@ void main() {
       $2("#say").style.setProperty("--tail", `${Math.round(Math.max(10, Math.min(sayW - 10, half + x - X)))}px`);
     }
     function frame() {
-      again();
       if (sayT > 0) {
         if (--sayT <= 0) $2("#say").hidden = true;
         else follow();
@@ -18037,7 +18062,6 @@ void main() {
       fit,
       tree,
       forge,
-      poke,
       veil(v, sky) {
         const e = $2("#veil");
         e.classList.toggle("sky", !!sky);
@@ -18107,7 +18131,7 @@ void main() {
         if (S4.refund) {
           const b = S4.refund;
           delete S4.refund;
-          ui.modal(b.make ? `<h1>신의 젓가락</h1><p>이제 신의 젓가락으로 조각을 가릅니다. 젓가락에 닿은 조약돌은 광휘만큼 광석으로 변합니다. 사라진 능력에 쓰신 신성석은 돌려드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>` : `<h1>${b.old ? "능력 나무가 열렸습니다" : "재화가 하나가 되었습니다"}</h1><p>${b.old ? "예전 강화가 능력 나무로 바뀌었습니다. 쓰셨던 재화와 신앙을" : "이제 능력은 모두 신성석으로 해금합니다. 가지고 계시던 신앙을"} 신성석으로 바꿔 드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>`);
+          ui.modal(b.make ? `<h1>천벌 채굴</h1><p>이제 땅을 직접 내리쳐 광석을 캡니다. 땅을 누르면 천벌이 떨어지고, 누른 채 끌면 이어집니다. 사라진 능력에 쓰신 신성석은 돌려드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>` : `<h1>${b.old ? "능력 나무가 열렸습니다" : "재화가 하나가 되었습니다"}</h1><p>${b.old ? "예전 강화가 능력 나무로 바뀌었습니다. 쓰셨던 재화와 신앙을" : "이제 능력은 모두 신성석으로 해금합니다. 가지고 계시던 신앙을"} 신성석으로 바꿔 드립니다.</p><p class="haul">${icon("stone", 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>`);
           return;
         }
         const a = G2.away;
@@ -18120,271 +18144,521 @@ void main() {
     return ui;
   }
 
-  // src/make.js
-  var HOLE = { x: 30, y: 151, r: 15 };
-  var BAG = { x: 207, y: 154, r: 15 };
-  var PILE = { x0: 64, x1: 176, y0: 123, y1: 142 };
-  var DROP = { x: 120, y: 166 };
-  var TIPS = [{ x: 104, y: 158 }, { x: 136, y: 158 }];
-  var isStone = (p) => p.m < 0;
-  function createField2(S4, on, rnd = Math.random) {
-    let id = 0, cd = 0, pullT = 0, spiritT = 0;
-    const wait = [0, 0];
+  // src/dig.js
+  var GW = 212;
+  var GH = 76;
+  var OX2 = 14;
+  var OY2 = 114;
+  var DIRT = 1;
+  var STONE2 = 2;
+  var ORE = 3;
+  var GOLDEN = 16;
+  var CAVE2 = { x: GW / 2, rx: 36, ry: 34 };
+  var N = GW * GH;
+  var clamp6 = (v, a, b) => Math.max(a, Math.min(b, v));
+  var isOre = (k) => (k & 15) >= ORE;
+  function createGround(S4, on, rnd = Math.random) {
+    const kind = new Uint8Array(N), loose = new Uint8Array(N), tone3 = new Uint8Array(N), seen = new Uint8Array(N), hurt = new Float32Array(N), mark = new Uint8Array(N), queue = new Int32Array(N);
+    let solid = 0, total = 1, grains = 0, cd = 0, sand = 0, dirty = false, checkT = 0, end = 0, flip = false, blows = 0, want = false;
+    const bank = new Float64Array(12);
     const F = {
-      pieces: (
+      kind,
+      loose,
+      tone: tone3,
+      seen,
+      hurt,
+      meteors: (
         /** @type {any[]} */
         []
       ),
-      get count() {
-        let n = 0;
-        for (const p of F.pieces) if (!p.aim) n++;
-        return n;
+      dwarves: (
+        /** @type {any[]} */
+        []
+      ),
+      hand: { on: false, x: GW / 2, y: 30 },
+      flow: 120,
+      age: 0,
+      /** 이번 지층에서 부순 정도 0~1 */
+      get done() {
+        return clamp6((1 - solid / total) / (1 - LEFT), 0, 1);
       },
-      /** 조각을 빚어 무더기 위로 쏟습니다 */
-      make() {
-        const left = roomMax(S4) - F.count;
-        if (cd > 0 || left <= 0) return false;
-        cd = makeEvery(S4);
-        const born = [];
-        for (let i = Math.min(left, perMake(S4)); i > 0; i--) {
-          let hx = 0, hy = 0, far = -1;
-          for (let k = 0; k < 6; k++) {
-            const x = PILE.x0 + rnd() * (PILE.x1 - PILE.x0), y = PILE.y0 + rnd() * (PILE.y1 - PILE.y0);
-            let d = 1e9;
-            for (const p2 of F.pieces) if (!p2.aim) d = Math.min(d, (p2.hx - x) ** 2 + (p2.hy - y) ** 2);
-            if (d > far) {
-              far = d;
-              hx = x;
-              hy = y;
-            }
+      get ending() {
+        return end > 0;
+      },
+      /** 새 지층을 만듭니다 */
+      layer() {
+        kind.fill(DIRT);
+        loose.fill(0);
+        seen.fill(0);
+        hurt.fill(0);
+        F.age = 0;
+        const a = rnd() * 9, b = rnd() * 9;
+        for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) tone3[y * GW + x] = clamp6(Math.floor((Math.sin((y + Math.sin(x * 0.045 + a) * 5 + Math.sin(x * 0.11 + b) * 2) * 0.33) + 1) * 1.1 + rnd() * 1.6), 0, 3);
+        const blob = (x, y, r, k) => {
+          const p = rnd() * 6;
+          for (let j = -r - 2; j <= r + 2; j++) for (let i = -r - 2; i <= r + 2; i++) {
+            const X = Math.round(x + i), Y = Math.round(y + j);
+            if (X < 0 || Y < 0 || X >= GW || Y >= GH) continue;
+            const t = Math.atan2(j, i);
+            if (Math.hypot(i, j) <= r * (0.86 + 0.18 * Math.sin(t * 3 + p) + 0.1 * Math.sin(t * 5 + p))) kind[Y * GW + X] = k;
           }
-          const p = { id: ++id, ...nextPiece(S4, rnd), seed: Math.floor(rnd() * 5), x: hx + (rnd() - 0.5) * 16, y: 112 - rnd() * 8, vx: 0, vy: 0, hx, hy, t: 0, aim: null, low: false, lit: false };
-          F.pieces.push(p);
-          born.push(p);
-        }
-        on("make", { born });
-        return true;
-      },
-      /** 제자리로 보냅니다: 조약돌은 블랙홀, 광석은 주머니 */
-      send(p, how) {
-        if (p.aim) return;
-        p.aim = isStone(p) ? HOLE : BAG;
-        p.how = how;
-        p.at = 0;
-        p.x0 = p.x;
-        p.y0 = p.y;
-      },
-      near(x, y, r, ok = (_) => true) {
-        let b = null, d = r * r;
-        for (const p of F.pieces) {
-          if (p.aim || p.t < 0.12 || !ok(p)) continue;
-          const q = (p.x - x) ** 2 + (p.y - y) ** 2;
-          if (q < d) {
-            d = q;
-            b = p;
-          }
-        }
-        return b;
-      },
-      /** 조약돌에 광휘가 닿습니다. 조약돌마다 한 번뿐이고, 되면 광석으로 변합니다 */
-      touch(p, k = 1, chain = stats(S4).chain) {
-        if (!isStone(p) || p.lit) return false;
-        p.lit = true;
-        if (rnd() >= turnOf(S4, p.o) * k) return false;
-        p.m = p.o;
-        on("turn", { p });
-        for (; chain > 0; chain--) {
-          const q = F.near(p.x, p.y, 26, (q2) => isStone(q2) && !q2.lit);
-          if (!q) break;
-          F.touch(q, 1, 0);
-        }
-        return true;
-      },
-      /** 젓가락 한 짝을 튕깁니다. 왼쪽(0)은 조약돌을, 오른쪽(1)은 광석을 집습니다. 닿은 조약돌이 광석으로 변하면 주머니로 날아갑니다.
-       *  튕긴 짝은 돌아올 때까지 쉬므로 번갈아 누를 때 가장 빠릅니다. 제 몫이 없으면 남의 몫을 다른 짝 앞으로 모아 줍니다 */
-      chop(side) {
-        if (wait[side] > 0) return false;
-        wait[side] = chopEvery(S4);
-        F.make();
-        const mine = (p) => isStone(p) === !side, got = [], pack2 = [], hit = (p) => {
-          F.touch(p);
-          F.send(p, "chop");
-          got.push(p);
         };
-        for (const p of F.pieces) if (p.pack && !p.aim && mine(p)) hit(p);
-        for (let n = chopMany(S4); n > 0; n--) {
-          const p = F.near(DROP.x, DROP.y, 400, mine);
-          if (!p) break;
-          hit(p);
+        for (let i = 0; i < 17; i++) blob(rnd() * GW, rnd() * GH, 3 + Math.floor(rnd() * 6), STONE2);
+        const goal = N * 0.075 * (1 + stats(S4).vein);
+        let n = 0;
+        for (let guard = 0; n < goal && guard < 200; guard++) {
+          const m = oreAt(S4, rnd), k = ORE + m + (rnd() < stats(S4).gold ? GOLDEN : 0);
+          let x = rnd() * GW, y = rnd() * GH, t = rnd() * 6.3;
+          for (let q = 8 + rnd() * 20; q > 0; q--) {
+            for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+              const X = Math.round(x) + i, Y = Math.round(y) + j;
+              if (X < 0 || Y < 0 || X >= GW || Y >= GH || i && j && rnd() < 0.55) continue;
+              const c = Y * GW + X;
+              if (!isOre(kind[c])) n++;
+              kind[c] = k;
+            }
+            t += (rnd() - 0.5) * 1.3;
+            x += Math.cos(t) * 1.6;
+            y += Math.sin(t) * 1.2;
+          }
         }
-        if (!got.length) for (let n = chopMany(S4); n > 0; n--) {
-          const o = TIPS[1 - side], p = F.near(DROP.x, DROP.y, 400, (q) => !mine(q) && !q.pack);
-          if (!p) break;
-          if (F.touch(p)) {
-            F.send(p, "chop");
-            got.push(p);
+        solid = 0;
+        for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+          const i = y * GW + x, u = (x + 0.5 - CAVE2.x) / CAVE2.rx, v = (GH - y) / CAVE2.ry;
+          if (u * u + v * v < 1 + Math.sin(x * 0.7 + a) * 0.06) kind[i] = 0;
+          else solid++;
+        }
+        total = solid;
+        grains = 0;
+        end = 0;
+        dirty = false;
+        look(CAVE2.x, GH - 1, CAVE2.ry + 7 + stats(S4).eye);
+        F.dwarves.forEach((d, i) => {
+          d.x = CAVE2.x + (i % 2 ? 1 : -1) * (8 + i * 2);
+          d.y = GH - 8;
+          d.goal = -1;
+        });
+        on("layer");
+      },
+      /** 가까운 곳을 때립니다. 힘은 지금 위력의 몇 배인지 */
+      hit(cx, cy, r, force) {
+        const p = divinity(S4) * force;
+        let n = 0, ores = 0;
+        const y0 = Math.max(0, Math.ceil(cy - r)), y1 = Math.min(GH - 1, Math.floor(cy + r)), x0 = Math.max(0, Math.ceil(cx - r)), x1 = Math.min(GW - 1, Math.floor(cx + r));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          const i = y * GW + x, k = kind[i];
+          if (!k) continue;
+          const d = ((x - cx) ** 2 + (y - cy) ** 2) / (r * r);
+          if (d > 1) continue;
+          if (loose[i]) {
+            if (k === DIRT) {
+              kind[i] = 0;
+              loose[i] = 0;
+              grains--;
+            }
             continue;
           }
-          p.pack = true;
-          p.hx = o.x + (side ? 6 : -6) * rnd();
-          p.hy = o.y - 7 + rnd() * 12;
-          pack2.push(p);
+          hurt[i] += p * (1 - 0.45 * d) / hardOf(S4, k);
+          if (hurt[i] >= 1) {
+            crumble(i, k);
+            n++;
+            if (isOre(k)) ores++;
+          }
         }
-        on("chop", { side, got, pack: pack2 });
-        return true;
+        if (n) {
+          dirty = true;
+          look(cx, cy, r + 6 + stats(S4).eye);
+        }
+        return { n, ores };
+      },
+      /** 천벌 한 번. 능력에 따라 번개가 튀고, 빛기둥이 서고, 운석이 떨어집니다 */
+      strike(x, y) {
+        if (end > 0) return;
+        const st = stats(S4), r = reach(S4);
+        cd = strikeEvery(S4);
+        blows++;
+        let { n, ores } = F.hit(x, y, r, 1);
+        const pts = [[x, y]];
+        for (let b = 0; b < st.bolt; b++) {
+          const [px2, py] = pts[pts.length - 1], q = nearOre(px2, py, 52, pts);
+          if (!q) break;
+          pts.push(q);
+          const h = F.hit(q[0], q[1], r * 0.75, 0.8);
+          n += h.n;
+          ores += h.ores;
+        }
+        if (st.pillar) {
+          const w = st.pillar === 1 ? 1.5 : 5;
+          for (let j = 0; j < GH; j += 2) {
+            const h = F.hit(x, j, w + 0.6, 0.7);
+            n += h.n;
+            ores += h.ores;
+          }
+        }
+        const every = st.doom ? 1 : [0, 8, 4, 2][st.meteor];
+        if (every && blows % every === 0) for (let i = st.doom ? 2 : 1; i > 0; i--) F.meteors.push({ x: clamp6(x + (rnd() - 0.5) * (i > 1 ? 150 : 24), 8, GW - 8), y: clamp6(y + (rnd() - 0.5) * 20, 6, GH - 6), t: -0.08 * (i - 1), side: rnd() < 0.5 ? -1 : 1 });
+        on("strike", { pts, n, ores, r });
+      },
+      /** 점검용: 칸 하나를 놓습니다 */
+      put(x, y, k, free = false) {
+        const i = y * GW + x;
+        if (loose[i]) grains--;
+        else if (kind[i]) solid--;
+        kind[i] = k;
+        loose[i] = free && k ? 1 : 0;
+        if (free && k) grains++;
+        else if (k) solid++;
+      },
+      down(x, y) {
+        F.hand.on = want = true;
+        F.move(x, y);
+      },
+      move(x, y) {
+        F.hand.x = clamp6(x, 0, GW - 1);
+        F.hand.y = clamp6(y, 0, GH - 1);
+      },
+      up() {
+        F.hand.on = false;
+      },
+      /** 스스로 고른 자리: 보이는 광석 가운데 가깝고 아래가 트인 곳(그래야 흘러내립니다), 없으면 빈 곳과 맞닿은 땅 */
+      aim(from = F.hand) {
+        let c = -1, low = 1e9;
+        for (let x = 0; x < GW; x++) for (let y = GH - 1, n = 0, foot = 0; y >= 0; y--) {
+          const i = y * GW + x, k = kind[i];
+          if (!k || loose[i] && !n) continue;
+          if (seen[i] && (k & 15) >= ORE) {
+            const s = Math.hypot(x - from.x, y - from.y) + n * 2.5;
+            if (s < low) {
+              low = s;
+              c = n && n < 14 ? foot : loose[i] ? c : i;
+            }
+          }
+          if (!loose[i]) {
+            if (!n) foot = i;
+            n++;
+          }
+        }
+        if (c >= 0) return [c % GW, Math.floor(c / GW)];
+        let b = null, best = 1e9;
+        for (let k = 0; k < 400; k++) {
+          const i = Math.floor(rnd() * N);
+          if (!kind[i] || loose[i]) continue;
+          const x = i % GW, y = Math.floor(i / GW), d = Math.abs(x - CAVE2.x) + (GH - y) * 0.6 + (open2(x, y) ? 0 : 150);
+          if (d < best) {
+            best = d;
+            b = [x, y];
+          }
+        }
+        return b ?? [CAVE2.x, 10];
       },
       tick(dt) {
         const st = stats(S4);
         cd = Math.max(0, cd - dt);
-        for (const i of [0, 1]) wait[i] = Math.max(0, wait[i] - dt);
-        if (st.self) F.make();
-        flow();
-        if (st.pull) {
-          pullT += dt;
-          const [e, r] = [[0, 0], [0.7, 66], [0.35, 90], [0.12, 122], [0.033, 400]][st.pull];
-          if (pullT >= e) {
-            pullT = 0;
-            const p = F.near(HOLE.x, HOLE.y, r, (q) => isStone(q) && q.t > 0.45);
-            if (p) {
-              F.touch(p, 0.5);
-              F.send(p, "pull");
-            }
+        F.age += dt;
+        if (end > 0) {
+          if ((end -= dt) <= 0) {
+            for (let i = 0; i < N; i++) if (kind[i] && isOre(kind[i])) keep2(kind[i]);
+            pay();
+            S4.layer++;
+            F.layer();
+            return;
+          }
+        } else if (cd <= 0) {
+          if (F.hand.on || want) {
+            want = false;
+            F.strike(F.hand.x, F.hand.y);
+          } else if (st.self) {
+            const q = F.aim();
+            F.hand.x = q[0];
+            F.hand.y = q[1];
+            F.strike(q[0], q[1]);
           }
         }
-        if (st.spirit) {
-          spiritT += dt;
-          if (spiritT >= spiritEvery(S4)) {
-            let n = 0;
-            for (; n < spiritMany(S4); n++) {
-              const p = F.near(BAG.x, BAG.y, 400, (q) => !isStone(q) && q.t > 0.45);
-              if (!p) break;
-              F.send(p, "spirit");
-            }
-            if (n) spiritT = 0;
+        for (let i = F.meteors.length - 1; i >= 0; i--) {
+          const m = F.meteors[i];
+          if ((m.t += dt) >= 0.3) {
+            F.meteors.splice(i, 1);
+            const r = 11 + reach(S4) * 1.15, h = F.hit(m.x, m.y, r, 3);
+            on("boom", { x: m.x, y: m.y, r, n: h.n });
           }
         }
-        for (let i = F.pieces.length - 1; i >= 0; i--) {
-          const p = F.pieces[i];
-          p.t += dt;
-          if (p.aim) {
-            p.at += dt;
-            const T = p.how === "pull" ? 0.6 : 0.3, u = p.at / T;
-            if (u >= 1) {
-              F.pieces.splice(i, 1);
-              land(p);
-              continue;
-            }
-            const e = u * u;
-            p.x = p.x0 + (p.aim.x - p.x0) * e;
-            p.y = p.y0 + (p.aim.y - p.y0) * e - Math.sin(u * Math.PI) * (p.how === "pull" ? 4 : 13);
-            continue;
-          }
-          p.vx += (p.hx - p.x) * 60 * dt;
-          p.vy += (p.hy - p.y) * 60 * dt;
-          const f = Math.exp(-10 * dt);
-          p.vx *= f;
-          p.vy *= f;
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
+        while (F.dwarves.length < dwarfCount(S4)) F.dwarves.push({ id: F.dwarves.length, x: CAVE2.x + (F.dwarves.length % 2 ? 14 : -14), y: GH - 8, goal: -1, cool: rnd(), swing: 9, face: 1, walk: 0 });
+        if (F.dwarves.length > dwarfCount(S4)) F.dwarves.length = dwarfCount(S4);
+        if (end <= 0) for (const d of F.dwarves) work(d, dt);
+        if (dirty && (checkT += dt) > 0.22) {
+          checkT = 0;
+          dirty = false;
+          settle();
         }
+        sand += dt * F.flow;
+        for (let k = Math.min(4, Math.floor(sand)); k > 0; k--) if (grains > 0) pour();
+        sand %= 1;
+        pay();
+        if (end <= 0 && solid / total <= LEFT) finish();
       }
     };
-    function flow() {
-      const n = [0, 0], most = chopMany(S4) + 3, gap = 24 / (most * 2);
-      let k = 0;
-      for (const p of F.pieces) {
-        if (p.aim || p.pack || n[isStone(p) ? 0 : 1]++ >= most) continue;
-        p.low = true;
-        p.hy = DROP.y - 1 - k * gap;
-        p.hx = DROP.x + (k % 2 ? 1 : -1) * (1 + p.id * 7 % 5 * (0.6 + k * 0.28));
-        k++;
+    function finish() {
+      if (end > 0) return;
+      end = 1.25;
+      for (let i = 0; i < N; i++) if (kind[i] && !loose[i]) crumble(i, kind[i]);
+      on("clear", { n: S4.layer, age: F.age });
+    }
+    const open2 = (x, y) => x > 0 && !kind[y * GW + x - 1] || x < GW - 1 && !kind[y * GW + x + 1] || y > 0 && !kind[(y - 1) * GW + x] || y < GH - 1 && !kind[(y + 1) * GW + x];
+    function look(cx, cy, r) {
+      for (let y = Math.max(0, Math.ceil(cy - r)); y <= Math.min(GH - 1, cy + r); y++) for (let x = Math.max(0, Math.ceil(cx - r)); x <= Math.min(GW - 1, cx + r); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) seen[y * GW + x] = 1;
+    }
+    function crumble(i, k) {
+      solid--;
+      hurt[i] = 0;
+      if (isOre(k) || rnd() < (k === STONE2 ? 0.4 : 0.22)) {
+        loose[i] = 1;
+        grains++;
+      } else kind[i] = 0;
+    }
+    function nearOre(x, y, r, not = []) {
+      let b = -1, best = r * r;
+      for (let i = 0; i < N; i++) {
+        if ((kind[i] & 15) < ORE || loose[i]) continue;
+        const dx = i % GW - x, dy = (i / GW | 0) - y, d = dx * dx + dy * dy;
+        if (d >= best) continue;
+        if (not.some(([a, c]) => (i % GW - a) ** 2 + ((i / GW | 0) - c) ** 2 < 64)) continue;
+        best = d;
+        b = i;
+      }
+      return b < 0 ? null : [b % GW, Math.floor(b / GW)];
+    }
+    function settle() {
+      mark.fill(0);
+      let n = 0, h = 0;
+      const add3 = (i) => {
+        if (kind[i] && !loose[i] && !mark[i]) {
+          mark[i] = 1;
+          queue[n++] = i;
+        }
+      };
+      for (let x = 0; x < GW; x++) add3(x);
+      for (let y = 0; y < GH; y++) {
+        add3(y * GW);
+        add3(y * GW + GW - 1);
+      }
+      while (h < n) {
+        const i = queue[h++], x = i % GW;
+        if (x) add3(i - 1);
+        if (x < GW - 1) add3(i + 1);
+        if (i >= GW) add3(i - GW);
+        if (i < N - GW) add3(i + GW);
+      }
+      let c = 0, sx = 0, sy = 0;
+      for (let i = 0; i < N; i++) if (kind[i] && !loose[i] && !mark[i]) {
+        c++;
+        sx += i % GW;
+        sy += i / GW | 0;
+        crumble(i, kind[i]);
+        seen[i] = 1;
+      }
+      if (c > 30) on("fall", { n: c, x: sx / c, y: sy / c });
+    }
+    function pour() {
+      flip = !flip;
+      const go = (i, j) => {
+        kind[j] = kind[i];
+        tone3[j] = tone3[i];
+        loose[j] = 1;
+        seen[j] = 1;
+        kind[i] = 0;
+        loose[i] = 0;
+      };
+      for (let x = 0, i = N - GW; x < GW; x++, i++) if (loose[i]) {
+        if (isOre(kind[i])) {
+          keep2(kind[i]);
+          lastX = x;
+        }
+        kind[i] = 0;
+        loose[i] = 0;
+        grains--;
+      }
+      for (let y = GH - 2; y >= 0; y--) for (let q = 0; q < GW; q++) {
+        const x = flip ? q : GW - 1 - q, i = y * GW + x;
+        if (!loose[i]) continue;
+        const d = i + GW;
+        if (!kind[d]) {
+          go(i, d);
+          continue;
+        }
+        const s = x * 7 + y * 3 + (flip ? 1 : 0) & 1 ? 1 : -1;
+        if (x + s >= 0 && x + s < GW && !kind[d + s] && !kind[i + s]) go(i, d + s);
+        else if (x - s >= 0 && x - s < GW && !kind[d - s] && !kind[i - s]) go(i, d - s);
       }
     }
-    function land(p) {
-      if (isStone(p)) {
-        const stone2 = pressStone(S4, rnd);
-        S4.stone += stone2;
-        S4.tossed++;
-        on("void", { p, stone: stone2 });
-        return;
+    let lastX = CAVE2.x;
+    const keep2 = (k) => {
+      bank[(k & 15) - ORE + (k & GOLDEN ? 6 : 0)]++;
+    };
+    function pay() {
+      let ore = 0, stone = 0, best = -1, gold = false, count2 = 0, xp = 0;
+      for (let k = 0; k < 12; k++) {
+        const n = bank[k];
+        if (!n) continue;
+        bank[k] = 0;
+        const m = k % 6, l = pieceLoot(S4, m, k > 5, rnd, n);
+        S4.ore[m] += l.ore;
+        ore += l.ore;
+        stone += l.stone;
+        count2 += n;
+        xp += n * oreXp(m, k > 5);
+        if (m >= best) best = m;
+        if (k > 5) gold = true;
       }
-      const { ore, stone } = pieceLoot(S4, p.m, p.gold, rnd), was = S4.mineOpen;
-      S4.ore[p.m] += ore;
+      if (!count2) return;
       S4.stone += stone;
-      const up = addXp(S4, oreXp(p.m, p.gold));
-      on("store", { p, ore, stone });
-      if (up) on("level", { deeper: S4.mineOpen > was });
+      const was = S4.mineOpen, up = addXp(S4, xp);
+      on("store", { x: lastX, m: best, gold, ore, stone, count: count2 });
+      if (up) {
+        const deeper = S4.mineOpen > was;
+        on("level", { deeper });
+        if (deeper) finish();
+      }
     }
+    function work(d, dt) {
+      d.cool -= dt;
+      d.swing += dt;
+      d.walk = 0;
+      if (d.goal < 0 || !kind[d.goal] || loose[d.goal]) {
+        if (d.cool > 0) return;
+        const q = nearOre(d.x, d.y, 400, F.dwarves.filter((o) => o !== d && o.goal >= 0).map((o) => [o.goal % GW, Math.floor(o.goal / GW)])) ?? F.aim(d);
+        d.goal = q[1] * GW + q[0];
+        if (!kind[d.goal] || loose[d.goal]) {
+          d.goal = -1;
+          d.cool = 0.2;
+          return;
+        }
+      }
+      const gx = d.goal % GW, gy = Math.floor(d.goal / GW), dx = gx - d.x, dy = gy - d.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+      if (Math.abs(dx) > 1) d.face = dx > 0 ? 1 : -1;
+      let block = l < 6;
+      for (let k = 2; k <= 6 && !block; k += 2) for (const o of [-3, 0, 3]) {
+        const x = Math.round(d.x + ux * k - uy * o), y = Math.round(d.y + uy * k + ux * o);
+        if (x >= 0 && y >= 0 && x < GW && y < GH && kind[y * GW + x] && !loose[y * GW + x]) {
+          block = true;
+          break;
+        }
+      }
+      if (!block) {
+        const v = Math.min(l, 26 * dt);
+        d.x += ux * v;
+        d.y += uy * v;
+        d.walk = 1;
+      } else if (d.cool <= 0) {
+        d.cool = dwarfEvery(S4);
+        d.swing = 0;
+        const k = Math.min(l, 5), h = F.hit(d.x + ux * k, d.y + uy * k, dwarfReach(S4), dwarfForce(S4));
+        on("dwarf", { d, x: d.x + ux * k, y: d.y + uy * k, n: h.n });
+      }
+    }
+    F.layer();
     return F;
   }
 
-  // src/make-art.js
-  var VOID = [656918, 1314086, 1774386, 5910428, 10115824, 14201087];
-  var cache2 = /* @__PURE__ */ new Map();
-  var PEBBLE = [[".333.", "33222", "32221", ".111."], [".33..", "3322.", "32221", ".2111"], ["..33.", ".3222", "32221", "1111."], [".3332", "32221", ".211."], [".33.", "3222", "2221", ".11."]];
-  var CRYSTAL = [["..4..", ".432.", "4432.", "44321", "43321", ".321."], [".4...", "432..", "4432.", "43324", "43321", ".3211"], ["...4.", "..432", ".4432", "44321", "43321", ".321."], ["..4..", ".442.", ".432.", "44321", "43211", ".321."], [".4.4.", "43432", "44321", "43321", ".321."]];
-  function dotsOf(m, gold, seed) {
-    const key = `${m}/${gold ? 1 : 0}/${seed}`;
-    let u = cache2.get(key);
-    if (u) return u;
-    const art = (m < 0 ? PEBBLE : CRYSTAL)[seed], ramp = m < 0 ? [INK, ROCK[2], ROCK[3], HOLY[0]] : gold ? GOLD : METAL[m], W3 = 9, H3 = art.length + 2, g = new Int32Array(W3 * H3).fill(-1);
-    art.forEach((l, y) => [...l].forEach((c, x) => {
-      if (c !== ".") g[(y + 1) * W3 + x + 1] = ramp[Math.min(ramp.length - 1, +c)];
-    }));
-    const at = (x, y) => x < 0 || y < 0 || x >= W3 || y >= H3 ? -1 : g[y * W3 + x], o = Int32Array.from(g);
-    for (let y = 0; y < H3; y++) for (let x = 0; x < W3; x++) if (g[y * W3 + x] < 0 && (at(x - 1, y) >= 0 || at(x + 1, y) >= 0 || at(x, y - 1) >= 0 || at(x, y + 1) >= 0)) o[y * W3 + x] = INK;
-    u = [];
-    for (let y = 0; y < H3; y++) for (let x = 0; x < W3; ) {
-      const c = o[y * W3 + x];
-      if (c < 0) {
-        x++;
+  // src/dig-art.js
+  var SOIL2 = [[4860980, 6963256, 8278080, 9725002, 12093536], [4206650, 5915720, 7231060, 8744034, 11441278], [2896968, 4082272, 5135988, 6583946, 9216174], [2046532, 2904664, 3827818, 5144700, 8170144], [3548750, 4994668, 6310022, 7888544, 10783942], [4857388, 7089204, 8929340, 10902088, 13798502]];
+  var ROCKY = [3420234, 5262440, 6578304, 8157336, 11052224];
+  var img = new Uint32Array(GW * GH);
+  var lutKey = -1;
+  var lut = (
+    /** @type {any} */
+    null
+  );
+  function drawGround(b, F, X, soil, t) {
+    if (lutKey !== soil || lut.stamp !== b.stamp()) {
+      const c = (r) => r.map((v) => b.color(v));
+      lutKey = soil;
+      lut = { stamp: b.stamp(), ink: b.color(INK), white: b.color(16777215), dirt: c(SOIL2[soil]), stone: c(ROCKY), gold: c(GOLD), ore: METAL.map((m) => c(m)) };
+    }
+    const { kind, loose, tone: tone3, seen, hurt } = F, w = Math.floor(t * 40) % 420, at = (r, i) => r[Math.max(0, Math.min(r.length - 1, i))];
+    for (let y = 0, i = 0; y < GH; y++) for (let x = 0; x < GW; x++, i++) {
+      const k = kind[i];
+      if (!k) {
+        img[i] = 0;
         continue;
       }
-      let e = x + 1;
-      while (e < W3 && o[y * W3 + e] === c) e++;
-      u.push(x - 3, y - (H3 >> 1), e - x, c);
-      x = e;
+      const m = (k & 15) - 3, shine = Math.abs(x + y - w) < 2, tw = tone3[i];
+      if (m >= 0 && (seen[i] || loose[i])) {
+        const r2 = k & 16 ? lut.gold : lut.ore[m];
+        img[i] = shine && tw > 1 ? lut.white : at(r2, loose[i] ? 3 + (tw & 1) : y && !kind[i - GW] ? 4 : tw > 2 ? 4 : tw > 0 ? 3 : 2);
+        continue;
+      }
+      if (loose[i]) {
+        img[i] = at(k === 2 ? lut.stone : lut.dirt, 3 + (tw & 1));
+        continue;
+      }
+      const r = k === 2 ? lut.stone : lut.dirt;
+      if (m >= 0 && shine && (x * 7 + y * 13) % 11 === 0) {
+        img[i] = at(lut.dirt, 4);
+        continue;
+      }
+      const up = y && !kind[i - GW], dn = y < GH - 1 && !kind[i + GW], lf = x && !kind[i - 1], rt = x < GW - 1 && !kind[i + 1];
+      img[i] = dn || rt ? lut.ink : up || lf ? r[4] : hurt[i] > 0.55 && (x * 5 + y * 3) % 4 < 2 ? r[0] : k === 2 ? x && kind[i - 1] !== 2 || y && kind[i - GW] !== 2 ? r[4] : x < GW - 1 && kind[i + 1] !== 2 || y < GH - 1 && kind[i + GW] !== 2 ? r[0] : r[1 + (tw > 1 ? 1 : 0)] : r[1 + (tw > 2 ? 2 : tw > 0 ? 1 : 0)];
     }
-    cache2.set(key, u);
-    return u;
+    b.image(img, GW, GH, X + OX2, OY2);
   }
-  function drawPiece(b, p, x, y, k = 1) {
-    const u = dotsOf(p.m, p.gold, p.seed);
+  var oreColor = (m, gold) => (gold ? GOLD : METAL[m])[3];
+  var BODY4 = ["..44433..", ".4433322.", ".3333332.", ".hsssshh.", ".hsesesh.", ".aaanaaa.", ".baaaaab.", "tbaaaaabt", ".tbaaabt."];
+  var LEGS = [[".kk..kk.."], ["..kk.kk.."]];
+  var COAT = [WOOD, METAL[4], METAL[1], FIRE, METAL[3], HOLY, GOLD, METAL[2]];
+  var BEARD = [[12074040, 15494204], [13668412, 16038992], [9209012, 15262450], [6043192, 9066052]];
+  function drawDwarf(b, x, y, face, id, walk, swing2, t) {
     x = Math.round(x);
-    y = Math.round(y);
-    if (k >= 0.95) {
-      for (let i = 0; i < u.length; i += 4) b.rect(x + u[i], y + u[i + 1], u[i + 2], 1, u[i + 3]);
-      return;
-    }
-    for (let i = 0; i < u.length; i += 4) {
-      const a = Math.round(u[i] * k), e = Math.round((u[i] + u[i + 2]) * k);
-      if (e > a) b.rect(x + a, y + Math.round(u[i + 1] * k), e - a, 1, u[i + 3]);
-    }
-  }
-  var pieceColor = (p) => p.m < 0 ? ROCK[3] : (p.gold ? GOLD : METAL[p.m])[3];
-  function drawHole(b, x, y, r, t) {
-    for (let q = 0; q < 3; q++) for (let j = 0; j < 15; j++) {
-      const a = t * 2.2 + q * 2.094 - j * 0.24, R3 = r - 2 + j * 0.62, s = j < 5 ? 3 : j < 10 ? 2 : 1;
-      b.rect(Math.round(x + Math.cos(a) * R3 * 1.12) - (s >> 1), Math.round(y + Math.sin(a) * R3 * 0.86) - (s >> 1), s, s, j < 2 ? FIRE[4] : j < 4 ? FIRE[2] : j < 8 ? VOID[4] : VOID[3]);
-    }
-    b.ellipse(x, y, r * 0.92, r * 0.74, 0, VOID[5]);
-    b.ellipse(x, y, r * 0.84, r * 0.66, 0, VOID[3]);
-    b.ellipse(x, y, r * 0.74, r * 0.57, 0, VOID[0]);
-  }
-  function drawStick(b, x, y, hx, hy, rank, t) {
-    const n = Math.ceil(Math.max(Math.abs(hx - x), Math.abs(hy - y)));
-    if (n < 1) return;
-    const band = 13 - Math.min(6, rank), gem2 = METAL[Math.min(METAL.length - 1, rank)], run = t * 34 % (n + 24);
-    for (const ink2 of [true, false]) for (let i = 0; i <= n; i++) {
-      const u = i / n, X = Math.round(x + (hx - x) * u), Y = Math.round(y + (hy - y) * u), w = i > 10 ? 3 : 2;
-      if (ink2) {
-        b.rect(X - 1, Y - 1, w + 2, 3, INK);
-        continue;
+    y = Math.round(y) - 5;
+    const c = COAT[id % 8], h = BEARD[id % 4], step3 = walk && Math.floor(t * 9 + id) % 2 ? 1 : 0, rows = [...BODY4, ...LEGS[step3]], P = { h: h[0], a: h[1], b: h[0], n: 16293e3, s: 16042144, e: INK, t: c[2], k: WOOD[0], 2: IRON[1], 3: IRON[2], 4: IRON[4] }, F = (i, w = 1) => face > 0 ? x - 4 + i : x + 5 - i - w, Y = y - step3;
+    for (const ink2 of [true, false]) rows.forEach((l, j) => {
+      for (let i = 0; i < 9; ) {
+        const ch = l[i];
+        if (ch === ".") {
+          i++;
+          continue;
+        }
+        let n = i + 1;
+        while (n < 9 && (ink2 ? l[n] !== "." : l[n] === ch)) n++;
+        if (ink2) b.rect(F(i, n - i) - 1, Y + j - 1, n - i + 2, 3, INK);
+        else b.rect(F(i, n - i), Y + j, n - i, 1, P[ch]);
+        i = n;
       }
-      const gold = i < 6 || i % band < 2, hot3 = Math.abs(i - run) < 2.5;
-      b.rect(X, Y, w, 1, hot3 ? HOLY[3] : i < 3 ? GOLD[4] : gold ? GOLD[2] : i % band === 3 && i > 10 ? gem2[2] : HOLY[1]);
-      b.rect(X, Y, w - 1, 1, hot3 || i < 3 ? HOLY[3] : gold ? GOLD[3] : i % band === 3 && i > 10 ? gem2[3] : HOLY[3]);
+    });
+    const u = Math.min(1, swing2 / 0.24), a = u < 0.35 ? -1.9 + u / 0.35 * 2.3 : 0.4 - (u - 0.35) / 0.65 * 1.5, px2 = x + face * 3, py = Y + 7, co = Math.cos(a) * face, si = Math.sin(a);
+    for (const ink2 of [true, false]) {
+      for (let i = 0; i < 8; i++) {
+        const X = Math.round(px2 + co * i), Z2 = Math.round(py + si * i);
+        if (ink2) b.rect(X - 1, Z2 - 1, 3, 3, INK);
+        else b.rect(X, Z2, 1, 1, WOOD[3]);
+      }
+      for (let i = -4; i <= 4; i++) {
+        const r = 8 - Math.abs(i) * 0.3, X = Math.round(px2 + co * r - Math.sin(a) * i * face), Z2 = Math.round(py + si * r + Math.cos(a) * i);
+        if (ink2) b.rect(X - 1, Z2 - 1, 3, 3, INK);
+        else b.rect(X, Z2, 1, 1, Math.abs(i) > 2 ? IRON[5] : IRON[3]);
+      }
     }
+  }
+  function drawBolt(fx, x0, y0, x1, y1, seed, a, w = 1, lean = false) {
+    const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9));
+    let px2 = x0, py = y0;
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, r = i < n ? Math.sin(seed * 9.7 + i * 12.9) * 5 : 0, x = x0 + (x1 - x0) * u + r, y = y0 + (y1 - y0) * u + r * 0.4;
+      if (!lean) fx.band(px2, py, x, y, 5 * w, 5 * w, 16762954, a * 0.35);
+      fx.band(px2, py, x, y, 1.6 * w, 1.6 * w, 16774860, a);
+      px2 = x;
+      py = y;
+    }
+  }
+  function drawMeteor(b, fx, x, y, r, side, t, lean) {
+    for (let i = lean ? 3 : 6, n = i; i > 0; i--) {
+      const q = i / n, w = r * (1 - q * 0.8);
+      fx.circle(x + side * q * r * 3 + Math.sin(t * 40 + i) * 2, y - q * r * 5, w, i < 3 ? 16702592 : i < 6 ? 16557132 : 15494204, 0.35 * (1 - q * 0.6));
+    }
+    if (!lean) fx.glow(x, y, r * 2, 16756800, 0.6);
+    b.ellipse(x, y, r + 1, r + 1, 0, INK);
+    b.ellipse(x, y, r, r, 0, FIRE[1]);
+    b.ellipse(x - side * r * 0.2, y + r * 0.2, r * 0.75, r * 0.75, 0, STONE[0]);
+    b.ellipse(x - side * r * 0.3, y + r * 0.35, r * 0.4, r * 0.4, 0, FIRE[3]);
   }
   function drawStar(b, x, y, r, c) {
     x = Math.round(x);
@@ -18448,47 +18722,59 @@ void main() {
   var sound = (n, a = 0) => {
     if (S3.tab === "mine") sfx.play(n, a);
   };
-  var inX = (x) => roomX2(0) + x;
-  var F0 = createField2(S3, (type, e) => {
-    if (type === "make") {
-      sound("make");
-      V3.pour0 = 0.35;
-    } else if (type === "turn") {
-      sound("turn");
+  var inX = (x) => roomX2(0) + OX2 + x;
+  var inY = (y) => OY2 + y;
+  var BAG = { x: GW / 2, y: GH };
+  var F0 = createGround(S3, (type, e) => {
+    if (type === "strike") {
+      const [x, y] = e.pts[0], st = stats(S3);
+      add2(strikes2, { pts: e.pts, t: 0, r: e.r, seed: Math.random() * 9, pillar: st.pillar, bolt: st.bolt }, 3);
+      sound(st.bolt ? "zap" : "poke", rankOf(S3));
+      if (e.ores) sound("gem");
+      if (S3.tab !== "mine") return;
+      if (e.n > 60) shake(Math.min(2.6, e.n / 110));
+      for (const [i, p] of e.pts.entries()) if (i < 4) sparks(inX(p[0]), inY(p[1]), i ? 3 : 4, HOLY);
+      if (e.n) burst(inX(x), inY(y), Math.min(9, 2 + e.n / 12), SOIL2[S3.mineOpen - 1].slice(2), 80 + e.r * 6);
+    } else if (type === "boom") {
+      sound("boom");
       if (S3.tab === "mine") {
-        add2(turns, { p: e.p, x: e.p.x, y: e.p.y, t: 0, c: pieceColor(e.p) }, 12);
-        sparks(inX(e.p.x), e.p.y, turns.length > 8 ? 2 : 5, e.p.gold ? GOLD : [...HOLY.slice(2), ...METAL[e.p.m].slice(2)]);
+        shake(3.4);
+        ring(inX(e.x), inY(e.y), e.r * 1.6, 16756800);
+        if (rings.length < 6) ring(inX(e.x), inY(e.y), e.r * 2.4, 16774860);
+        burst(inX(e.x), inY(e.y), 12, SOIL2[S3.mineOpen - 1].slice(2), 220);
+        sparks(inX(e.x), inY(e.y), 14, FIRE);
       }
-    } else if (type === "chop") {
-      const i = e.side, a = e.got[0] ?? e.pack[0], K2 = V3.sticks[i];
-      K2.t = 0;
-      K2.x = a ? a.x : TIPS[i].x;
-      K2.y = a ? a.y : TIPS[i].y;
-      K2.push = e.got.length || !a ? 1 : -1;
-      sound("chop", i * 5);
-      if (e.got.length) word(TIPS[i].x + (i ? 24 : -24), 153 + V3.chops++ % 3 * 6, "챱!", i ? 16766826 : 14201087);
-      for (const p of e.got.slice(0, 3)) sparks(inX(p.x), p.y, 2, isStone(p) ? ROCK : HOLY);
-    } else if (type === "void") {
-      V3.hole.v += V3.hole.x > 0.3 ? 1 : 5;
-      sound("void");
+    } else if (type === "fall") {
+      sound("rumble");
       if (S3.tab === "mine") {
-        if (bits.length < 90) for (let i = 0; i < 2; i++) bit(inX(HOLE.x) + rand2(-14, 14), HOLE.y + rand2(-12, 12), rand2(-20, 20), rand2(-20, 20), pick1(VOID.slice(3)), { g: 0, life: rand2(0.2, 0.4) });
+        shake(1 + Math.min(3, e.n / 200));
+        dust(inX(e.x), inY(e.y), 10);
       }
-      if (e.stone) V3.gain.stone += e.stone;
+    } else if (type === "dwarf") {
+      sound("pick");
+      if (S3.tab === "mine" && e.n) burst(inX(e.x), inY(e.y), 2, SOIL2[S3.mineOpen - 1].slice(2), 60);
+    } else if (type === "clear") {
+      sfx.play(S3.tab === "mine" ? "crash" : "");
+      if (S3.tab === "mine") {
+        shake(e.age > 6 ? 5 : 2);
+        word(120, 134, "와르르!", 16766826);
+        for (let i = 0; i < 40; i++) bit(inX(rand2(0, GW)), inY(rand2(0, GH)), rand2(-60, 60), rand2(-90, 20), pick1(SOIL2[S3.mineOpen - 1].slice(2)), { life: rand2(0.4, 0.8), s: 2 });
+      }
     } else if (type === "store") {
-      V3.bag.v += V3.bag.x > 0.25 ? 1 : e.p.gold ? 8 : 4;
-      V3.run = V3.time - V3.runAt < 1.2 ? V3.run + 1 : 0;
+      V3.bag.v += V3.bag.x > 0.2 ? 1 : e.gold ? 7 : 3;
+      V3.run = V3.time - V3.runAt < 0.8 ? V3.run + 1 : 0;
       V3.runAt = V3.time;
-      sound("store", V3.run % 13);
-      sparks(inX(BAG.x), BAG.y - 13, e.p.gold ? 7 : 2, e.p.gold ? GOLD : METAL[e.p.m]);
+      if (V3.run % 3 === 0) sound("store", V3.run / 3 % 13);
+      if (S3.tab === "mine") sparks(inX(e.x), FY2 - 2, e.gold ? 3 : 1, e.gold ? GOLD : METAL[e.m]);
       V3.gain.ore += e.ore;
-      V3.gain.c = pieceColor(e.p);
+      V3.gain.stone += e.stone;
+      V3.gain.c = oreColor(e.m, e.gold);
     } else if (type === "level") levelUp(e.deeper);
   });
   G.field = F0;
-  G.chop = (side) => F0.chop(side);
+  if (calm) F0.flow = 60;
   function levelUp(deeper) {
-    const t = S3.mineOpen - 1, c = METAL[t], x = roomX2(0) + 120, say = () => G.ui.pop(deeper ? `창조 레벨 ${S3.mlv}! 이제 ${josa(MINES[t].ore, "을", "를")} 빚습니다` : `창조 레벨 ${S3.mlv}!`, 50, 54, "gold");
+    const t = S3.mineOpen - 1, c = METAL[t], x = roomX2(0) + 120, say = () => G.ui.pop(deeper ? `채굴 레벨 ${S3.mlv}! 이제 ${josa(MINES[t].ore, "이", "가")} 묻혀 있습니다` : `채굴 레벨 ${S3.mlv}!`, 50, 54, "gold");
     sfx.play("level");
     for (const n of [46, 84]) ring(x, FY2 - 20, n, c[4]);
     burst(x, FY2 - 18, 30, [16777215, ...c.slice(2)], 220);
@@ -18716,8 +19002,7 @@ void main() {
   G.touch = () => sfx.wake();
   sfx.on = S3.sound;
   G.tapStage = () => {
-    if (S3.tab === "mine") G.ui.poke();
-    else if (S3.tab === "smelt") {
+    if (S3.tab === "smelt") {
       if (G.melted()) G.pour();
       else G.pump();
     } else if (S3.tab === "craft" && S3.forging) G.ui.forge.auto();
@@ -18743,14 +19028,14 @@ void main() {
     }
     S3.asks = S3.asks.filter((h) => h.id === "demon");
     if (S3.hunt && S3.hunt.id !== "demon") S3.hunt = null;
-    if (st.spirit && st.self) {
-      const share2 = oreShare(S3), n = t * 0.3 * Math.min(perMake(S3) / makeEvery(S3) * share2, spiritMany(S3) / spiritEvery(S3)) * (st.pull > 2 || st.pure ? 1 : 0.3);
-      oreNow(S3).forEach((p, i) => {
-        const k = Math.floor(n * p / share2), l = pieceLoot(S3, i, false, () => 0.5);
+    if (st.dwarf) {
+      const n = t * 0.5 * dwarfRate(S3);
+      oreOdds(S3.mlv).forEach((p, i) => {
+        const k = Math.floor(n * p), l = pieceLoot(S3, i, false, () => 0.5, k);
         if (!k) return;
-        a.ore.push([i, k * l.ore]);
-        S3.ore[i] += k * l.ore;
-        S3.stone += k * l.stone;
+        a.ore.push([i, l.ore]);
+        S3.ore[i] += l.ore;
+        S3.stone += l.stone;
         a.xp += k * oreXp(i);
       });
       a.lv = a.xp ? addXp(S3, a.xp) : 0;
@@ -18781,7 +19066,7 @@ void main() {
     }
     if (B.free && !S3.hunt && S3.tower < TOWER_TOP - 2 && power(S3) >= floorNeed(S3.tower + 3)) return `용사가 탑 ${S3.tower + 1}층을 넘을 만큼 강해졌습니다. 용사 창에서 탑에 들여보내세요.`;
     const name = itemName(slot, tier), r = recipe(S3, slot, tier);
-    if (r.metal >= S3.mineOpen) return `창조 레벨 ${OPEN_AT[r.metal]}부터 ${josa(MINES[r.metal].ore, "을", "를")} 빚을 수 있습니다. 광석을 주머니에 담아 레벨을 올리세요.`;
+    if (r.metal >= S3.mineOpen) return `채굴 레벨 ${OPEN_AT[r.metal]}부터 ${josa(MINES[r.metal].ore, "이", "가")} 나옵니다. 땅을 내리쳐 광석을 모으고 레벨을 올리세요.`;
     for (const [k, n] of Object.entries(r.parts)) {
       const m = monOf(Math.min(tier, 6), k);
       if (part2(m.id) < n) return S3.hunt?.id === m.id || S3.asks.some((a) => a.id === m.id) ? `용사가 ${josa(m.part, "을", "를")} 구하러 갔습니다. 그동안 광석을 모으고 주괴를 만드세요.` : power(S3) >= m.need ? `${name}에 쓸 ${josa(m.part, "이", "가")} ${n - part2(m.id)}개 더 필요합니다. 제작 창에서 용사에게 부탁하세요.` : `${josa(m.name, "을", "를")} 잡으려면 전투력이 ${fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`;
@@ -18807,7 +19092,6 @@ void main() {
       /** @type {any} */
       null
     ),
-    pour0: 0,
     time: 0,
     stop: 0,
     shake: 0,
@@ -18816,10 +19100,7 @@ void main() {
       []
     ),
     hero: spring(520, 16),
-    hole: spring(300, 11),
     bag: spring(420, 11),
-    chops: 0,
-    sticks: [{ t: 9, x: 0, y: 0, push: 1, hist: [] }, { t: 9, x: 0, y: 0, push: 1, hist: [] }],
     run: 0,
     runAt: -9,
     gain: { ore: 0, stone: 0, c: 16777215, t: 0 },
@@ -18853,7 +19134,6 @@ void main() {
     monId: "",
     heroFig: createHeroFig(S3.gear),
     gearKey: JSON.stringify(S3.gear),
-    elf: { x: 170, y: 150, t: 0 },
     warn: 0,
     dummy: spring(300, 9)
   };
@@ -18929,7 +19209,7 @@ void main() {
     wordArt.set(s, u);
     return u;
   };
-  var turns = (
+  var strikes2 = (
     /** @type {any[]} */
     []
   );
@@ -19108,7 +19388,7 @@ void main() {
     const tower = place > 10, region = tower ? place - 10 : place, deep = S3.mineOpen - 1;
     V3.biome = place > 10 ? 6 + region : region - 1;
     const b = BIOMES[V3.biome], mons = MONSTERS.filter((m) => m.region === region).flatMap((m) => MON_RAMPS[m.id]);
-    const loose = [INK, 16777215, 16774848, 16756800, 16776160, 16774064, 15332800, 16050904, 14207168, 16765040, 16097340, 16053486, 15759992, 14697540, 10231344, 1837600, 15764020, 16762970, 15764100, 12600424, ...VOID, ...NIGHT];
+    const loose = [INK, 16777215, 16774848, 16756800, 16776160, 16774064, 15332800, 16050904, 14207168, 16765040, 16097340, 16053486, 15759992, 14697540, 10231344, 1837600, 15764020, 16762970, 15764100, 12600424, ...SOIL2[S3.mineOpen - 1], 3420234, 5262440, 6578304, 8157336, 11052224, 16042144, ...NIGHT];
     const mobs = MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
     const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 && !tower ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};
     const colors = buildPalette({ colors: [...loose, ...b.wall ?? [], ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(MIX).map((x) => x.color), ...guardColors(GUARDS.find((m) => m.region === region))], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
@@ -19137,14 +19417,13 @@ void main() {
     V3.time += dt;
     S3.play += dt;
     F0.tick(dt);
-    for (let i = turns.length - 1; i >= 0; i--) if ((turns[i].t += dt) > 0.4) turns.splice(i, 1);
-    V3.pour0 = Math.max(0, V3.pour0 - dt);
+    for (let i = strikes2.length - 1; i >= 0; i--) if ((strikes2[i].t += dt) > 0.22) strikes2.splice(i, 1);
     {
       const n = V3.gain;
       if ((n.t -= dt) <= 0 && (n.ore || n.stone)) {
         n.t = 0.28;
-        if (n.ore) num(inX(BAG.x), BAG.y - 24, `+${dig(n.ore)}`, n.c, n.ore > 9);
-        if (n.stone) num(inX(HOLE.x), HOLE.y - 18, `+${dig(n.stone)}`, 14201087, false);
+        if (n.ore) num(inX(BAG.x), FY2 - 34, `+${dig(n.ore)}`, n.c, n.ore > 9);
+        if (n.stone) num(inX(BAG.x) + 30, FY2 - 24, `+${dig(n.stone)}`, 16774876, false);
         n.ore = n.stone = 0;
       }
     }
@@ -19194,10 +19473,9 @@ void main() {
     }
     if (V3.enter && B.free && !S3.hunt && !S3.asks.length && !V3.gift && (V3.climbT = (V3.climbT ?? 0) + dt) > 1.2) startClimb();
     if ((hitClock -= dt) <= 0) hitCount = 0;
-    for (const s of [V3.hero, V3.hole, V3.bag, V3.anvil, V3.bellows, V3.furnace]) step2(s, dt);
+    for (const s of [V3.hero, V3.bag, V3.anvil, V3.bellows, V3.furnace]) step2(s, dt);
     for (const s of V3.foe.values()) step2(s, dt);
     V3.trail += ((/run|dash|blink|slash|spin/.test(B.hero.act) ? 0.75 : B.hero.act === "pray" ? 0 : 0.18) - V3.trail) * Math.min(1, dt * 12);
-    for (const k of V3.sticks) k.t += dt;
     V3.hammerT += dt;
     V3.fire = Math.max(0, V3.fire - dt * 1.4);
     V3.holy = Math.max(0, V3.holy - dt);
@@ -19354,82 +19632,53 @@ void main() {
       fx.circle(x, y, r0 * 0.62, c, a);
     };
     if (seen(0)) {
-      const X = roomX2(0), c = X + 120, F = F0;
-      halo(X + HOLE.x, HOLE.y, 26 + Math.round(Math.sin(t * 3)), 10115824, 0.07);
-      const reach = Math.max(0, V3.hole.x) * 5 + stats(S3).pull;
-      batch.style(ST.prop);
-      drawHole(batch, X + HOLE.x, HOLE.y, HOLE.r - 1 + reach, calm ? 0 : t);
+      const X = roomX2(0), F = F0, st = stats(S3), gx = X + OX2;
+      fx.style(FL2.back);
+      for (let i = 0; i < 4; i++) fx.rect(gx, FY2 - 2 - i * 3, GW, 3, 16762954, 0.16 - i * 0.04);
+      batch.style(ST.town);
+      batch.rect(gx, FY2 - 1, GW, 1, GOLD[2]);
       {
         const a = near(V3.bag.x * 0.55, 40);
         ink.pouch.shape(a, V3.pouch.fig, () => V3.pouch.build(a));
-        ink.pouch.draw(batch, X + BAG.x, BAG.y + 21);
+        batch.style(ST.prop);
+        ink.pouch.draw(batch, gx + BAG.x, FY2);
       }
-      const rank = rankOf(S3), P0 = V3.pour0 / 0.35;
-      fx.style(FL2.back);
-      if (P0 > 0) fx.poly([X + 92, 112, X + 148, 112, X + 172, 140, X + 68, 140], 16774860, quant(P0 * 0.12, 50));
-      for (const p of F.pieces) if (p.gold && p.m >= 0 && !p.aim) fx.circle(X + p.x, p.y, 7, 16762954, 0.16);
-      for (const p of F.pieces) {
-        const u = p.aim ? p.at / (p.how === "pull" ? 0.6 : 0.3) : 0;
-        batch.style(p.aim ? ST.ore : p.low ? ST.tool : ST.piece);
-        drawPiece(batch, p, X + p.x, p.y, p.aim && u > 0.75 ? 0.6 : 1);
-      }
-      for (const i of [0, 1]) {
-        const K2 = V3.sticks[i], d = i ? 1 : -1, R3 = TIPS[i], u = Math.min(1, K2.t / 0.2), sway = Math.sin(t * 2.4 + i * 2) * 1.2;
-        let x = R3.x, y = R3.y + sway;
-        if (u < 1) {
-          const ex = K2.x + d * 27 * K2.push, ey = K2.y - 5, q = u < 0.4 ? u / 0.4 : (u - 0.4) / 0.6;
-          if (u < 0.4) {
-            x = K2.x + (ex - K2.x) * (1 - (1 - q) ** 2);
-            y = K2.y + (ey - K2.y) * q;
-          } else {
-            const z = q * q * (3 - 2 * q);
-            x = ex + (R3.x - ex) * z;
-            y = ey + (R3.y - ey) * z;
-          }
+      batch.style(ST.piece);
+      drawGround(batch, F, X, S3.mineOpen - 1, t);
+      batch.style(ST.tool);
+      for (const d of F.dwarves) drawDwarf(batch, gx + d.x, OY2 + d.y, d.face, d.id, d.walk, d.swing, t);
+      if (S3.tab === "mine" && !F.ending) {
+        const h = F.hand, R3 = reach(S3), x = Math.floor(gx + h.x), y = Math.floor(OY2 + h.y);
+        if (h.on || h.hover) {
+          fx.style(FL2.add);
+          fx.ring(x + 0.5, y + 0.5, R3 + 1.5 + Math.sin(t * 8), 1, 16774860, h.on ? 0.55 : 0.3);
+          for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) fx.rect(x + a * Math.round(R3 + 4), y + b * Math.round(R3 + 4), 1, 1, 16774860, 0.8);
         }
-        const hx = 120 + d * 62 + (x - R3.x) * 0.25, glow2 = 0.2 + rank * 0.03 + (1 - u) * 0.18;
-        K2.hist.push([x, y]);
-        if (K2.hist.length > 6) K2.hist.shift();
-        fx.style(FL2.back);
-        for (let k = 1; k < 6; k++) fx.glow(X + x + (hx - x) * k / 6, y + (189 - y) * k / 6, 9 + rank, 16769162, quant(glow2 * 0.8, 50));
+      }
+      for (const q of strikes2) {
+        const k = 1 - q.t / 0.22, [x, y] = q.pts[0], a = quant(k, 8), px2 = gx + x, py = OY2 + y;
         fx.style(FL2.add);
-        if (u < 1) for (let k = 1; k < K2.hist.length; k++) {
-          const [ax, ay] = K2.hist[k - 1], [bx2, by] = K2.hist[k];
-          fx.band(X + ax, ay, X + bx2, by, k * 1.2, k * 1.2 + 1.2, 16774860, quant(k * 0.08, 25));
+        if (q.pillar) {
+          const w = (q.pillar === 1 ? 5 : 14) * (0.4 + 0.6 * k);
+          fx.rect(px2 - w / 2, 0, w, FY2, 16769162, a * 0.4);
+          fx.rect(px2 - w / 4, 0, w / 2, FY2, 16776160, a * 0.8);
         }
+        if (q.bolt) {
+          drawBolt(fx, px2 + Math.sin(q.seed) * 26, 0, px2, py, q.seed, a, 0.8 + q.bolt * 0.12);
+          for (let i = 1; i < q.pts.length; i++) drawBolt(fx, gx + q.pts[i - 1][0], OY2 + q.pts[i - 1][1], gx + q.pts[i][0], OY2 + q.pts[i][1], q.seed + i, a, 0.8, pace.half);
+        } else if (!q.pillar) fx.poly([px2 - 2, OY2 - 2, px2 + 2, OY2 - 2, px2 + 1 + q.r * 0.5, py, px2 - q.r * 0.5, py], 16774860, a * 0.5);
+        q.pts.forEach((p, i) => {
+          if (!i && !pace.half) fx.glow(gx + p[0], OY2 + p[1], q.r * 1.5 + 5, 16769162, a * 0.6);
+          else fx.circle(gx + p[0], OY2 + p[1], (q.r * 0.7 + 2) * k, 16769162, a * 0.35);
+        });
         batch.style(ST.bit);
-        drawStick(batch, X + x, y, X + hx, 189, rank, calm ? 0 : t + i * 0.6);
-        fx.style(FL2.add);
-        fx.glow(X + x, y, 11 + rank * 2 + Math.sin(t * 5 + i) * 1.5, 16769162, quant(glow2 + 0.12, 25));
-        batch.style(ST.bit);
-        drawStar(batch, X + x, y, (u < 1 ? 5 : 2.4 + Math.sin(t * 4 + i * 3) * 1.4) + rank * 0.5, HOLY[3]);
-        for (let k = 0; k < 2 + rank; k++) {
-          const a = t * (1.3 + k * 0.13) + k * 2.4 + i, q = (t * 0.6 + k * 0.37) % 1;
-          batch.rect(Math.round(X + x + Math.cos(a) * (6 + k)), Math.round(y - q * 13 + Math.sin(a) * 3), 1, 1, q < 0.5 ? HOLY[3] : GOLD[3]);
-        }
+        drawStar(batch, px2, py, (3 + q.r * 0.7) * k, HOLY[3]);
       }
-      for (const f of turns) {
-        const k = f.t / 0.4, x = X + (f.p.aim ? f.x : f.p.x), y = f.p.aim ? f.y : f.p.y;
+      for (const m of F.meteors) if (m.t > 0) {
+        const u = m.t / 0.3;
         fx.style(FL2.add);
-        fx.glow(x, y, 6 + k * 12, f.c, quant((turns.length > 5 ? 0.25 : 0.6) * (1 - k), 25));
         batch.style(ST.bit);
-        drawStar(batch, x, y, (k < 0.35 ? k * 2 : (1 - k) * 1.08) * (turns.length > 5 ? 5 : 9), k < 0.5 ? HOLY[3] : f.c);
-      }
-      if (stats(S3).spirit) {
-        const E2 = V3.elf, prey = F.pieces.find((p) => p.how === "spirit" && p.aim), ex = prey ? prey.x : 176 + Math.sin(t * 1.6) * 8, ey = prey ? prey.y - 9 : 134 + Math.cos(t * 2.7) * 5;
-        E2.x += (ex - E2.x) * (prey ? 0.35 : 0.08);
-        E2.y += (ey - E2.y) * (prey ? 0.35 : 0.08);
-        const sx = Math.round(X + E2.x), sy = Math.round(E2.y), w = Math.sin(t * 18) * 3;
-        halo(sx, sy, 14, 16774876, 0.12);
-        batch.style(ST.bit);
-        for (const f of [-1, 1]) {
-          batch.tri(sx + f * 3, sy - 2, sx + f * 14, sy - 9 + w, sx + f * 4, sy + 5, INK);
-          batch.tri(sx + f * 4, sy - 1, sx + f * 12, sy - 7 + w, sx + f * 5, sy + 3, HOLY[1]);
-        }
-        batch.ellipse(sx, sy, 6, 6, 0, INK);
-        batch.ellipse(sx, sy, 5, 5, 0, HOLY[3]);
-        batch.rect(sx - 2, sy - 1, 1, 3, INK);
-        batch.rect(sx + 2, sy - 1, 1, 3, INK);
+        drawMeteor(batch, fx, gx + m.x + m.side * (1 - u) * 46, OY2 + m.y - (1 - u) * (m.y + OY2 + 14), 6 + reach(S3) * 0.25, m.side, t, pace.half);
       }
     }
     if (seen(1)) {
@@ -19460,6 +19709,10 @@ void main() {
       }
       batch.style(ST.tool);
       ink.bel.draw(batch, c - 62, FY2);
+      if (stats(S3).auto) {
+        batch.style(ST.ore);
+        drawDwarf(batch, c - 84, FY2 - 6, 1, 3, 1, 0.24, t * 0.6);
+      }
       if (V3.pour) {
         const u = V3.pour.t, m = METAL[V3.pour.metal];
         batch.style(ST.glow);
@@ -19779,10 +20032,6 @@ void main() {
       throw e;
     }
     G.app = { loop, renderer: app };
-    for (let i = 0; i < 8; i++) {
-      F0.make();
-      F0.tick(2);
-    }
     G.ui.start();
     if (!Q4.get("hold")) loop.start();
     if (Q4.get("dev")) {
