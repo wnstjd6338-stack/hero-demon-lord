@@ -50,7 +50,7 @@ export function createWheel(canvas, sfx) {
   }
   function digits(t) {
     const w = turn(t), n = run.wheel.length, k = TAU / n, lit = t > AT.mul && t < AT.open + 0.2, blink = Math.floor(t * 12) & 1;
-    for (let s = 0; s < n; s++) { const [px, py] = spot(62, w + (s + 0.5) * k), v = run.wheel[s], hot = lit && v > 1; font.draw(ui, String(v), Math.round(px), Math.round(py) - 4 - (hot ? 1 : 0), { font: v > 1 ? FONT_BOLD : FONT_UI, color: hot && blink ? 0xffffff : v > 1 ? 0xfff6cc : 0xb6b1cf, outline: INK, align: 'center' }); }
+    for (let s = 0; s < n; s++) { const [px, py] = spot(62, w + (s + 0.5) * k), v = run.wheel[s], hot = lit && v > 1; font.draw(ui, `x${v}`, Math.round(px), Math.round(py) - 4 - (hot ? 1 : 0), { font: v > 1 ? FONT_BOLD : FONT_UI, color: hot && blink ? 0xffffff : v > 1 ? 0xfff6cc : 0xb6b1cf, outline: INK, align: 'center' }); }
   }
   /** 알의 자리 [x, 바닥 y, 뜬 높이]: 블랙홀에서 판으로 떨어져 통통 튀며 돌다가 제 칸에 앉고, 문이 열리면 가운데로 */
   function place(b, t) {

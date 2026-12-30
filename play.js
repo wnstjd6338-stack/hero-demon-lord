@@ -19874,7 +19874,7 @@ void main() {
       const w = turn(t), n = run.wheel.length, k = TAU28 / n, lit = t > AT3.mul && t < AT3.open + 0.2, blink = Math.floor(t * 12) & 1;
       for (let s = 0; s < n; s++) {
         const [px2, py] = spot(62, w + (s + 0.5) * k), v = run.wheel[s], hot2 = lit && v > 1;
-        font_exports.draw(ui, String(v), Math.round(px2), Math.round(py) - 4 - (hot2 ? 1 : 0), { font: v > 1 ? FONT_BOLD : FONT_UI, color: hot2 && blink ? 16777215 : v > 1 ? 16774860 : 11973071, outline: INK, align: "center" });
+        font_exports.draw(ui, `x${v}`, Math.round(px2), Math.round(py) - 4 - (hot2 ? 1 : 0), { font: v > 1 ? FONT_BOLD : FONT_UI, color: hot2 && blink ? 16777215 : v > 1 ? 16774860 : 11973071, outline: INK, align: "center" });
       }
     }
     function place2(b, t) {
