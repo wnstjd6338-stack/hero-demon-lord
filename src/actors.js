@@ -127,11 +127,6 @@ export function createMonster(id) {
 
 // ---- 신의 도구 ----
 const K = 0.74;                                          // 용사와 어울리는 크기
-/** 아공간 주머니: 광석을 삼키면 부풉니다 */
-export function createPouch() {
-  const f = make([96, 90], { back: { ramp: WOOD, dim: 1 }, sack: { ramp: WOOD, finish: 'gloss' }, mouth: { ramp: [INK], flat: true }, rope: { ramp: GOLD }, gem: { ramp: METAL[4], flat: true, base: 3 }, star: { ramp: HOLY, flat: true, base: 3, outline: false } }, [48, 82]), P = f.part;
-  return { fig: f, build(sq) { f.begin({ sy: K * (1 - sq * 0.8), sx: K * (1 + sq) }); f.poly([[-17, 36], [-22, 52], [-8, 47], [0, 54], [9, 47], [22, 52], [17, 36]], P.back); f.ellipse(0, 41, 14, 6, P.mouth); f.poly([[-3, 41], [0, 45], [3, 41], [0, 38]], P.star); f.poly([[-13, 34], [-24, 20], [-23, 6], [-12, 0], [12, 0], [23, 6], [24, 20], [13, 34]], P.sack); f.capsule(-15, 35, 15, 35, 3, 3, P.rope); f.ellipse(0, 17, 5, 5, P.gem); f.finish(); } };
-}
 export function createForge() {
   const f = make([96, 60], { foot: { ramp: IRON, base: 2 }, body: { ramp: IRON, finish: 'metal', base: 3 } }, [48, 54]), P = f.part, h = make([120, 120], { haft: { ramp: WOOD }, head: { ramp: IRON, finish: 'metal', base: 4 }, band: { ramp: GOLD, flat: true }, cuff: { ramp: GOLD }, hand: { ramp: HOLY } }, [60, 60]), Q = h.part;
   return { anvil: f, hammer: h,

@@ -10,8 +10,8 @@ import { createBattle, CAMP } from './battle.js';
 import { createUi } from './ui.js';
 import { rampOf } from './icons.js';
 import { sfx } from './sfx.js';
-import { GH, GW, OX, OY, createGround } from './dig.js';
-import { SOIL, drawBolt, drawDwarf, drawGround, drawMeteor, drawStar, oreColor } from './dig-art.js';
+import { GH, GW, HOLE, OX, OY, createGround } from './dig.js';
+import { SOIL, drawBolt, drawDwarf, drawGround, drawHole, drawMeteor, drawStar, oreColor } from './dig-art.js';
 import { boundsOf, paintLife, paintRise, paintVillage } from './village-art.js';
 
 const { VW, VH, SHOW, GY, FY, FY0, roomX } = W, KEY = 'demonlord-save-1', TAU = Math.PI * 2;
@@ -31,16 +31,16 @@ const G = {
   tabs: ['mine', 'smelt', 'craft', 'hero', 'bless'], room() { return { mine: 0, smelt: 1, craft: 2, hero: 3, bless: 3 }[S.tab]; },
 };
 const part = (id) => S.parts[id] ?? 0;
-// ---- 천벌 채굴: 땅을 내리쳐 부수고, 흘러내린 광석을 주머니에 담습니다 ----
-const sound = (n, a = 0) => { if (S.tab === 'mine') sfx.play(n, a); }, inX = (x) => roomX(0) + OX + x, inY = (y) => OY + y, BAG = { x: GW / 2, y: GH };
+// ---- 천벌 채굴: 땅을 내리쳐 부수고, 부서진 것은 모두 블랙홀이 삼킵니다 ----
+const sound = (n, a = 0) => { if (S.tab === 'mine') sfx.play(n, a); }, inX = (x) => roomX(0) + OX + x, inY = (y) => OY + y;
 const F0 = createGround(S, (type, e) => {
   if (type === 'strike') { const [x, y] = e.pts[0], st = D.stats(S); add(strikes, { pts: e.pts, t: 0, r: e.r, seed: Math.random() * 9, pillar: st.pillar, bolt: st.bolt }, 3); if (e.n) sound(st.bolt ? 'zap' : 'poke', D.rankOf(S)); if (e.ores) sound('gem'); if (S.tab !== 'mine') return; if (e.n > 60) shake(Math.min(2.6, e.n / 110)); for (const [i, p] of e.pts.entries()) if (i < 4) sparks(inX(p[0]), inY(p[1]), i ? 3 : 4, W.HOLY); if (e.n) burst(inX(x), inY(y), Math.min(9, 2 + e.n / 12), SOIL[S.mineOpen - 1].slice(2), 80 + e.r * 6); }
   else if (type === 'boom') { sound('boom'); if (S.tab === 'mine') { shake(3.4); ring(inX(e.x), inY(e.y), e.r * 1.6, 0xffb040); if (rings.length < 6) ring(inX(e.x), inY(e.y), e.r * 2.4, 0xfff6cc); burst(inX(e.x), inY(e.y), 12, SOIL[S.mineOpen - 1].slice(2), 220); sparks(inX(e.x), inY(e.y), 14, W.FIRE); } }
   else if (type === 'fall') { sound('rumble'); if (S.tab === 'mine') { shake(1 + Math.min(3, e.n / 200)); dust(inX(e.x), inY(e.y), 10); } }
   else if (type === 'dwarf') { sound('pick'); if (S.tab === 'mine' && e.n) burst(inX(e.x), inY(e.y), 2, SOIL[S.mineOpen - 1].slice(2), 60); }
   else if (type === 'clear') { sfx.play(S.tab === 'mine' ? 'crash' : ''); if (S.tab === 'mine') { shake(e.age > 6 ? 5 : 2); word(120, 134, '와르르!', 0xffd76a); for (let i = 0; i < 40; i++) bit(inX(rand(0, GW)), inY(rand(0, GH)), rand(-60, 60), rand(-90, 20), pick1(SOIL[S.mineOpen - 1].slice(2)), { life: rand(0.4, 0.8), s: 2 }); } }
-  else if (type === 'store') { V.bag.v += V.bag.x > 0.2 ? 1 : e.gold ? 7 : 3; V.run = V.time - V.runAt < 0.8 ? V.run + 1 : 0; V.runAt = V.time; if (V.run % 3 === 0) sound('store', (V.run / 3) % 13); if (S.tab === 'mine') sparks(inX(e.x), FY0 - 2, e.gold ? 3 : 1, e.gold ? W.GOLD : W.METAL[e.m]); V.gain.ore += e.ore; V.gain.stone += e.stone; V.gain.c = oreColor(e.m, e.gold); }
-}); G.field = F0; if (calm) F0.flow = 60;
+  else if (type === 'store') { V.hole.v += V.hole.x > 0.3 ? 0.5 : e.gold ? 7 : 3; V.run = V.time - V.runAt < 0.8 ? V.run + 1 : 0; V.runAt = V.time; if (V.run % 3 === 0) sound('store', (V.run / 3) % 13); if (S.tab === 'mine') sparks(inX(HOLE.x), inY(HOLE.y - 6), e.gold ? 3 : 1, e.gold ? W.GOLD : W.METAL[e.m]); V.gain.ore += e.ore; V.gain.stone += e.stone; V.gain.c = oreColor(e.m, e.gold); }
+}); G.field = F0;
 /** 새 광석을 열었습니다: 채굴 화면으로 돌아가 땅이 무너지고 새 지층이 나옵니다 */
 function deeper() {
   S.mineOpen = D.veins(S); S.load = S.mineOpen - 1; const t = S.load, c = W.METAL[t], x = roomX(0) + 120; G.setTab('mine'); F0.finish();
@@ -131,9 +131,9 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const spring = (k = 420, c = 15) => ({ x: 0, v: 0, k, c });
 const step = (s, dt) => { s.v += (-s.k * s.x - s.c * s.v) * dt; s.x += s.v * dt; s.x = Math.max(-0.42, Math.min(0.5, s.x)); };
 const V = {
-  enter: false, cheer: 0, rise: /** @type {any} */ (null), time: 0, stop: 0, shake: 0, later: /** @type {any[]} */ ([]), hero: spring(520, 16), bag: spring(420, 11), run: 0, runAt: -9, gain: { ore: 0, stone: 0, c: 0xffffff, t: 0 }, anvil: spring(600, 16), bellows: { x: 0, v: 0, k: 60, c: 13 }, furnace: spring(380, 12), foe: new Map(),
+  enter: false, cheer: 0, rise: /** @type {any} */ (null), time: 0, stop: 0, shake: 0, later: /** @type {any[]} */ ([]), hero: spring(520, 16), hole: spring(420, 11), run: 0, runAt: -9, gain: { ore: 0, stone: 0, c: 0xffffff, t: 0 }, anvil: spring(600, 16), bellows: { x: 0, v: 0, k: 60, c: 13 }, furnace: spring(380, 12), foe: new Map(),
   hammerT: 9, fire: 0, holy: 0, pour: /** @type {any} */ (null), gift: /** @type {any} */ (null), ghosts: /** @type {any[]} */ ([]), trail: 0,
-  pouch: A.createPouch(), forge: A.createForge(), bel: A.createBellows(), monFig: /** @type {any} */ (null), monId: '', heroFig: A.createHeroFig(S.gear), gearKey: JSON.stringify(S.gear), warn: 0, dummy: spring(300, 9),
+  forge: A.createForge(), bel: A.createBellows(), monFig: /** @type {any} */ (null), monId: '', heroFig: A.createHeroFig(S.gear), gearKey: JSON.stringify(S.gear), warn: 0, dummy: spring(300, 9),
 };
 const cam = { x: roomX(G.room()), y: 0, shakeX: 0, shakeY: 0 };
 /** 화면 폭: 기기의 픽셀에 정수 배율로 가장 크게 차도록 좌우의 돌벽까지 자릅니다 */
@@ -202,7 +202,7 @@ let place = S.hunt ? D.MON[S.hunt.id].region : 1;        // 지금 그려진 지
 function bakeNow() {
   const tower = place > 10, region = tower ? place - 10 : place, deep = S.mineOpen - 1; V.biome = place > 10 ? 6 + region : region - 1;
   const b = W.BIOMES[V.biome], mons = D.MONSTERS.filter((m) => m.region === region).flatMap((m) => A.MON_RAMPS[m.id]);
-  const loose = [W.INK, 0xffffff, 0xfff6c0, 0xffb040, 0xfffbe0, 0xfff3b0, 0xe9f5c0, 0xf4ead8, 0xd8c8c0, 0xffd070, 0xf5a03c, 0xf4f4ee, 0xf07a78, 0xe04444, 0x9c1e30, 0x1c0a20, 0xf08a34, 0xffc85a, 0xf08a84, 0xc04468, ...SOIL[S.mineOpen - 1], 0x34304a, 0x504c68, 0x646080, 0x7c7898, 0xa8a4c0, 0xf4c8a0, ...W.NIGHT];
+  const loose = [W.INK, 0x05030a, 0xffffff, 0xfff6c0, 0xffb040, 0xfffbe0, 0xfff3b0, 0xe9f5c0, 0xf4ead8, 0xd8c8c0, 0xffd070, 0xf5a03c, 0xf4f4ee, 0xf07a78, 0xe04444, 0x9c1e30, 0x1c0a20, 0xf08a34, 0xffc85a, 0xf08a84, 0xc04468, ...SOIL[S.mineOpen - 1], 0x34304a, 0x504c68, 0x646080, 0x7c7898, 0xa8a4c0, 0xf4c8a0, ...W.NIGHT];
   const mobs = D.MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
   const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 && !tower ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};   // 받은 그림의 색은 그대로 나오게
   const colors = buildPalette({ colors: [...loose, ...(b.wall ?? []), ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(D.MIX).map((x) => x.color), ...A.guardColors(D.GUARDS.find((m) => m.region === region))], ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
@@ -217,7 +217,7 @@ function update(dt) {
   V.time += dt; S.play += dt;
   F0.tick(dt);
   for (let i = strikes.length - 1; i >= 0; i--) if ((strikes[i].t += dt) > 0.22) strikes.splice(i, 1);
-  { const n = V.gain; if ((n.t -= dt) <= 0 && (n.ore || n.stone)) { n.t = 0.28; if (n.ore) num(inX(BAG.x), FY0 - 34, `+${dig(n.ore)}`, n.c, n.ore > 9); if (n.stone) num(inX(BAG.x) + 30, FY0 - 24, `+${dig(n.stone)}`, 0xfff6dc, false); n.ore = n.stone = 0; } }
+  { const n = V.gain; if ((n.t -= dt) <= 0 && (n.ore || n.stone)) { n.t = 0.28; if (n.ore) num(inX(HOLE.x), FY0 - 20, `+${dig(n.ore)}`, n.c, n.ore > 9); if (n.stone) num(inX(HOLE.x) + 32, FY0 - 10, `+${dig(n.stone)}`, 0xfff6dc, false); n.ore = n.stone = 0; } }
   for (let i = V.later.length - 1; i >= 0; i--) { const l = V.later[i]; l[0] -= dt; if (l[0] <= 0) { V.later.splice(i, 1); l[1](); } }
   // 자동화
   const st = D.stats(S);
@@ -231,7 +231,7 @@ function update(dt) {
   let bt = dt; if (V.stop > 0) { V.stop -= dt; bt = dt * 0.08; } if (!busy) B.tick(bt); step(V.dummy, dt); if (B.free && !S.hunt && S.asks.length && !V.gift && (V.askT = (V.askT ?? 0) + dt) > 1.6) { V.askT = 0; depart(S.asks.shift()); }
   if (V.enter && B.free && !S.hunt && !S.asks.length && !V.gift && (V.climbT = (V.climbT ?? 0) + dt) > 1.2) startClimb();
   if ((hitClock -= dt) <= 0) hitCount = 0;
-  for (const s of [V.hero, V.bag, V.anvil, V.bellows, V.furnace]) step(s, dt); for (const s of V.foe.values()) step(s, dt);
+  for (const s of [V.hero, V.hole, V.anvil, V.bellows, V.furnace]) step(s, dt); for (const s of V.foe.values()) step(s, dt);
   V.trail += ((/run|dash|blink|slash|spin/.test(B.hero.act) ? 0.75 : B.hero.act === 'pray' ? 0 : 0.18) - V.trail) * Math.min(1, dt * 12);
   V.hammerT += dt; V.fire = Math.max(0, V.fire - dt * 1.4); V.holy = Math.max(0, V.holy - dt); V.warn = Math.max(0, V.warn - dt);
   if (V.cheer > 0) V.cheer -= dt; if (V.rise && (V.rise.t += dt) > 1.1) { if (B.camp) { const [x0, y0, x1] = boundsOf(V.rise.id); ring((x0 + x1) / 2, (y0 + GY) / 2, 40, 0xffdf6c, 1); burst((x0 + x1) / 2, GY - 8, 16, [0xffffff, 0xffdf6c, 0xf4bc50], 130, { scr: 1 }); shake(2); } V.rise = null; } else if (V.rise && B.camp && !calm) { const [x0, , x1] = boundsOf(V.rise.id); if (Math.random() < 0.5) dust(rand(x0, x1), GY - 5, 2, 1); }
@@ -250,7 +250,7 @@ const FL = { add: { blend: 'add', lit: false, z: 0.32, gain: 1 }, alpha: { blend
 /** 도장: 빚어 둔 도트를 그대로 다시 찍습니다. key(자세)가 같으면 새로 빚지 않습니다 */
 const stamp = (keep = 0) => { let a = /** @type {number[]} */ ([]); const rec = { rect: (x, y, w, h, c) => { a.push(x, y, w, h, c); } }, kept = new Map(); let last = /** @type {any} */ (null);   // keep: 되풀이되는 자세를 몇 개까지 기억할지
   return { shape(key, fig, build) { if (key !== last) { last = key; const old = keep ? kept.get(key) : null; if (old) a = old; else { build(); if (keep) { a = []; if (kept.size >= keep) kept.delete(kept.keys().next().value); kept.set(key, a); } else a.length = 0; fig.draw(rec, 0, 0); } } return this; }, draw(b, x, y) { for (let i = 0; i < a.length; i += 5) b.rect(x + a[i], y + a[i + 1], a[i + 2], a[i + 3], a[i + 4]); } }; };
-const ink = { town: stamp(), hero: stamp(), pouch: stamp(40), bel: stamp(), anvil: stamp(), hammer: stamp(), foe: new Map() }, foeInk = (id) => { let m = ink.foe.get(id); if (!m) { if (ink.foe.size > 40) ink.foe.clear(); ink.foe.set(id, (m = stamp())); } return m; };
+const ink = { town: stamp(), hero: stamp(), bel: stamp(), anvil: stamp(), hammer: stamp(), foe: new Map() }, foeInk = (id) => { let m = ink.foe.get(id); if (!m) { if (ink.foe.size > 40) ink.foe.clear(); ink.foe.set(id, (m = stamp())); } return m; };
 /** 느린 기기: 한 프레임의 계산이 오래 걸리면 자세만 초당 30번으로 (움직임과 이펙트는 그대로 60) */
 const pace = { ms: 0, half: false, note(ms) { pace.ms += (ms - pace.ms) * 0.05; if (!pace.half && pace.ms > 8) pace.half = true; else if (pace.half && pace.ms < 3) pace.half = false; } };
 const beat = (n = 0) => pace.half ? Math.floor((V.time * 60 + n + 0.5) / 2) : V.time;
@@ -267,9 +267,8 @@ function render(r) {
   // 신의 공간
   const seen = (i) => Math.abs(roomX(i) - cx) < VW, halo = (x, y, r0, c, a) => { fx.style(FL.back); fx.circle(x, y, r0, c, a); fx.circle(x, y, r0 * 0.62, c, a); };
   if (seen(0)) {
-    const X = roomX(0), F = F0, st = D.stats(S), gx = X + OX; fx.style(FL.back); for (let i = 0; i < 4; i++) fx.rect(gx, FY0 - 2 - i * 3, GW, 3, 0xffc84a, 0.16 - i * 0.04); batch.style(ST.town); batch.rect(gx, FY0 - 1, GW, 1, W.GOLD[2]);   // 알갱이를 받는 빛의 바닥
-    { const a = near(V.bag.x * 0.55, 40); ink.pouch.shape(a, V.pouch.fig, () => V.pouch.build(a)); batch.style(ST.prop); ink.pouch.draw(batch, gx + BAG.x, FY0); }
-    batch.style(ST.piece); drawGround(batch, F, X, S.mineOpen - 1, t);
+    const X = roomX(0), F = F0, st = D.stats(S), gx = X + OX;
+    batch.style(ST.piece); drawGround(batch, F, X, S.mineOpen - 1, t); batch.style(ST.piece); drawHole(batch, fx.style(FL.add), X, t, quant(Math.max(0, Math.min(1, V.hole.x)), 8));
     batch.style(ST.tool); for (const d of F.dwarves) drawDwarf(batch, gx + d.x, OY + d.y, d.face, d.id, d.walk, d.swing, t);
     if (S.tab === 'mine' && !F.ending) {   // 조준점: 어두운 테를 둘러 어디서나 보입니다
       const h = F.hand, R = Math.round(D.reach(S) + 1.5), x = Math.floor(gx + h.x), y = Math.floor(OY + h.y), c = h.idle < 1 ? 0xffdf6c : 0xffffff; batch.style(ST.bit);

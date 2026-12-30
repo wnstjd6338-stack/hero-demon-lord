@@ -10,7 +10,7 @@ function play(seed, verbose, acc = 0.75) {
   let towerStone = 0; const homes = [], climbs = [], m1 = (t) => (t / 60).toFixed(0);
   const rnd = seeded(seed), S = D.fresh(), B = createBattle(S, (t, e) => { if (t === 'travel') B.arrive(e.home); if (t === 'floor') { towerStone += e.stone; } if (t === 'wall') climbs.push(`${m1(S.play)}분 ${e.from}→${S.tower}`); if (t === 'travel' && e.home) trips++; }, rnd), M = D.MONSTERS, log = [], got = [];
   let last = 0, maxAt = 0, trips = 0, away = 0, T = 0, busy = Number(process.env.BUSY) || 1, hand = 0, craft = 0, auto = 0, pumped = 0, dots = 0, layers = 0, goal = /** @type {any} */ (null);
-  const field = createGround(S, (t, e) => { if (t === 'store') { mineStone += e.stone; dots += e.count; } if (t === 'layer') layers++; }, rnd); field.flow = 40;
+  const field = createGround(S, (t, e) => { if (t === 'store') { mineStone += e.stone; dots += e.count; } if (t === 'layer') layers++; }, rnd);
   let redo = 0, broken = 0, mineStone = 0;
   // 전투력이 모자라면 품질이 가장 낮은 장비를 다시 만듭니다
   const weakest = () => { let b = null; for (const sl of D.SLOTS) { const g = S.gear[sl.id]; if (g && g.q < 4 && (!b || g.tier * 10 + g.q < b[2])) b = [sl.id, g.tier, g.tier * 10 + g.q]; } return b; };

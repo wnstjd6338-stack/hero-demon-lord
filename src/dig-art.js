@@ -1,23 +1,37 @@
 // 천벌 채굴의 그림: 땅의 도트, 번개와 빛기둥, 운석, 드워프
 import { FIRE, GOLD, HOLY, INK, IRON, METAL, STONE, WOOD } from './world.js';
-import { GW, GH, OX, OY } from './dig.js';
+import { GW, GH, HOLE, OX, OY } from './dig.js';
 /** 지층의 흙빛: 어두운 색부터. 새 광석이 열릴수록 다른 땅이 나옵니다 */
 export const SOIL = [[0x4a2c34, 0x6a4038, 0x7e5040, 0x94644a, 0xb88860], [0x40303a, 0x5a4448, 0x6e5654, 0x856c62, 0xae947e], [0x2c3448, 0x3e4a60, 0x4e5e74, 0x64768a, 0x8ca0ae], [0x1f3a44, 0x2c5258, 0x3a686a, 0x4e807c, 0x7caaa0], [0x36264e, 0x4c366c, 0x604886, 0x785ea0, 0xa48cc6], [0x4a1e2c, 0x6c2c34, 0x88403c, 0xa65a48, 0xd28c66]];
 const ROCKY = [0x34304a, 0x504c68, 0x646080, 0x7c7898, 0xa8a4c0];
-const img = new Uint32Array(GW * GH); let lutKey = -1, lut = /** @type {any} */ (null);
+const DEEP = GH + 26, img = new Uint32Array(GW * DEEP); let lutKey = -1, lut = /** @type {any} */ (null);
 /** 땅을 찍습니다. t는 반짝임에 씁니다 */
 export function drawGround(b, F, X, soil, t) {
   if (lutKey !== soil || lut.stamp !== b.stamp()) { const c = (r) => r.map((v) => b.color(v)); lutKey = soil; lut = { stamp: b.stamp(), ink: b.color(INK), white: b.color(0xffffff), dirt: c(SOIL[soil]), stone: c(ROCKY), gold: c(GOLD), ore: METAL.map((m) => c(m)) }; }
-  const { kind, loose, tone, seen, hurt } = F, w = Math.floor(t * 40) % 420, at = (r, i) => r[Math.max(0, Math.min(r.length - 1, i))];
+  const { kind, tone, seen, hurt } = F, w = Math.floor(t * 40) % 420, at = (r, i) => r[Math.max(0, Math.min(r.length - 1, i))];
   for (let y = 0, i = 0; y < GH; y++) for (let x = 0; x < GW; x++, i++) {
     const k = kind[i]; if (!k) { img[i] = 0; continue; } const m = (k & 15) - 3, shine = Math.abs(x + y - w) < 2, tw = tone[i];
-    if (m >= 0 && (seen[i] || loose[i])) { const r = k & 16 ? lut.gold : lut.ore[m]; img[i] = shine && tw > 1 ? lut.white : at(r, loose[i] ? 3 + (tw & 1) : (y && !kind[i - GW] ? 4 : tw > 2 ? 4 : tw > 0 ? 3 : 2)); continue; }
-    if (loose[i]) { img[i] = at(k === 2 ? lut.stone : lut.dirt, 3 + (tw & 1)); continue; }
+    if (m >= 0 && seen[i]) { const r = k & 16 ? lut.gold : lut.ore[m]; img[i] = shine && tw > 1 ? lut.white : at(r, y && !kind[i - GW] ? 4 : tw > 2 ? 4 : tw > 0 ? 3 : 2); continue; }
+
     const r = k === 2 ? lut.stone : lut.dirt; if (m >= 0 && shine && (x * 7 + y * 13) % 11 === 0) { img[i] = at(lut.dirt, 4); continue; }   // 숨은 광맥은 가끔 반짝입니다
     const up = y && !kind[i - GW], dn = y < GH - 1 && !kind[i + GW], lf = x && !kind[i - 1], rt = x < GW - 1 && !kind[i + 1];
     img[i] = dn || rt ? lut.ink : up || lf ? r[4] : hurt[i] > 0.55 && (x * 5 + y * 3) % 4 < 2 ? r[0] : k === 2 ? (x && kind[i - 1] !== 2 || y && kind[i - GW] !== 2 ? r[4] : x < GW - 1 && kind[i + 1] !== 2 || y < GH - 1 && kind[i + GW] !== 2 ? r[0] : r[1 + (tw > 1 ? 1 : 0)]) : r[1 + (tw > 2 ? 2 : tw > 0 ? 1 : 0)];
   }
-  b.image(img, GW, GH, X + OX, OY);
+  img.fill(0, GW * GH);   // 날아가는 알갱이는 땅 위에, 아래 돌바닥까지
+  for (let i = 0; i < F.grains; i++) { const x = Math.round(F.gx[i]), y = Math.round(F.gy[i]), k = F.gk[i]; if (x < 0 || y < 0 || x >= GW || y >= DEEP) continue; const m = (k & 15) - 3; img[y * GW + x] = m >= 0 ? at(k & 16 ? lut.gold : lut.ore[m], 3 + (i & 1)) : at(k === 2 ? lut.stone : lut.dirt, 3 + (i & 1)); }
+  b.image(img, GW, DEEP, X + OX, OY);
+}
+const HW = 71, HH = 43, hole = new Uint32Array(HW * HH), DISK = [METAL[4][1], METAL[4][2], METAL[4][3], GOLD[2], GOLD[3], GOLD[4], HOLY[3]];
+/** 블랙홀: 검은 구슬을 빛의 고리가 비스듬히 감고 돕니다. puff는 광석을 삼킬 때 부푸는 정도 */
+export function drawHole(b, fx, X, t, puff) {
+  const cx = X + OX + HOLE.x, cy = OY + HOLE.y, R = HOLE.r + puff * 2, A = R * 2.9, B = R * 0.95, ink = b.color(INK), black = b.color(0x05030a), c = DISK.map((v) => b.color(v)); hole.fill(0);
+  for (let j = 0, i = 0; j < HH; j++) for (let k = 0; k < HW; k++, i++) {
+    const x = k - 35, y = j - 21, d = Math.hypot(x, y), q = Math.hypot(x / A, (y - x * 0.12) / B), front = y - x * 0.12 > 0;
+    if (q > 0.5 && q <= 1 && (front || d > R)) { const w = Math.sin(Math.atan2(y / B, x / A) * 3 + q * 13 + t * 7), h = Math.max(0, Math.min(6, Math.floor((1 - q) * 11 + w * 1.3 + 0.6))); hole[i] = c[h]; }
+    else if (d <= R) hole[i] = black; else if (d <= R + 1.2) hole[i] = c[6]; else if (d <= R + 2.4) hole[i] = c[y < 0 ? 4 : 3];
+    else if (d <= R + 3.6 || q <= 1.12) hole[i] = ink;
+  }
+  b.image(hole, HW, HH, cx - 35, cy - 21); for (let i = 0; i < 3; i++) fx.ring(cx, cy, R * (3.4 - i * 0.6) + puff * 5, R * (2.2 - i * 0.6), 0xa884e0, 0.06 + puff * 0.06, 0.62);
 }
 export const oreColor = (m, gold) => (gold ? GOLD : METAL[m])[3];
 
