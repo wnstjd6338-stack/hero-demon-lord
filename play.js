@@ -13355,7 +13355,6 @@ void main() {
     AIM_SPEED: () => AIM_SPEED,
     BRANCHES: () => BRANCHES,
     BUILDINGS: () => BUILDINGS,
-    GROW: () => GROW,
     GUARDS: () => GUARDS,
     HOLE_AT: () => HOLE_AT,
     LEFT: () => LEFT,
@@ -13373,6 +13372,7 @@ void main() {
     RANKS: () => RANKS,
     REFUND: () => REFUND,
     REGIONS: () => REGIONS,
+    RISE: () => RISE,
     RISK: () => RISK,
     SET_POWER: () => SET_POWER,
     SLOTS: () => SLOTS,
@@ -13495,11 +13495,9 @@ void main() {
     { id: "craft", name: "제작", color: "#d9a7ff" },
     { id: "hero", name: "용사", color: "#ffd45c" }
   ];
-  var GROW = 3;
-  var LATE = 0.2;
-  var pay = (k) => 5.4 ** k * GROW ** Math.max(0, k - LATE);
-  var mineCost = (k, m) => 13 * pay(k) * m;
-  var depthCost = (d) => 10 * pay(d * 0.54);
+  var RISE = 3.58;
+  var mineCost = (k, m) => 13 * RISE ** k * m;
+  var depthCost = (d) => 10 * RISE ** (d * 0.54);
   var round = (n) => {
     const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1));
     return Math.round(n / p) * p;
@@ -13565,7 +13563,7 @@ void main() {
   });
   add("mine", "quick2", 4, -1, "quick1", mineCost(0, 2.4), ["hourglass", 0], "불같은 성미", "천벌이 15% 더 빨라집니다", { quick: 0.15 });
   add("mine", "stone1", 4, -3, "quick2", mineCost(1, 2.4), ["stone", 0], "신성석 감별", "신성석을 40% 더 얻습니다", { stone: 0.4 });
-  add("mine", "self", 4, -9, "dwarf4", mineCost(4, 14), ["eye", 0], "스스로 겨누는 천벌", "손을 놓고 있으면 천벌이 스스로 광맥을 찾아갑니다", { self: 1 });
+  add("mine", "self", 4, -9, "dwarf4", mineCost(4, 4.6), ["eye", 0], "스스로 겨누는 천벌", "손을 놓고 있으면 천벌이 스스로 광맥을 찾아갑니다", { self: 1 });
   add("mine", "quick3", 4, -5, "stone1", mineCost(3, 1.6), ["hourglass", 0], "찰나의 심판", "천벌이 20% 더 빨라집니다", { quick: 0.2 });
   add("mine", "genesis", 0, -13, "pick6 reach4", mineCost(6, 1.1), ["orb", 6], "천지개벽", "천벌을 내릴 때마다 운석이 쏟아지고, 광석을 2배로 얻습니다", { dmg: 20, doom: 1, ore: 1, pick: 1 });
   var REFUND = Object.fromEntries(Object.entries({ self1: [2, 2.4], eye2: [0, 3], combo1: [0, 1.8], calm1: [0, 3], twin1: [1, 1.8], twin2: [1, 3], crush1: [2, 1.8], crush2: [2, 3], triple: [3, 1.8], combo2: [3, 3], keep: [3, 3], quake1: [4, 1.8], quake2: [4, 3], smash1: [5, 1.8], smash2: [5, 3], short1: [0, 2.4], short2: [1, 2.4], short3: [2, 2.4], short4: [3, 2.4], fspirit: [4, 3], hand1: [0, 1.8], hand2: [0, 3], chop1: [1, 1], fgain1: [0, 3], flen1: [1, 1.8], fpow1: [1, 3], fgain2: [2, 2], fore: [2, 3], flen2: [3, 2], fpow2: [3, 3], fleft: [3, 2.4], fgain3: [4, 2], fgold: [4, 3], grip1: [0, 1.8], grip2: [0, 3], room1: [0, 1.8], chain1: [1, 1.8], chop2: [1, 3], many1: [1, 1.8], pull1: [2, 1.8], pull2: [2, 3], spirit1: [2, 1.8], spirit2: [2, 3], chop3: [3, 1.8], room2: [3, 1.8], many2: [3, 3], pull3: [4, 1.8], press: [4, 3], spirit3: [4, 1.8], pull4: [5, 1.8], many3: [5, 3], spirit4: [5, 3] }).map(([id, [k, m]]) => [id, round(mineCost(k, m))]));
@@ -13931,14 +13929,15 @@ void main() {
     const region = 1 + Math.floor(Math.floor((n - 1) / 10) * 0.6), boss = n % 10 === 0, m = boss ? GUARDS[region - 1] : monOf(region, n % 2 ? "a" : "b");
     return { ...m, name: boss ? `${n}층의 파수꾼` : m.name, need: floorNeed(n), floor: n };
   }
-  var floorStone = (S4, n) => Math.round(0.35 * Math.pow(1.2, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S4).stone) * (1 + stats(S4).bounty));
+  var floorStone = (S4, n) => Math.round(0.35 * Math.pow(1.085, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S4).stone) * (1 + stats(S4).bounty));
   var canClimb = (S4) => S4.tower < TOWER_TOP && power(S4) >= floorNeed(S4.tower + 1);
   var ORE_PER_INGOT = 20;
   var LEFT = 0.32;
   var crust = (S4) => [0.3, 0.45, 0.6, 0.8][S4.layer - 1] ?? 1;
   var rankOf = (S4) => stats(S4).pick;
   var divinity = (S4) => Math.round(5 * stats(S4).dmg);
-  var ORES = [[16, 0.4, 0.018], [110, 0.2, 0.026], [2e3, 0.065, 0.036], [28e4, 0.04, 0.046], [3e7, 0.026, 0.1], [8e10, 0.09, 0.065]];
+  var ORES = [[16, 0.4], [110, 0.2], [2e3, 0.065], [28e4, 0.04], [3e7, 0.026], [8e10, 0.09]];
+  var STONE = [0.018, 0.013, 85e-4, 0.011, 85e-4, 8e-3];
   var hardOf = (S4, k) => {
     const t = (k & 15) - 3;
     return t >= 0 ? ORES[t][0] * 0.55 : ORES[S4.mineOpen - 1][0] * (k === 1 ? 0.25 : 0.7);
@@ -13961,7 +13960,7 @@ void main() {
   var HOLE_AT = [3, 10, 25, 50, 90, 150, 250, 400, 600, 800];
   var holeLevel = (S4) => HOLE_AT.filter((n) => S4.layer > n).length;
   function pieceLoot(S4, t, gold, rnd = Math.random, n = 1) {
-    const s = stats(S4), k = (gold ? 5 : 1) * n * (1 + 0.1 * holeLevel(S4)), a = ORES[t][1] * 0.6 ** Math.max(0, S4.mineOpen - 1 - t) * (1 + s.ore) * k, g = ORES[t][2] * GROW ** (S4.mineOpen - 1) * (1 + s.stone) * k;
+    const s = stats(S4), k = (gold ? 5 : 1) * n * (1 + 0.1 * holeLevel(S4)), a = ORES[t][1] * 0.6 ** Math.max(0, S4.mineOpen - 1 - t) * (1 + s.ore) * k, g = STONE[S4.mineOpen - 1] * (1 + s.stone) * k;
     return { ore: Math.floor(a) + (rnd() < a % 1 ? 1 : 0), stone: Math.floor(g) + (rnd() < g % 1 ? 1 : 0) };
   }
   var veins = (S4) => {
@@ -14003,6 +14002,7 @@ void main() {
   var monHp = (m) => Math.max(12, m.need) * (m.side === "boss" ? 60 : m.side === "guard" ? 38 : 11);
   var fresh = () => ({
     v: 1,
+    unit: 3,
     tree: {},
     layer: 1,
     mineOpen: 1,
@@ -14039,7 +14039,14 @@ void main() {
     const S4 = fresh(), { load: load2, autoLoad, fever, tossed, mine, named, up, pick: pick2, dead, mlv, mxp, target, faith, lv, xp, ...rest2 } = o;
     void load2, autoLoad, mlv, mxp, fever, tossed, mine, named, dead, target, lv, xp;
     Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: "train1", faith2: "road1" }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
-    if (o.tree?.fmore) S4.stone += 49e3;
+    const unit = o.unit === 3 ? 1 : 1 / Math.max(1, 0.8 * (16.2 / RISE) ** (veins(S4) - 1));
+    S4.unit = 3;
+    if (unit < 1) {
+      S4.stone = Math.round(S4.stone * unit);
+      if (S4.pile) S4.pile = { ...S4.pile, stone: Math.round(S4.pile.stone * unit) };
+      if (S4.pour) S4.pour = { ...S4.pour, stone: Math.round(S4.pour.stone * unit) };
+    }
+    if (o.tree?.fmore) S4.stone += 9400;
     let back = 0;
     for (const id of Object.keys(o.tree ?? {})) back += REFUND[id] ?? 0;
     if (back) {
@@ -14063,7 +14070,7 @@ void main() {
       S4.furnace = { ...S4.furnace, heat: 0 };
     }
     if (st || fa) {
-      const sum = Math.round(st + fa * (1 + S4.mineOpen));
+      const sum = Math.round((st + fa * (1 + S4.mineOpen)) / (5.4 / RISE) ** (S4.mineOpen - 1));
       S4.stone += sum;
       S4.refund = { stone: sum, old: !!(up || pick2) };
     }
@@ -14114,7 +14121,7 @@ void main() {
     ROCK: () => ROCK,
     ROOMS: () => ROOMS,
     SHOW: () => SHOW,
-    STONE: () => STONE,
+    STONE: () => STONE2,
     TOP: () => TOP,
     VH: () => VH,
     VW: () => VW,
@@ -14140,7 +14147,7 @@ void main() {
   var ROCK = R4(3813196, 5589094, 7693956, 10128548, 12892360);
   var CAVE = R4(2366262, 3089733, 3878998, 4931434);
   var BRICK = R4(7091270, 10244180, 13137e3, 15508616);
-  var STONE = R4(6051960, 8946852, 11973071, 14867946, 16316154);
+  var STONE2 = R4(6051960, 8946852, 11973071, 14867946, 16316154);
   var WOOD = R4(6043192, 9066052, 12090452, 14724212);
   var IRON = R4(3946584, 6315136, 9210540, 11973071, 14867946, 16316154);
   var FIRE = R4(12074040, 15494204, 16557132, 16702592, 16774860);
@@ -14157,7 +14164,7 @@ void main() {
     R4(9210044, 12631268, 15658236, 16775388, 16777215)
   ];
   var NIGHT = [1314086, 1774386];
-  var COMMON = [[INK], ROCK, CAVE, BRICK, STONE, WOOD, IRON, FIRE, HOLY, GOLD, BLOOD, ...METAL];
+  var COMMON = [[INK], ROCK, CAVE, BRICK, STONE2, WOOD, IRON, FIRE, HOLY, GOLD, BLOOD, ...METAL];
   var R2 = (a, n) => rampFrom(a, n);
   var BIOMES = [
     { sky: R2([4161488, 7320040, 11132146, 15136484], 7), cloud: [13888756, 16777215, 12180462, 9749220], far: [8828632, 10274781, 11851997], mid: [6266778, 7976853, 10014098], near: [4161368, 5939029, 8634201], ground: R2([2233626, 4861222, 8015412, 11040583, 13870950], 6), top: R2([1522220, 2845237, 5020220, 9227083, 14217340], 6), kind: "meadow", light: 1 },
@@ -17881,7 +17888,7 @@ void main() {
     if (kind === "goblin") return GOLD;
     if (kind === "golem") return FIRE;
     if (kind === "hound" || kind === "rabbit") return MON_RAMPS.skeleton[0];
-    if (kind === "spider") return STONE;
+    if (kind === "spider") return STONE2;
     if (MON_RAMPS[kind]) return MON_RAMPS[kind][0];
     return tier === -1 ? kind === "sword" ? WOOD : IRON : METAL[tier ?? 0];
   }
@@ -18911,7 +18918,7 @@ void main() {
   var OX2 = 14;
   var OY2 = 114;
   var DIRT = 1;
-  var STONE2 = 2;
+  var STONE3 = 2;
   var ORE = 3;
   var GOLDEN = 16;
   var HOLE = { x: GW / 2, y: GH + 11, r: 10 };
@@ -18991,7 +18998,7 @@ void main() {
             if (Math.hypot(i, j) <= r * (0.86 + 0.18 * Math.sin(t * 3 + p) + 0.1 * Math.sin(t * 5 + p))) kind[Y * GW + X] = k;
           }
         };
-        for (let i = 0; i < 17; i++) blob2(rnd() * GW, rnd() * GH, 3 + Math.floor(rnd() * 6), STONE2);
+        for (let i = 0; i < 17; i++) blob2(rnd() * GW, rnd() * GH, 3 + Math.floor(rnd() * 6), STONE3);
         const goal2 = N * 0.085 * (1 + stats(S4).vein);
         let n = 0;
         for (let guard = 0; n < goal2 && guard < 200; guard++) {
@@ -19141,7 +19148,7 @@ void main() {
         if (end > 0) {
           if ((end -= dt) <= 0) {
             for (let i = 0; i < gn; i++) if (isOre(gk[i])) keep(gk[i]);
-            pay2();
+            pay();
             const was = holeLevel(S4), age = F.age, haul = F.haul;
             S4.layer++;
             F.layer();
@@ -19179,7 +19186,7 @@ void main() {
           settle();
         }
         pull(dt);
-        pay2();
+        pay();
         if (end <= 0 && F.done >= 1) finish();
       }
     };
@@ -19340,7 +19347,7 @@ void main() {
     const keep = (k) => {
       bank[(k & 15) - ORE + (k & GOLDEN ? 6 : 0)]++;
     };
-    function pay2() {
+    function pay() {
       let ore = 0, stone = 0, best = -1, gold = false, count2 = 0;
       for (let k = 0; k < 12; k++) {
         const n = bank[k];
@@ -19534,7 +19541,7 @@ void main() {
     if (!lean) fx.glow(x, y, r * 2, 16756800, 0.6);
     b.ellipse(x, y, r + 1, r + 1, 0, INK);
     b.ellipse(x, y, r, r, 0, FIRE[1]);
-    b.ellipse(x - side * r * 0.2, y + r * 0.2, r * 0.75, r * 0.75, 0, STONE[0]);
+    b.ellipse(x - side * r * 0.2, y + r * 0.2, r * 0.75, r * 0.75, 0, STONE2[0]);
     b.ellipse(x - side * r * 0.3, y + r * 0.35, r * 0.4, r * 0.4, 0, FIRE[3]);
   }
   function drawStar(b, x, y, r, c) {

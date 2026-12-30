@@ -6,9 +6,9 @@ export const BRANCHES = [
   { id: 'mine', name: '천벌', color: '#7fd0ff' }, { id: 'smelt', name: '재련', color: '#ff9a52' },
   { id: 'craft', name: '제작', color: '#d9a7ff' }, { id: 'hero', name: '용사', color: '#ffd45c' },
 ];
-/** 신성석은 새 광석을 열 때마다 GROW배로 불어나고, 가격도 같은 걸음으로 오릅니다 */
-export const GROW = 3;
-const LATE = 0.2, pay = (k) => 5.4 ** k * GROW ** Math.max(0, k - LATE), mineCost = (k, m) => 13 * pay(k) * m, depthCost = (d) => 10 * pay(d * 0.54);
+/** 단계마다 가격이 RISE배로 오릅니다: 첫 능력은 열 개 남짓, 마지막 능력(천지개벽)은 3만 개 */
+export const RISE = 3.58;
+const mineCost = (k, m) => 13 * RISE ** k * m, depthCost = (d) => 10 * RISE ** (d * 0.54);
 const round = (n) => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / p) * p; };
 export const NODES = /** @type {any[]} */ ([]);
 const add = (branch, id, x, y, from, cost, icon, name, desc, fx) => NODES.push({ branch, id, x, y, from: from ? from.split(' ') : [], cost: round(cost), icon, name, desc, fx });
@@ -44,7 +44,7 @@ for (let k = 0; k < 6; k++) {
 [['철', 0.8], ['은', 1.2], ['미스릴', 1.5], ['아다만트', 2], ['오리하르콘', 0.6]].forEach(([ore, m], i) => { const k = i + 1; const r = k < 5 ? k : 6; add('mine', `vein${k}`, -1, -2 * r, `pick${r}${i ? ` vein${i}` : ''}`, mineCost(k, m), ['ore', k], `${ore} 광맥`, `새로운 땅에 ${ore} 광맥이 묻힙니다. 땅도 그만큼 단단해집니다`, { open: 1 }); });
 add('mine', 'quick2', 4, -1, 'quick1', mineCost(0, 2.4), ['hourglass', 0], '불같은 성미', '천벌이 15% 더 빨라집니다', { quick: 0.15 });
 add('mine', 'stone1', 4, -3, 'quick2', mineCost(1, 2.4), ['stone', 0], '신성석 감별', '신성석을 40% 더 얻습니다', { stone: 0.4 });
-add('mine', 'self', 4, -9, 'dwarf4', mineCost(4, 14), ['eye', 0], '스스로 겨누는 천벌', '손을 놓고 있으면 천벌이 스스로 광맥을 찾아갑니다', { self: 1 });
+add('mine', 'self', 4, -9, 'dwarf4', mineCost(4, 4.6), ['eye', 0], '스스로 겨누는 천벌', '손을 놓고 있으면 천벌이 스스로 광맥을 찾아갑니다', { self: 1 });
 add('mine', 'quick3', 4, -5, 'stone1', mineCost(3, 1.6), ['hourglass', 0], '찰나의 심판', '천벌이 20% 더 빨라집니다', { quick: 0.2 });
 add('mine', 'genesis', 0, -13, 'pick6 reach4', mineCost(6, 1.1), ['orb', 6], '천지개벽', '천벌을 내릴 때마다 운석이 쏟아지고, 광석을 2배로 얻습니다', { dmg: 20, doom: 1, ore: 1, pick: 1 });
 

@@ -1,5 +1,5 @@
 // 게임 데이터: 숫자를 바꾸면 밸런스가 바뀝니다. 검증은 tools/balance.mjs
-import { GROW, stats, NODES, REFUND } from './skills.js';
+import { RISE, stats, NODES, REFUND } from './skills.js';
 import { MIX, MIX_COST } from './mix.js';
 import { newJob, wheel0 } from './smith.js';
 export * from './skills.js';
@@ -59,7 +59,7 @@ export function floorMon(n) {
   return { ...m, name: boss ? `${n}층의 파수꾼` : m.name, need: floorNeed(n), floor: n };
 }
 /** n층을 처음 깼을 때의 신성석 */
-export const floorStone = (S, n) => Math.round(0.35 * Math.pow(1.2, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S).stone) * (1 + stats(S).bounty));
+export const floorStone = (S, n) => Math.round(0.35 * Math.pow(1.085, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S).stone) * (1 + stats(S).bounty));
 export const canClimb = (S) => S.tower < TOWER_TOP && power(S) >= floorNeed(S.tower + 1);
 
 // ---- 천벌 채굴: 땅을 부숴 광석을 얻습니다. 단단함은 폭발적으로 커지고, 천벌의 위력(skills.js)은 그보다 더 크게 자랍니다 ----
@@ -68,8 +68,10 @@ export const ORE_PER_INGOT = 20, LEFT = 0.32;             // 주괴 하나에 �
 export const crust = (S) => [0.3, 0.45, 0.6, 0.8][S.layer - 1] ?? 1;
 export const rankOf = (S) => stats(S).pick;
 export const divinity = (S) => Math.round(5 * stats(S).dmg);
-// 광석별 [단단함, 알갱이 하나의 광석, 신성석]
-const ORES = [[16, 0.4, .018], [110, 0.2, .026], [2000, 0.065, .036], [280000, 0.04, .046], [30000000, 0.026, .1], [80000000000, 0.09, .065]];
+// 광석별 [단단함, 알갱이 하나의 광석]
+const ORES = [[16, 0.4], [110, 0.2], [2000, 0.065], [280000, 0.04], [30000000, 0.026], [80000000000, 0.09]];
+/** 알갱이 하나의 신성석: 지금 연 광석까지의 단계마다 */
+const STONE = [0.018, 0.013, 0.0085, 0.011, 0.0085, 0.008];
 /** 칸의 단단함: 흙은 지금 가장 귀한 광석의 1/4, 돌은 그만큼, 광석은 제 단단함의 절반 남짓 */
 export const hardOf = (S, k) => { const t = (k & 15) - 3; return t >= 0 ? ORES[t][0] * 0.55 : ORES[S.mineOpen - 1][0] * (k === 1 ? 0.25 : 0.7); };
 /** 부수는 데 필요한 횟수 (창에 보여 줍니다) */
@@ -89,7 +91,7 @@ export const dwarfRate = (S) => dwarfCount(S) * 1.2 * (stats(S).dig ? 3 : 1) * M
 export const HOLE_AT = [3, 10, 25, 50, 90, 150, 250, 400, 600, 800], holeLevel = (S) => HOLE_AT.filter((n) => S.layer > n).length;
 /** 알갱이 n개를 블랙홀이 삼킨 보상. 쓸 일이 줄어든 예전 광석은 갈수록 적게 나옵니다 */
 export function pieceLoot(S, t, gold, rnd = Math.random, n = 1) {
-  const s = stats(S), k = (gold ? 5 : 1) * n * (1 + 0.1 * holeLevel(S)), a = ORES[t][1] * 0.6 ** Math.max(0, S.mineOpen - 1 - t) * (1 + s.ore) * k, g = ORES[t][2] * GROW ** (S.mineOpen - 1) * (1 + s.stone) * k; return { ore: Math.floor(a) + (rnd() < a % 1 ? 1 : 0), stone: Math.floor(g) + (rnd() < g % 1 ? 1 : 0) };
+  const s = stats(S), k = (gold ? 5 : 1) * n * (1 + 0.1 * holeLevel(S)), a = ORES[t][1] * 0.6 ** Math.max(0, S.mineOpen - 1 - t) * (1 + s.ore) * k, g = STONE[S.mineOpen - 1] * (1 + s.stone) * k; return { ore: Math.floor(a) + (rnd() < a % 1 ? 1 : 0), stone: Math.floor(g) + (rnd() < g % 1 ? 1 : 0) };
 }
 // 다음 광석은 능력 나무에서 신성석으로 엽니다
 /** 열어 둔 광석의 가짓수: 구리에 능력(vein1~5)으로 연 만큼 */
@@ -129,7 +131,7 @@ export const power = (S) => {
 export const monHp = (m) => Math.max(12, m.need) * (m.side === 'boss' ? 60 : m.side === 'guard' ? 38 : 11);
 
 export const fresh = () => ({
-  v: 1, tree: {}, layer: 1, mineOpen: 1, stone: 0, fine: 2, tower: 0, built: 0,
+  v: 1, unit: 3, tree: {}, layer: 1, mineOpen: 1, stone: 0, fine: 2, tower: 0, built: 0,
   ore: [0, 0, 0, 0, 0, 0], ingot: [0, 0, 0, 0, 0, 0], parts: {},
   gear: { sword: null, helm: null, armor: null, charm: null }, gift: null,
   furnace: { metal: 0, n: 0, heat: 0 }, pile: { ore: [0, 0, 0, 0, 0, 0], stone: 0 }, pour: null, wheel: wheel0(), dice: 0, spins: 0,
@@ -139,7 +141,8 @@ export const fresh = () => ({
 /** 저장된 기록을 지금 규칙에 맞춥니다. 예전 강화에 쓴 재화와 신앙은 신성석으로 돌려줍니다 */
 export function restore(o) {
   const S = fresh(), { load, autoLoad, fever, tossed, mine, named, up, pick, dead, mlv, mxp, target, faith, lv, xp, ...rest } = o; void load, autoLoad, mlv, mxp, fever, tossed, mine, named, dead, target, lv, xp; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: 'train1', faith2: 'road1' }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
-  if (o.tree?.fmore) S.stone += 49000;                    // 없앤 능력(끝나지 않는 축제)의 값을 돌려줍니다
+  const unit = o.unit === 3 ? 1 : 1 / Math.max(1, 0.8 * (16.2 / RISE) ** (veins(S) - 1)); S.unit = 3; if (unit < 1) { S.stone = Math.round(S.stone * unit); if (S.pile) S.pile = { ...S.pile, stone: Math.round(S.pile.stone * unit) }; if (S.pour) S.pour = { ...S.pour, stone: Math.round(S.pour.stone * unit) }; }   // 신성석의 단위를 낮췄습니다: 살 수 있는 만큼은 그대로
+  if (o.tree?.fmore) S.stone += 9400;                    // 없앤 능력(끝나지 않는 축제)의 값을 돌려줍니다
   let back = 0; for (const id of Object.keys(o.tree ?? {})) back += REFUND[id] ?? 0; if (back) { S.stone += back; S.refund = { stone: back, make: true, self: !!o.tree.self1 && back === REFUND.self1 }; }   // 캐는 방식이 바뀌며 없앤 능력
   if ((o.fine ?? 0) < 2) { const k = o.fine ? 4 : 10; S.ore = S.ore.map((n) => n * k); S.fine = 2; }   // 광석이 알갱이로 잘아졌습니다
   if (S.tree.loader) S.tree.sift = 1;                     // 예전 광석 수레를 가진 기록은 새 수레도 그대로 씁니다
@@ -151,7 +154,7 @@ export function restore(o) {
     for (let l = 1; l < (pick ?? 1); l++) st += Math.ceil(6 * Math.pow(1.285, l - 1)); for (const [k, n] of Object.entries(up ?? {})) for (let l = 0; l < n; l++) fa += Math.ceil(OLD[k][0] * Math.pow(OLD[k][1], l));
     S.furnace = { ...S.furnace, heat: 0 };
   }
-  if (st || fa) { const sum = Math.round(st + fa * (1 + S.mineOpen)); S.stone += sum; S.refund = { stone: sum, old: !!(up || pick) }; }   // 신앙은 신성석으로 바꿔 드립니다
+  if (st || fa) { const sum = Math.round((st + fa * (1 + S.mineOpen)) / (5.4 / RISE) ** (S.mineOpen - 1)); S.stone += sum; S.refund = { stone: sum, old: !!(up || pick) }; }   // 신앙은 신성석으로 바꿔 드립니다
   if (S.pour) { const p = S.pour; S.pour = null; p.ore.forEach((n, i) => { S.ore[i] += n; }); S.stone += p.stone; }   // 룰렛이 도는 사이에 닫은 기록
   if (S.tab === 'smelt' || S.tab === 'craft') S.tab = 'forge';
   if (!o.wheel && (o.crafted || o.at)) { S.dice = Math.min(40, o.crafted ?? 0); S.news = S.dice; }   // 대장장이가 오기 전의 기록: 만든 장비만큼 주사위
