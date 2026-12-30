@@ -3,7 +3,7 @@
 import { wornMix } from './mix.js';
 import { BUILDINGS } from './village.js';
 export const BRANCHES = [
-  { id: 'mine', name: '채광', color: '#7fd0ff' }, { id: 'fever', name: '피버', color: '#ff7fb0' }, { id: 'smelt', name: '재련', color: '#ff9a52' },
+  { id: 'mine', name: '창조', color: '#7fd0ff' }, { id: 'fever', name: '피버', color: '#ff7fb0' }, { id: 'smelt', name: '재련', color: '#ff9a52' },
   { id: 'craft', name: '제작', color: '#d9a7ff' }, { id: 'hero', name: '용사', color: '#ffd45c' },
 ];
 const mineCost = (k, m) => 11 * Math.pow(4.5, k) * m, depthCost = (d) => 9 * Math.pow(4.5, d * 0.54);
@@ -11,47 +11,52 @@ const round = (n) => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(
 export const NODES = /** @type {any[]} */ ([]);
 const add = (branch, id, x, y, from, cost, icon, name, desc, fx) => NODES.push({ branch, id, x, y, from: from ? from.split(' ') : [], cost: round(cost), icon, name, desc, fx });
 
-// ---- 채광 (위로): 두 갈래로 데미지를 올려 새 곡괭이를 얻고, 바깥으로 특수 능력이 뻗습니다 ----
-const PICKS = ['철 곡괭이', '은 곡괭이', '미스릴 곡괭이', '아다만트 곡괭이', '오리하르콘 곡괭이', '여명의 곡괭이'];
-const EDGE = [['단단한 촉', '무게 추'], ['벼린 촉', '묵직한 자루'], ['은빛 날', '두 손 내려치기'], ['마력 날', '신력 주입'], ['파쇄 날', '대지의 힘'], ['별빛 날', '신의 완력']];
+// ---- 창조 (위로): 두 갈래로 신력을 올려 신의 격을 높이고, 바깥으로 도구와 자동 능력이 뻗습니다 ----
+/** 신의 격. 처음에는 이름뿐인 신입니다 */
+export const RANKS = ['허접한 신', '견습 신', '그럴듯한 신', '쓸 만한 신', '이름난 신', '위대한 신', '창조의 신', '창세신'];
+const EDGE = [['집중하기', '숨 고르기'], ['또렷한 상상', '굳은 의지'], ['신성한 말', '맑은 눈'], ['빛의 손길', '별의 숨결'], ['대지의 노래', '하늘의 뜻'], ['태초의 불', '태초의 말씀']];
 const SIDE = [
-  [['eye1', 'eye', '넓은 급소', '붉은 구간이 25% 넓어집니다', { red: 0.25 }], ['eye2', 'eye', '꿰뚫는 눈', '노란 구간을 맞힌 완벽한 타격이 2배에서 2.5배로 세집니다', { perfect: 0.5 }],
-    ['combo1', 'flame', '몰아치기', '노란 구간을 맞힌 완벽한 타격이 피버 게이지를 더 많이 채웁니다', { fperf: 1 }], ['calm1', 'hourglass', '고요한 손', '세로줄이 15% 느려집니다', { slow: 0.15 }]],
-  [['twin1', 'twin', '이중 타격', '20% 확률로 한 번 더 내려칩니다', { twin: 0.2 }], ['twin2', 'twin', '능숙한 이중 타격', '이중 타격 확률이 40%가 됩니다', { twin: 0.2 }],
-    ['ore1', 'ore', '알뜰한 채굴', '광석을 30% 더 얻습니다', { ore: 0.3 }], ['stone1', 'stone', '신성석 감별', '신성석을 40% 더 얻습니다', { stone: 0.4 }]],
-  [['crush1', 'burst', '파쇄 일격', '5번째 타격마다 데미지가 3배로 터집니다', { crush: 3 }], ['crush2', 'burst', '분쇄 일격', '파쇄 일격이 5배로 세집니다', { crush: 2 }],
-    ['spirit1', 'spirit', '곡괭이 정령', '정령이 3초마다 곡괭이 데미지의 절반으로 대신 두드립니다', { spirit: 1 }], ['spirit2', 'spirit', '부지런한 정령', '정령이 1.8초마다 두드립니다', { haste: 0.4 }]],
-  [['triple', 'twin', '삼중 타격', '이중 타격이 터지면 세 번 내려칩니다', { extra: 1 }], ['combo2', 'flame', '무아지경', '피버타임이 2초 길어집니다', { flen: 2 }],
-    ['gold1', 'nugget', '황금 광맥', '10% 확률로 보상이 5배인 황금 광석이 나옵니다', { gold: 0.1 }], ['keep', 'hourglass', '흔들리지 않는 손', '빗나가도 피버 게이지가 줄지 않습니다', { keep: 1 }]],
-  [['quake1', 'burst', '지진파', '광석을 부수면 다음 광석의 체력이 30% 깎인 채 나옵니다', { quake: 0.3 }], ['quake2', 'burst', '대지진', '다음 광석의 체력이 60% 깎인 채 나옵니다', { quake: 0.3 }],
-    ['spirit3', 'spirit', '정령의 각성', '정령의 데미지가 3배가 됩니다', { spiritMul: 3 }], ['ore2', 'ore', '풍요의 광맥', '광석을 60% 더 얻습니다', { ore: 0.6 }]],
-  [['smash1', 'bolt', '신의 일격', '완벽한 타격이 12% 확률로 광석을 단번에 부숩니다', { smash: 0.12 }], ['smash2', 'bolt', '심판의 일격', '단번에 부술 확률이 30%가 됩니다', { smash: 0.18 }],
-    ['gold2', 'nugget', '황금의 손', '황금 광석이 25% 확률로 나옵니다', { gold: 0.15 }], ['spirit4', 'spirit', '정령 군단', '정령이 0.6초마다 두드립니다', { haste: 0.4 }]],
+  [['hand1', 'hand', '두 손 가득', '조각을 끌고 가면서 스친 같은 종류를 3개까지 함께 줍습니다', { hand: 2 }], ['hand2', 'hand', '한 아름', '한 번에 6개까지 줍습니다', { hand: 3 }],
+    ['room1', 'orb', '넓어진 아공간', '아공간에 조각을 5개 더 띄울 수 있습니다', { room: 5 }], ['quick1', 'hourglass', '빠른 손짓', '창조가 20% 빨라집니다', { quick: 0.2 }]],
+  [['chop1', 'chop', '젓가락', '새 도구! 왼쪽 젓가락은 조약돌을 블랙홀로, 오른쪽 젓가락은 광석을 주머니로 튕깁니다. 번갈아 챱챱!', { tool: 1 }], ['chop2', 'chop', '챱챱 연타', '젓가락이 2배 빨리 돌아옵니다', { chopFast: 1 }],
+    ['many1', 'twin', '겹친 창조', '한 번에 조각을 1개 더 빚습니다', { many: 1 }], ['ore1', 'ore', '알찬 광석', '광석을 30% 더 얻습니다', { ore: 0.3 }]],
+  [['pull1', 'hole', '블랙홀의 숨', '블랙홀 가까이 떠 있는 조약돌이 저절로 빨려 들어갑니다', { pull: 1 }], ['pull2', 'hole', '블랙홀의 갈증', '더 멀리 있는 조약돌까지 더 자주 빨아들입니다', { pull: 1 }],
+    ['spirit1', 'spirit', '주머니 정령', '정령이 3초마다 광석을 하나씩 주머니에 넣습니다', { spirit: 1 }], ['spirit2', 'spirit', '부지런한 정령', '정령이 1.8초마다 움직입니다', { haste: 0.4 }]],
+  [['chop3', 'chop', '한 젓가락에 셋', '젓가락 한 짝이 한 번에 3개씩 튕깁니다', { chopMany: 2 }], ['room2', 'orb', '드넓은 아공간', '아공간에 조각을 8개 더 띄울 수 있습니다', { room: 8 }],
+    ['gold1', 'nugget', '황금의 기적', '광석 중 10%가 보상이 5배인 황금 광석이 됩니다', { gold: 0.1 }], ['many2', 'twin', '쏟아지는 창조', '한 번에 조각을 2개 더 빚습니다', { many: 2 }]],
+  [['pull3', 'hole', '블랙홀의 폭식', '아공간 절반의 조약돌을 쉴 새 없이 빨아들입니다', { pull: 1 }], ['press', 'stone', '압축', '블랙홀이 삼킨 조약돌이 신성석이 되어 돌아옵니다', { press: 1 }],
+    ['spirit3', 'spirit', '정령의 각성', '정령이 한 번에 3개씩 나릅니다', { carry: 2 }], ['ore2', 'ore', '풍요의 광석', '광석을 60% 더 얻습니다', { ore: 0.6 }]],
+  [['pull4', 'hole', '사건의 지평선', '모든 조약돌이 저절로 블랙홀에 빨려 들어갑니다', { pull: 1 }], ['many3', 'twin', '창조의 폭포', '한 번에 조각을 3개 더 빚습니다', { many: 3 }],
+    ['gold2', 'nugget', '황금의 손', '광석 중 25%가 황금 광석이 됩니다', { gold: 0.15 }], ['spirit4', 'spirit', '정령 군단', '정령들이 빚은 광석을 바로바로 주머니로 나릅니다', { haste: 0.4 }]],
 ];
-// 곡괭이 데미지의 배수: 뒤로 갈수록 광석보다 더 가파르게 강해집니다
+// 신력의 배수: 뒤로 갈수록 광석보다 더 가파르게 강해집니다
 const BLADE = [1.4, 1.7, 2.2, 3, 4, 5], PICK = [2, 2.5, 3.5, 5, 7, 10];
 for (let k = 0; k < 6; k++) {
   const y = -(2 * k + 1), root = k ? `pick${k}` : '', [a, b, c, d] = SIDE[k];
-  add('mine', `edge${k}`, -1, y, root, mineCost(k, 1), ['pick', k], EDGE[k][0], `곡괭이 데미지가 ${BLADE[k]}배가 됩니다`, { dmg: BLADE[k] });
-  add('mine', `heft${k}`, 1, y, root, mineCost(k, 1.4), ['pick', k], EDGE[k][1], `곡괭이 데미지가 ${BLADE[k]}배가 됩니다`, { dmg: BLADE[k] });
-  add('mine', `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ['pick', k + 1], PICKS[k], `곡괭이 데미지가 ${PICK[k]}배가 됩니다`, { dmg: PICK[k], pick: 1 });
-  for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add('mine', n[0], x, y, from, mineCost(k, m), [n[1], n[1] === 'ore' ? k : 0], n[2], n[3], n[4]);
+  add('mine', `edge${k}`, -1, y, root, mineCost(k, 1), ['faith', 0], EDGE[k][0], `신력이 ${BLADE[k]}배가 됩니다. 조약돌이 줄고 광석이 늘어납니다`, { dmg: BLADE[k] });
+  add('mine', `heft${k}`, 1, y, root, mineCost(k, 1.4), ['faith', 0], EDGE[k][1], `신력이 ${BLADE[k]}배가 됩니다. 조약돌이 줄고 광석이 늘어납니다`, { dmg: BLADE[k] });
+  add('mine', `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ['orb', k + 1], RANKS[k + 1], `신의 격이 오릅니다. 신력이 ${PICK[k]}배가 됩니다`, { dmg: PICK[k], pick: 1 });
+  for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add('mine', n[0], x, y, from, mineCost(k, n[0] === 'chop1' ? 1 : m), [n[1], n[1] === 'ore' ? k : 0], n[2], n[3], n[4]);
 }
-// 막대를 짧게: 세로줄의 빠르기와 붉은 구간의 크기는 그대로인데 오가는 길이 줄어 더 자주 때립니다
-[['short1', 'calm1', 0, '모여드는 빛', 0.15], ['short2', 'short1', 1, '응축된 빛', 0.15], ['short3', 'short2', 2, '찰나의 성소', 0.15], ['short4', 'short3', 3, '신의 찰나', 0.1]].reduce((left, [id, from, k, name, n]) => { left -= n; add('mine', id, 4, -(2 * k + 1), from, mineCost(k, 2.4), ['narrow', 0], name, `채굴 막대의 길이가 처음의 ${Math.round(left * 100)}%로 줄어 더 빨리 때릴 수 있습니다. 붉은 구간의 크기는 그대로입니다`, { short: n }); return left; }, 1);
-add('mine', 'genesis', 0, -13, 'pick6 smash2', mineCost(6, 1.6), ['pick', 6], '창세의 곡괭이', '곡괭이 데미지가 20배가 되고, 이중 타격이 반드시 터집니다', { dmg: 20, twin: 1 });
+add('mine', 'quick2', 4, -1, 'quick1', mineCost(0, 2.4), ['hourglass', 0], '재빠른 손짓', '창조가 15% 더 빨라집니다', { quick: 0.15 });
+add('mine', 'stone1', 4, -3, 'quick2', mineCost(1, 2.4), ['stone', 0], '신성석 감별', '신성석을 40% 더 얻습니다', { stone: 0.4 });
+add('mine', 'self1', 4, -5, 'stone1', mineCost(2, 2.4), ['spirit', 0], '넘치는 신력', '누르지 않아도 저절로 조각을 빚습니다', { self: 1 });
+add('mine', 'quick3', 4, -7, 'self1', mineCost(3, 2.4), ['hourglass', 0], '찰나의 창조', '창조가 20% 더 빨라집니다', { quick: 0.2 });
+add('mine', 'genesis', 0, -13, 'pick6 many3', mineCost(6, 1.6), ['orb', 6], '창세신', '조약돌이 더는 나오지 않습니다. 빚는 것마다 광석이고, 광석을 2배로 얻습니다', { dmg: 20, pure: 1, ore: 1, pick: 1 });
 
-// ---- 피버 (왼쪽 위로): 게이지를 빨리 채우고, 오래, 세게 ----
-add('fever', 'fgain1', -4, -1, 'eye2', mineCost(0, 3), ['flame', 0], '뜨거운 손', '피버 게이지가 25% 더 찹니다', { fgain: 0.25 });
+// ---- 피버 (왼쪽 위로): 게이지를 빨리 채우고, 오래, 많이 ----
+add('fever', 'fgain1', -4, -1, 'hand2', mineCost(0, 3), ['flame', 0], '뜨거운 손', '피버 게이지가 25% 더 찹니다', { fgain: 0.25 });
 add('fever', 'flen1', -5, -2, 'fgain1', mineCost(1, 1.8), ['hourglass', 0], '식지 않는 열기', '피버타임이 5초에서 6.5초로 길어집니다', { flen: 1.5 });
-add('fever', 'fpow1', -6, -2, 'flen1', mineCost(1, 3), ['burst', 0], '불타는 곡괭이', '피버타임의 데미지가 40% 오릅니다', { fpow: 0.4 });
+add('fever', 'fpow1', -6, -2, 'flen1', mineCost(1, 3), ['burst', 0], '불타는 창조', '피버타임에는 한 번에 광석을 1개 더 빚습니다', { fpow: 1 });
 add('fever', 'fgain2', -5, -4, 'flen1', mineCost(2, 2), ['flame', 0], '타오르는 손', '피버 게이지가 35% 더 찹니다', { fgain: 0.35 });
-add('fever', 'fore', -6, -4, 'fgain2', mineCost(2, 3), ['ore', 2], '황금빛 축제', '피버타임에 부순 광석에서 광석과 신성석을 50% 더 얻습니다', { fore: 0.5 });
+add('fever', 'fore', -6, -4, 'fgain2', mineCost(2, 3), ['ore', 2], '황금빛 축제', '피버타임에 빚은 광석에서 광석과 신성석을 50% 더 얻습니다', { fore: 0.5 });
 add('fever', 'flen2', -5, -6, 'fgain2', mineCost(3, 2), ['hourglass', 0], '꺼지지 않는 열기', '피버타임이 2초 길어집니다', { flen: 2 });
-add('fever', 'fpow2', -6, -6, 'flen2', mineCost(3, 3), ['burst', 0], '용암의 곡괭이', '피버타임의 데미지가 60% 더 오릅니다', { fpow: 0.6 });
+add('fever', 'fpow2', -6, -6, 'flen2', mineCost(3, 3), ['burst', 0], '용암의 창조', '피버타임에는 한 번에 광석을 2개 더 빚습니다', { fpow: 2 });
 add('fever', 'fleft', -4, -6, 'flen2', mineCost(3, 2.4), ['spirit', 0], '남은 불씨', '피버타임이 끝나도 게이지가 25% 남습니다', { fleft: 0.25 });
 add('fever', 'fgain3', -5, -8, 'flen2', mineCost(4, 2), ['flame', 0], '신의 열정', '피버 게이지가 50% 더 찹니다', { fgain: 0.5 });
-add('fever', 'fspirit', -6, -8, 'fgain3', mineCost(4, 3), ['spirit', 0], '정령의 춤', '피버타임에는 곡괭이 정령이 4배 빨리 두드립니다', { fspirit: 1 });
+add('fever', 'fgold', -6, -8, 'fgain3', mineCost(4, 3), ['nugget', 0], '황금 비', '피버타임에는 황금 광석이 20% 더 섞여 나옵니다', { fgold: 0.2 });
+/** 없앤 채광 능력의 값: 예전 기록에 신성석으로 돌려줍니다 */
+export const REFUND = Object.fromEntries(Object.entries({ eye1: [0, 1.8], eye2: [0, 3], combo1: [0, 1.8], calm1: [0, 3], twin1: [1, 1.8], twin2: [1, 3], crush1: [2, 1.8], crush2: [2, 3], triple: [3, 1.8], combo2: [3, 3], keep: [3, 3], quake1: [4, 1.8], quake2: [4, 3], smash1: [5, 1.8], smash2: [5, 3], short1: [0, 2.4], short2: [1, 2.4], short3: [2, 2.4], short4: [3, 2.4], fspirit: [4, 3] }).map(([id, [k, m]]) => [id, round(mineCost(k, m))]));
 
 // ---- 재련 (왼쪽으로): 풀무질 횟수를 줄여 가다 끝내 모두 자동으로 ----
 add('smelt', 'bel1', -1, 0, '', depthCost(0), ['bellows', 0], '손에 익은 풀무', '풀무질이 10번에서 8번으로 줄어듭니다', { pump: 2 });
@@ -104,7 +109,7 @@ add('hero', 'pow4', 0, 8, 'wave', depthCost(8), ['sword', 5], '여명의 가호'
 add('hero', 'smite2', 0, 9, 'pow4', depthCost(9), ['bolt', 0], '신의 심판', '벼락이 3초마다 떨어지고 두 배로 세집니다', { smite: 1 });
 
 export const NODE = Object.fromEntries(NODES.map((n) => [n.id, n]));
-const MUL = { dmg: 1, spiritMul: 1 }, ZERO = Object.fromEntries(NODES.flatMap((n) => Object.keys(n.fx).map((k) => [k, k in MUL ? 1 : 0])));
+const MUL = { dmg: 1 }, ZERO = Object.fromEntries(NODES.flatMap((n) => Object.keys(n.fx).map((k) => [k, k in MUL ? 1 : 0])));
 for (const k of ['bounty', 'bane', 'burn', 'chill', 'might', 'bolt']) ZERO[k] = 0;   // 장비에 넣은 재료로만 생기는 효과
 let memo = /** @type {any} */ ({ tree: null, n: -1, key: '', v: null });
 /** 해금한 능력과 용사가 두른 장비의 효과를 합친 것 */

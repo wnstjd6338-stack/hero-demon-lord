@@ -3,7 +3,7 @@
 // 좌표는 u 앞쪽, v 위쪽, (0,0)이 두 발 사이의 땅.
 import { MON } from './data.js';
 import { createFigure, rampFrom } from './px.js';
-import { INK, METAL, WOOD, IRON, HOLY, GOLD, FIRE, ROCK, BLOOD } from './world.js';
+import { INK, METAL, WOOD, IRON, HOLY, GOLD, FIRE, BLOOD } from './world.js';
 import { DEMON, DEMON_FLAME, MOBS, stamp } from './art.js';
 export { createHeroFig, HERO_RAMPS } from './hero.js';
 
@@ -127,22 +127,10 @@ export function createMonster(id) {
 
 // ---- 신의 도구 ----
 const K = 0.74;                                          // 용사와 어울리는 크기
-export function createPick(tier) {
-  const f = make([150, 150], { haft: { ramp: WOOD }, wrap: { ramp: GOLD }, head: { ramp: METAL[tier], finish: 'metal', base: 3 }, gem: { ramp: HOLY, flat: true, base: 3 } }, [75, 75]), P = f.part;
-  return { fig: f, build(rot, sq) { f.begin({ rot, sy: K * (1 + sq), sx: K * (1 - sq * 0.5), turn: 1 }); f.capsule(0, -10, 0, 44, 2.6, 2.6, P.haft); f.capsule(0, 34, 0, 37, 3.6, 3.6, P.wrap); f.poly([[-26, 34], [-22, 41], [-10, 48], [0, 50], [10, 48], [22, 41], [26, 34], [16, 39], [6, 42], [-6, 42], [-16, 39]], P.head); f.ellipse(0, 46, 2.4, 2.4, P.gem); f.capsule(0, -12, 0, -8, 3.6, 3.6, P.wrap); f.finish(); } };
-}
-export function createRock(tier, seed) {
-  const M = tier === 'gold' ? GOLD : METAL[tier];
-  const f = make([116, 92], { back: { ramp: M, finish: 'gloss', dim: 1 }, rock: { ramp: ROCK, base: 3 }, face: { ramp: ROCK, base: 4, seam: false }, gem: { ramp: M, finish: 'metal', base: 3 }, crack: { ramp: [INK], flat: true, outline: false } }, [58, 86]), P = f.part, h = (i) => { const x = sin((i + 1) * 91.7 + seed * 13.1) * 43758.5; return x - Math.floor(x); };
-  const top = [[-36, 0], [-39, 14 + h(1) * 5], [-30, 29 + h(2) * 6], [-13, 40 + h(3) * 7], [8, 43 + h(4) * 6], [26, 33 + h(5) * 6], [37, 17 + h(6) * 5], [36, 0]];
-  const gems = Array.from({ length: 7 }, (_, i) => [-26 + i * 8.6 + h(i + 10) * 4, 9 + h(i + 20) * 19 + (i > 1 && i < 5 ? 6 : 0), (h(i + 30) - 0.5) * 1.6, 5 + h(i + 40) * 4]);
-  return { fig: f, build(sq, hp, shake) {
-    f.begin({ sy: K * (1 + sq), sx: K * (1 - sq * 0.6), shear: shake, turn: 1 });
-    for (const [u, r, l] of [[-20, 0.5, 15], [2, -0.12, 19], [22, -0.6, 14]]) { const v = 30 + (u === 2 ? 8 : 0), x = u - Math.sin(r) * l, y = v + Math.cos(r) * l; f.poly([[u - 5, v], [x - 3, y - 4], [x, y], [x + 3, y - 5], [u + 5, v]], P.back); }
-    f.poly(top, P.rock); f.poly([[-30, 3], [-27, 20], [-10, 32], [4, 30], [-2, 12], [-14, 2]], P.face);
-    for (const [u, v, a, l] of gems) { const c = Math.sin(a), s = Math.cos(a); f.poly([[u - s * 3.2, v + c * 3.2], [u - s * 2.6 + c * l, v + c * 2.6 + s * l], [u + c * (l + 4), v + s * (l + 4)], [u + s * 2.6 + c * l, v - c * 2.6 + s * l], [u + s * 3.2, v - c * 3.2]], P.gem); }
-    const lines = [[2, 42, -4, 30], [-4, 30, 5, 22], [5, 22, -3, 10], [5, 22, 20, 17], [-4, 30, -19, 24], [20, 17, 29, 6], [-3, 10, -12, 2]]; for (let i = 0; i < Math.ceil((1 - hp) * 7.4); i++) if (lines[i]) f.line(...lines[i], P.crack);
-    f.finish(); } };
+/** 아공간 주머니: 광석을 삼키면 부풉니다 */
+export function createPouch() {
+  const f = make([96, 90], { back: { ramp: WOOD, dim: 1 }, sack: { ramp: WOOD, finish: 'gloss' }, mouth: { ramp: [INK], flat: true }, rope: { ramp: GOLD }, gem: { ramp: METAL[4], flat: true, base: 3 }, star: { ramp: HOLY, flat: true, base: 3, outline: false } }, [48, 82]), P = f.part;
+  return { fig: f, build(sq) { f.begin({ sy: K * (1 - sq * 0.8), sx: K * (1 + sq) }); f.poly([[-17, 36], [-22, 52], [-8, 47], [0, 54], [9, 47], [22, 52], [17, 36]], P.back); f.ellipse(0, 41, 14, 6, P.mouth); f.poly([[-3, 41], [0, 45], [3, 41], [0, 38]], P.star); f.poly([[-13, 34], [-24, 20], [-23, 6], [-12, 0], [12, 0], [23, 6], [24, 20], [13, 34]], P.sack); f.capsule(-15, 35, 15, 35, 3, 3, P.rope); f.ellipse(0, 17, 5, 5, P.gem); f.finish(); } };
 }
 export function createForge() {
   const f = make([96, 60], { foot: { ramp: IRON, base: 2 }, body: { ramp: IRON, finish: 'metal', base: 3 } }, [48, 54]), P = f.part, h = make([120, 120], { haft: { ramp: WOOD }, head: { ramp: IRON, finish: 'metal', base: 4 }, band: { ramp: GOLD, flat: true }, cuff: { ramp: GOLD }, hand: { ramp: HOLY } }, [60, 60]), Q = h.part;

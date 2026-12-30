@@ -1,5 +1,5 @@
 // 작은 도트 아이콘: 글자 하나가 도트 하나. 0~4는 어두운 색부터 밝은 색, #은 외곽선
-import { METAL, HOLY, GOLD, STONE, WOOD, FIRE, IRON, INK } from './world.js';
+import { METAL, HOLY, GOLD, STONE, WOOD, FIRE, IRON, INK, BLOOD, ROCK } from './world.js';
 import { MON_RAMPS } from './actors.js';
 import { gearDots } from './gear.js';
 const A = {
@@ -7,7 +7,11 @@ const A = {
   ingot: ['...........', '...#######.', '..#4444433#', '.#444443322', '#3333332211', '#222222211#', '#22222221#.', '#1111111#..', '.#######...'],
   stone: ['.....#.....', '....#4#....', '...#443#...', '..#44332#..', '.#4433322#.', '#443332221#', '.#3322211#.', '..#32211#..', '...#211#...', '....#1#....', '.....#.....'],
   faith: ['.....4.....', '.....4.....', '..#..4..#..', '...4343....', '....333....', '44433333444', '....333....', '...4343....', '..#..4..#..', '.....4.....', '.....4.....'],
-  pick: ['..######...', '.#443322##.', '#43####232#', '##..#22##2#', '...#22#.#1#', '..#22#..###', '.#22#......', '#22#.......', '#2#........', '.#.........'],
+  orb: ['...#####...', '..#44433#..', '.#4443332#.', '#444333322#', '#443333222#', '#433332221#', '#333322211#', '.#3222111#.', '..#22111#..', '...#####...'],
+  hole: ['...#####...', '.##33444##.', '#33##4#443#', '#3#######3#', '#4#######4#', '#4#######3#', '#344#4##33#', '.##44433##.', '...#####...'],
+  hand: ['...##.##...', '..#4##4##..', '..#4##4#4#.', '..#4##4#4#.', '##344443 4#'.replace(' ', '4'), '#4#4444443#', '#444444443#', '.#44444433#', '..#444433#.', '...######..'],
+  chop: ['........##.', '.......#3##', '......#3#3#', '.....#3#3#.', '....#3#3#..', '...#3#3#...', '..#4#4#....', '.#4#4#.....', '.##4#......', '..##.......'],
+  pebble: ['...........', '...#####...', '..#44333#..', '.#4433322#.', '#433332221#', '#333322211#', '#332221111#', '.#22111##..', '..#####....'],
   hammer: ['.########..', '#44333222#.', '#43333221#.', '#43332221#.', '.###22###..', '...#22#....', '...#22#....', '...#22#....', '...#21#....', '....##.....'],
   eye: ['...........', '...#####...', '.##44433##.', '#443###332#', '#43##4##32#', '#43#####32#', '.##3###22#.', '...#####...'],
   flame: ['.....#.....', '....#3#....', '...#33#.#..', '..#334##3#.', '.#3344#33#.', '.#3444433#.', '#23444432#.', '#2344432#..', '.#22332#...', '..#####....'],
@@ -41,7 +45,7 @@ rabbit: ['.##.....##.', '#43#...#32#', '#443###332#', '.#4433332#.', '..#43332#.
   demon: ['........##.', '.......#4#.', '......#43#.', '.....#443#.', '....#443#..', '..##4332#..', '.#443322#..', '#4433221#..', '#3322211#..', '#222111#...', '.######....'],
 };
 const R5 = (r) => (r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]));
-const NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, spirit: HOLY, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
+const VIOLET = [0x140d26, 0x5a2f9c, 0x9a5af0, 0xd8b0ff, 0xfff6cc], NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, spirit: HOLY, hand: HOLY, chop: BLOOD, hole: VIOLET, pebble: ROCK, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
 const cache = new Map(), hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 export function rampOf(kind, tier) {
   if (NEW[kind]) return NEW[kind]; if (kind === 'stone') return HOLY; if (kind === 'faith') return GOLD; if (kind === 'demon') return MON_RAMPS.demon[0]; if (kind === 'goblin') return GOLD; if (kind === 'golem') return FIRE;
@@ -62,13 +66,3 @@ export function icon(kind, tier, size = 22) {
   return `<img class="ic" alt="" width="${size}" height="${size}" src="${url}">`;
 }
 
-// ---- 신성한 막대: 금테, 색유리, 빛의 창, 날개. 도트 하나를 3px로 미리 키워 어디서나 또렷합니다 ----
-const DOT = 3, KEY = { k: INK, W: 0xffffff, w: 0xd9d3ee, v: 0xa79cc9, 1: GOLD[0], 2: GOLD[1], 3: GOLD[2], 4: GOLD[4] };
-const paint = (w, h, at) => { const c = document.createElement('canvas'); c.width = w * DOT; c.height = h * DOT; const g = c.getContext('2d'); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = at(x, y); if (v !== undefined && v !== null) { g.fillStyle = hex(v); g.fillRect(x * DOT, y * DOT, DOT, DOT); } } return `url(${c.toDataURL()})`; };
-const art = (rows) => paint(rows[0].length, rows.length, (x, y) => KEY[rows[y][x]]);
-export const holyBar = () => ({
-  frame: art(['.kkkkkkkkk.', 'k444444443k', 'k433333332k', 'k43kkkkk32k', 'k43k...k32k', 'k43k...k32k', 'k43k...k32k', 'k43kkkkk32k', 'k332222221k', 'k321111111k', '.kkkkkkkkk.']),
-  glass: paint(16, 14, (x, y) => { const a = (x + y) % 16 === 0 || (x - y + 16) % 16 === 0, d = Math.abs(x - 8) + Math.abs(y - 8); return d === 0 ? 0xe9fff2 : d === 1 ? 0x8fe3c0 : a ? 0x0c3a3c : y < 1 ? 0x59c4a0 : y > 11 ? 0x125049 : (x + y) % 16 < 8 === (x - y + 16) % 16 < 8 ? 0x1f7a68 : 0x1a6a5e; }),
-  spear: art(['...k...', '..k4k..', '.k4W4k.', 'k4WWW4k', '.k4W4k.', '..kWk..', '..kWk..', '..kWk..', '..kWk..', '.k4W4k.', 'k4WWW4k', '.k4W4k.', '..k4k..', '...k...']),
-  wing: art(['..kk.......', '.kWWk......', '.kWWWkk....', 'kkwWWWWk...', 'kWkwWWWWk..', 'kWWkwWWWWk.', 'kwWWkwWWWWk', '.kvwWkwWWWk', '..kvwWkwW4k', '..kkvwWkw3k', '.kWkkvwWk3k', '.kwWWkvwW2k', '..kkwWWkv2k', '....kkvwk1k', '......kkvk.', '........k..']),
-});

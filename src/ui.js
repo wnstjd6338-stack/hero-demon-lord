@@ -1,8 +1,7 @@
-// 창: 채광 / 재련 / 제작 / 용사 / 축복. 규칙은 main.js의 G에 있고, 여기서는 보여 주고 누름을 전합니다.
-import { icon, holyBar } from './icons.js';
+// 창: 창조 / 재련 / 제작 / 용사 / 축복. 규칙은 main.js의 G에 있고, 여기서는 보여 주고 누름을 전합니다.
+import { icon } from './icons.js';
 import { createHeroFig } from './hero.js';
 import { createMonster } from './actors.js';
-import { createBarFx } from './barfx.js';
 import { createForge } from './forge.js';
 import { sfx } from './sfx.js';
 import { createTree } from './tree.js';
@@ -10,12 +9,12 @@ import { boundsOf, paintRise } from './village-art.js';
 
 const $ = (s) => /** @type {HTMLElement} */ (document.querySelector(s));
 export function createUi(G, D) {
-  const S = G.S, f = D.fmt, TABS = [['mine', '채광'], ['smelt', '재련'], ['craft', '제작'], ['hero', '용사'], ['bless', '능력']];
+  const S = G.S, f = D.fmt, TABS = [['mine', '창조'], ['smelt', '재련'], ['craft', '제작'], ['hero', '용사'], ['bless', '능력']];
   let craftTier = Math.min(S.mineOpen - 1, 5), down = false, last = '', lastTab = '', acc = 0; const faces = new Map();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const face = (id) => { let u = faces.get(id); if (!u) { const m = createMonster(id); m.build({ act: 'idle', t: 0, x: 0, y: 0, face: 1, seed: 0.55, gone: 0, portrait: true }, 0, 0); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; m.fig.draw({ rect: (x, y, w, h) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x + w); d = Math.max(d, y + h); } }, 0, 0); const s = Math.max(c - a, d - b), v = document.createElement('canvas'); v.width = v.height = s; const g = v.getContext('2d'); m.fig.draw({ rect: (x, y, w, h, col) => { g.fillStyle = `#${col.toString(16).padStart(6, '0')}`; g.fillRect(x - a + ((s - (c - a)) >> 1), y - b + (s - (d - b)), w, h); } }, 0, 0); u = v.toDataURL(); faces.set(id, u); } return `<img class="face" alt="" src="${u}">`; };
   /** 건물 그림 */
-  const setup = (sure = false) => ui.modal(sure ? `<h1>처음부터 다시 할까요?</h1><p>장비, 능력, 광산, 탑, 마을까지 지금까지의 기록이 모두 지워집니다. 되돌릴 수 없습니다.</p><div class="two"><button ${esc('setup', false)}>취소</button><button ${esc('wipe', false, 'red')}>모두 지우기</button></div>` : `<h1>설정</h1><div class="opts"><div><span>소리</span><button ${esc('sound', false, S.sound ? 'gold' : '')} aria-pressed="${S.sound}">${S.sound ? '켬' : '끔'}</button></div><div><span>게임 초기화<small>모든 기록을 지우고 처음부터</small></span><button ${esc('reset', false, 'red')}>초기화</button></div></div><button ${esc('close', false)}>닫기</button>`);
+  const setup = (sure = false) => ui.modal(sure ? `<h1>처음부터 다시 할까요?</h1><p>장비, 능력, 창조 레벨, 탑, 마을까지 지금까지의 기록이 모두 지워집니다. 되돌릴 수 없습니다.</p><div class="two"><button ${esc('setup', false)}>취소</button><button ${esc('wipe', false, 'red')}>모두 지우기</button></div>` : `<h1>설정</h1><div class="opts"><div><span>소리</span><button ${esc('sound', false, S.sound ? 'gold' : '')} aria-pressed="${S.sound}">${S.sound ? '켬' : '끔'}</button></div><div><span>게임 초기화<small>모든 기록을 지우고 처음부터</small></span><button ${esc('reset', false, 'red')}>초기화</button></div></div><button ${esc('close', false)}>닫기</button>`);
   const homes = new Map(), home = (id) => { let u = homes.get(id); if (!u) { const [a, y, c, d] = boundsOf(id), w = Math.min(c - a, 46), v = document.createElement('canvas'); v.width = w; v.height = d - y; const g = v.getContext('2d'), x0 = a + Math.round((c - a - w) / 2); paintRise({ rect: (x, z, i, j, k) => { g.fillStyle = `#${k.toString(16).padStart(6, '0')}`; g.fillRect(x - x0, z - y, i, j); } }, id, 1); homes.set(id, (u = `<span class="bld"><img src="${v.toDataURL()}" width="${w}" height="${d - y}" alt=""></span>`)); } return u; };
   /** 지금 장비를 입은 용사 */
   let bodyKey = '', bodyUrl = ''; const wearing = () => { const k = JSON.stringify(S.gear); if (k !== bodyKey) { bodyKey = k; const h = createHeroFig(S.gear), v = document.createElement('canvas'); v.width = 52; v.height = 46; const g = v.getContext('2d'); h.build({ act: 'idle', face: 1, t: 0, k: 0, x: 0, y: 0, dist: 0 }, 0.1, 0, 0); h.fig.draw({ rect: (x, y, w, hh, c) => { g.fillStyle = `#${c.toString(16).padStart(6, '0')}`; g.fillRect(x + 25, y + 44, w, hh); } }, 0, 0); bodyUrl = v.toDataURL(); } return `<img class="wearing" alt="장비를 입은 용사" width="156" height="138" src="${bodyUrl}">`; };
@@ -27,10 +26,11 @@ export function createUi(G, D) {
   const mixTag = (g) => (g?.mix ? `<em class="mix" style="color:#${D.MIX[g.mix].color.toString(16).padStart(6, '0')}">${D.MIX[g.mix].name}</em>` : '');
   const PAGES = {
     mine() {
-      const odds = D.oreNow(S), weak = D.MINES.findIndex((_, i) => i < S.mineOpen && D.pickPower(S) < D.oreGrip(S, i)), top = S.mlv >= D.MINE_MAX, need = D.mineXp(S.mlv), next = D.OPEN_AT[S.mineOpen];
-      return `<section class="row mlv"><div class="grow"><h3>광산 레벨 ${S.mlv} <small>${top ? '최고 레벨' : `경험치 ${f(S.mxp)}/${f(need)}`}</small></h3><div class="xp"><i style="width:${top ? 100 : S.mxp / need * 100}%"></i></div><p>${weak > 0 ? `곡괭이 데미지 ${f(Math.ceil(D.oreGrip(S, weak)))}부터 ${D.MINES[weak].ore} 광석을 캘 수 있습니다` : next ? `레벨 ${next}부터 ${D.MINES[S.mineOpen].ore} 광석이 나옵니다` : top ? '가장 깊은 곳까지 내려왔습니다' : '레벨이 오를수록 오리하르콘이 더 자주 나옵니다'}</p></div></section>
-      <section class="row">${icon('pick', Math.min(6, D.pickTier(S)), 33)}<div class="grow"><h3>곡괭이 데미지 ${f(D.pickPower(S))}</h3><p>피버타임 ${+D.feverTime(S).toFixed(1)}초, 데미지 ${+((2 + D.stats(S).perfect) * (1 + D.stats(S).fpow)).toFixed(1)}배</p></div><button ${esc('tab:bless', false, 'gold')}>능력</button></section>
-      <h2>나오는 광석 <small>광산 레벨에 따라 달라집니다</small></h2><div class="mines">${D.MINES.map((m, i) => (i < S.mineOpen ? `<div class="mine">${icon('ore', i, 33)}<span>${m.ore} <small>${Math.round(odds[i] * 100)}%</small><b>${f(S.ore[i])}</b></span></div>` : `<div class="mine off">${icon('ore', i, 33)}<span>레벨 ${D.OPEN_AT[i]}</span></div>`)).join('')}</div>`;
+      const odds = D.oreNow(S), share = D.oreShare(S), top = S.mlv >= D.MINE_MAX, need = D.mineXp(S.mlv), next = D.OPEN_AT[S.mineOpen], pc = (v) => { const n = v * 100; return n > 0 && n < 1 ? '1% 미만' : `${Math.round(n)}%`; }, rank = D.rankOf(S), tool = G.field.tool, chop = tool.id === 'chop', st = D.stats(S);
+      return `<section class="row">${icon('orb', Math.min(6, rank), 33)}<div class="grow"><h3>${D.RANKS[Math.min(7, rank)]} <small>신력 ${f(D.divinity(S))}</small></h3><div class="share"><i style="width:${(1 - share) * 100}%"></i></div><p class="odds"><span>조약돌 ${pc(1 - share)}</span> <span>광석 ${pc(share)}</span></p></div><button ${esc('tab:bless', false, 'gold')}>능력</button></section>
+      <section class="row mlv"><div class="grow"><h3>창조 레벨 ${S.mlv} <small>${top ? '최고 레벨' : `경험치 ${f(S.mxp)}/${f(need)}`}</small></h3><div class="xp"><i style="width:${top ? 100 : S.mxp / need * 100}%"></i></div><p>${next ? `레벨 ${next}부터 ${D.MINES[S.mineOpen].ore} 광석을 빚을 수 있습니다` : top ? '가장 귀한 광석까지 빚을 수 있습니다' : '레벨이 오를수록 오리하르콘이 더 자주 나옵니다'}</p></div></section>
+      <section class="row">${icon(tool.id, 0, 33)}<div class="grow"><h3>도구: ${tool.name}</h3><p>${chop ? `왼쪽은 조약돌, 오른쪽은 광석. 한 번에 ${D.chopMany(S)}개씩, 번갈아 누르면 가장 빠릅니다` : `한 번에 ${D.handMany(S)}개까지 끌어다 던집니다`}${chop ? '' : `<br>다음 도구는 능력 '${D.NODE.chop1.name}'`}</p></div></section>
+      <h2>빚는 광석 <small>한 번에 조각 ${D.perMake(S)}개, ${D.makeEvery(S).toFixed(1)}초마다${st.self ? ' 저절로' : ''}</small></h2><div class="mines">${D.MINES.map((m, i) => (i < S.mineOpen ? `<div class="mine">${icon('ore', i, 33)}<span>${m.ore} <small>${pc(odds[i])}</small><b>${f(S.ore[i])}</b></span></div>` : `<div class="mine off">${icon('ore', i, 33)}<span>레벨 ${D.OPEN_AT[i]}</span></div>`)).join('')}</div>${S.tossed ? `<p class="log">지금까지 블랙홀에 버린 조약돌 ${f(S.tossed)}개</p>` : ''}`;
     },
     smelt() {
       const busy = S.furnace.n > 0;
@@ -56,18 +56,22 @@ export function createUi(G, D) {
     },
     bless: () => '',
   };
-  const tree = createTree(G, D), bar = createBarFx(calm), forge = createForge(G, D, sfx, calm);
-  const ACT = { unlock: tree.unlock, zin: () => tree.zoom(1), zout: () => tree.zoom(-1), auto: () => { S.autoLoad = !S.autoLoad; }, give: () => { G.give(); craftTier = Math.min(craftTier, 6); }, offer: G.offer, build: G.build, pump: () => G.pump(), pour: () => G.pour(), tower: G.tower, setup: () => setup(), reset: () => setup(true), wipe: G.wipe, sound: () => { G.setSound(!S.sound); setup(); }, close: () => { $('#modal').hidden = true; } };
+  const tree = createTree(G, D), forge = createForge(G, D, sfx, calm);
+  const ACT = { unlock: tree.unlock, zin: () => tree.zoom(1), zout: () => tree.zoom(-1), auto: () => { S.autoLoad = !S.autoLoad; }, give: () => { G.give(); craftTier = Math.min(craftTier, 6); }, offer: G.offer, build: G.build, make: () => G.make(), pump: () => G.pump(), pour: () => G.pour(), tower: G.tower, setup: () => setup(), reset: () => setup(true), wipe: G.wipe, sound: () => { G.setSound(!S.sound); setup(); }, close: () => { $('#modal').hidden = true; } };
   const ACT1 = { load: (v) => G.loadFurnace(+v), tier: (v) => { craftTier = +v; }, craft: (v) => { G.startCraft(v, craftTier); $('#scroll').scrollTop = 0; }, mix: (v) => forge.mix(v), ask: (v) => { const [id, n] = v.split('/'); G.request(id, +(n ?? 1)); }, node: tree.pick, branch: tree.jump, tab: (v) => { G.setTab(v); } };
   document.addEventListener('click', (e) => { const b = /** @type {HTMLElement} */ (e.target).closest?.('[data-act]'); if (!b || /** @type {any} */ (b).disabled) return; G.touch(); const [a, v] = b.dataset.act.split(':'); if (v !== undefined) ACT1[a]?.(v); else ACT[a]?.(); down = false; draw(true); });
   document.addEventListener('pointerdown', (e) => { if (/** @type {HTMLElement} */ (e.target).closest?.('#panel')) down = true; }); for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => setTimeout(() => { down = false; }, 60));
-  const hitGauge = (e) => { e.preventDefault(); G.touch(); flash(G.strike()); };
-  for (const [k, v] of Object.entries(holyBar())) $('#gauge').style.setProperty(`--${k}`, v);
-  $('#gauge').addEventListener('pointerdown', hitGauge);
-  $('#stage').addEventListener('pointerdown', (e) => { if (/** @type {HTMLElement} */ (e.target).closest('button')) return; G.touch(); G.tapStage(); });
-  document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#modal').hidden) { $('#modal').hidden = true; return; } if (e.repeat || !$('#modal').hidden) return; if (S.tab === 'bless' && !/^Digit/.test(e.code)) return; const t = /** @type {HTMLElement} */ (e.target), ctl = t.closest?.('button') && t.id !== 'gauge'; if ((e.code === 'Space' || e.code === 'Enter') && !ctl) { e.preventDefault(); G.touch(); G.tapStage(); } else if (/^Digit[1-5]$/.test(e.code)) { ACT1.tab(TABS[+e.code[5] - 1][0]); draw(true); } });
-  $('#gauge').addEventListener('click', (e) => e.preventDefault());
-  let fl = 0; function flash(k) { if (!k) return; const g = $('#gauge'); g.dataset.hit = k; clearTimeout(fl); fl = setTimeout(() => { delete g.dataset.hit; }, 150); }
+  const poke = (i) => { G.chop(i); const b = $(i ? '#b-right' : '#b-left'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); };
+  for (const i of [0, 1]) $(i ? '#b-right' : '#b-left').addEventListener('pointerdown', (e) => { e.preventDefault(); G.touch(); poke(i); });
+  // 아공간: 끌기, 던지기, 훑기. 놓을 때의 빠르기는 마지막 0.09초의 움직임으로 잽니다
+  let trail = /** @type {number[][]} */ ([]), who = -1; const at = (e) => { const r = $('#view').getBoundingClientRect(), k = r.width / G.viewW; return [(e.clientX - r.left) / k + (240 - G.viewW) / 2, (e.clientY - r.top) / k, performance.now()]; };
+  $('#stage').addEventListener('pointerdown', (e) => {
+    if (/** @type {HTMLElement} */ (e.target).closest('button')) return; G.touch(); if (S.tab !== 'mine') { G.tapStage(); return; } const p = at(e); if (G.field.tool.id === 'chop') { e.preventDefault(); poke(p[0] < 120 ? 0 : 1); return; } if (who >= 0) return; if (p[1] < 104) { G.make(); return; }
+    e.preventDefault(); who = e.pointerId; try { $('#stage').setPointerCapture(who); } catch { /* 이미 뗀 손가락 */ } trail = [p]; G.point('down', p[0], p[1]); });
+  $('#stage').addEventListener('pointermove', (e) => { if (S.tab !== 'mine') return; if (who < 0) { if (e.pointerType === 'mouse') { const p = at(e); G.point('move', p[0], p[1]); } return; } if (e.pointerId !== who) return; for (const q of e.getCoalescedEvents?.() ?? [e]) { const p = at(q); trail.push(p); G.point('move', p[0], p[1]); } if (trail.length > 24) trail.splice(0, trail.length - 24); });
+  for (const t of ['pointerup', 'pointercancel']) $('#stage').addEventListener(t, (e) => { if (/** @type {any} */ (e).pointerId !== who) return; who = -1; const p = at(e), a = trail.find((q) => p[2] - q[2] < 90) ?? p, d = Math.max(0.016, (p[2] - a[2]) / 1000), go = t === 'pointerup' && a !== p; G.point('up', p[0], p[1], go ? (p[0] - a[0]) / d : 0, go ? (p[1] - a[1]) / d : 0); });
+  $('#b-make').addEventListener('pointerdown', () => { G.touch(); G.hold = true; }); for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { G.hold = false; }); document.addEventListener('keyup', () => { G.hold = false; });
+  document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#modal').hidden) { $('#modal').hidden = true; return; } if (e.repeat || !$('#modal').hidden) return; if (S.tab === 'bless' && !/^Digit/.test(e.code)) return; const t = /** @type {HTMLElement} */ (e.target), ctl = t.closest?.('button'), side = S.tab === 'mine' && G.field.tool.id === 'chop' && !e.ctrlKey && !e.metaKey && !e.altKey ? { KeyA: 0, ArrowLeft: 0, KeyD: 1, ArrowRight: 1 }[e.code] : undefined; if (side !== undefined) { e.preventDefault(); G.touch(); poke(side); return; } if ((e.code === 'Space' || e.code === 'Enter') && !ctl) { e.preventDefault(); G.touch(); if (S.tab === 'mine') G.hold = true; G.tapStage(); } else if (/^Digit[1-5]$/.test(e.code)) { ACT1.tab(TABS[+e.code[5] - 1][0]); draw(true); } });
   $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-act="tab:${k}" data-tab="${k}"><span>${n}</span><i></i></button>`).join('');
   const set = (sel, t) => { const e = $(sel); if (e.textContent !== t) e.textContent = t; }, html = (sel, t) => { const e = $(sel); if (e.dataset.h !== t) { e.dataset.h = t; e.innerHTML = t; } }, show = (sel, v) => { const e = $(sel); if (e.hidden === v) e.hidden = !v; };
 
@@ -79,8 +83,8 @@ export function createUi(G, D) {
     set('#power', f(P));
     const m = G.B.mon, hu = S.hunt, bs = G.B.state; set('#where', G.B.climb && (G.B.away || bs === 'wait') ? `마왕의 탑 ${m.floor}층 · ${m.name}` : G.B.away || (bs === 'wait' && hu) ? `${D.REGIONS[m.region - 1].name} · ${m.name}${hu && hu.id !== 'demon' ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ''}` : `${D.placeName(S)} · ${bs === 'home' ? (G.B.mood === 'train' ? '수련 중' : '쉬는 중') : bs === 'return' ? '귀환' : '출발'}`);
     set('#hint', G.advice());
-    $('#app').classList.toggle('asking', forging && G.ui.forge.phase() === 'extra'); show('#a-gauge', tab === 'mine'); show('#a-forge', forging); show('#hint', !forging); show('#a-smelt', tab === 'smelt'); show('#a-gift', tab === 'craft' && !!S.gift);
-    if (tab === 'mine') { const R = G.rock, fe = G.gauge.fever > 0; set('#g-name', `${R.gold ? '황금 ' : ''}${D.MINES[S.mine].ore} 광석 체력 ${f(Math.max(0, Math.ceil(R.hp)))}/${f(R.max)}`); set('#g-side', fe ? '마구 누르세요!' : '붉은 곳에서 누르세요'); $('#g-side').classList.toggle('hot', fe); }
+    $('#app').classList.toggle('asking', forging && G.ui.forge.phase() === 'extra'); show('#a-make', tab === 'mine'); { const c = tab !== 'mine' ? '' : G.field.tool.id; if ($('#stage').dataset.tool !== c) $('#stage').dataset.tool = c; show('#b-make', c !== 'chop'); show('#pads', c === 'chop'); } show('#a-forge', forging); show('#hint', !forging); show('#a-smelt', tab === 'smelt'); show('#a-gift', tab === 'craft' && !!S.gift);
+    if (tab === 'mine') { const F = G.field, n = F.count, m = D.roomMax(S), hot = F.fever > 0, full = !hot && n >= m; set('#m-name', `떠 있는 조각 ${n}/${m}`); set('#m-side', hot ? '광석이 쏟아집니다!' : F.tool.id === 'chop' ? '번갈아 챱챱!' : '조약돌은 왼쪽, 광석은 오른쪽으로'); $('#m-side').classList.toggle('hot', hot); set('#mktext', full ? '꽉 찼습니다. 조각을 치우세요' : hot ? '피버타임!' : D.stats(S).self ? '저절로 창조하는 중' : '창조'); $('#b-make').classList.toggle('full', full); }
     else if (forging) { const J = S.forging; const ph = G.ui.forge.phase(); const up = ph === 'extra', fg = G.ui.forge, n = fg.shown; set('#f-name', D.fullName({ ...J, plus: n })); show('#f-ask', up);  show('#f-btn', !up); if (up) { const r = D.failRisk(n), pc = (v) => Math.round(v * 100), end = n >= D.RISK.length; html('#f-odds', end ? '<h3>더는 강화할 수 없습니다</h3>' : `<div><h3>강화할까요? +${n} → +${n + 1}</h3><p>전투력 보너스 +${pc(n * D.PLUS)}% → <span class="ok">+${pc((n + 1) * D.PLUS)}%</span></p></div><div class="rate"><b class="${r > 0.4 ? 'no' : 'ok'}">성공 ${100 - pc(r)}%</b><p class="${r ? 'no' : 'dim'}">${r ? `실패 ${pc(r)}% · 장비 파괴` : '실패하지 않습니다'}</p></div>`); for (const q of ['#f-yes', '#f-no']) /** @type {any} */ ($(q)).disabled = fg.busy || end; } set('#f-side', ph === 'shape' ? (J.heat < 0.3 ? '쇠가 식었습니다. 다시 달구세요' : `빛나는 곳을 두드리세요 ${J.hits.length}/${J.n}`) : ph === 'extra' ? '모양 완성!' : ph === 'mix' ? '아래에서 재료를 고르세요' : ph === 'quench' ? '하늘색 칸에서 담그세요' : ''); }
     if (tab === 'smelt') { const F = S.furnace, full = G.melted(); set('#s-name', F.n ? `${D.MINES[F.metal].ore} 주괴 ${F.n}개` : '용광로가 비었습니다'); set('#s-side', !F.n ? '아래에서 광석을 고르세요' : full ? '다 녹았습니다' : D.autoPump(S) ? '정령이 풀무질하고 있습니다' : `풀무질 ${Math.ceil((1 - F.heat) * D.pumps(S) - 1e-6)}번 남음`); $('#heat').style.width = `${F.n ? F.heat * 100 : 0}%`; /** @type {any} */ ($('#b-pour')).disabled = !full; /** @type {any} */ ($('#b-pump')).disabled = !F.n || full; }
     if (tab === 'craft' && S.gift) { const g = S.gift, now = S.gear[g.slot], a = D.worth(S, g.slot, g), b = D.worth(S, g.slot, now); html('#a-gift', `<div class="row0">${icon(g.slot, g.tier, 55)}<div class="grow"><h3><i class="q${g.q}">${D.QUALITY[g.q].name}</i> ${D.fullName(g)}</h3>${g.mix ? `<p>${D.MIX[g.mix].desc}</p>` : ''}<p>전투력 ${f(a)} <span class="${a >= b ? 'ok' : 'no'}">${a >= b ? '+' : '-'}${f(Math.abs(a - b))}</span></p></div></div><div class="two"><button ${esc('give', false, 'gold')}>용사에게 하사</button><button ${esc('offer', false)}>녹이기 ${icon('stone', 0, 22)}+${f(D.meltValue(S, g))}</button></div>`); }
@@ -89,14 +93,14 @@ export function createUi(G, D) {
     for (const [k] of TABS) { const b = $(`[data-tab=${k}]`); b.setAttribute('aria-pressed', String(k === tab)); b.classList.toggle('dot', !!dot[k]); }
     if (down && !force) return; const h = PAGES[tab](); if (h === last) return; last = h; const key = /** @type {HTMLElement} */ (document.activeElement)?.dataset?.key, p = $('#panel'); p.innerHTML = h; if (tab !== lastTab) { $('#scroll').scrollTop = 0; lastTab = tab; } if (key) /** @type {HTMLElement} */ (p.querySelector(`[data-key="${key}"]`))?.focus({ preventScroll: true });
   }
-  // 막대: 바뀐 값만 쓰고, 세로줄은 자리 계산이 필요 없는 transform으로 옮깁니다
-  const wrote = {}; const put = (sel, k, v) => { const id = sel + k; if (wrote[id] !== v) { wrote[id] = v; $(sel).style[k] = v; } }; let barW = 0, barL = 0;
+  // 바뀐 값만 씁니다
+  const wrote = {}; const put = (sel, k, v) => { const id = sel + k; if (wrote[id] !== v) { wrote[id] = v; $(sel).style[k] = v; } };
   let sayT = 0, sayW = 0;
   function follow() { const c = $('#view'), k = c.offsetWidth / G.viewW, off = (240 - G.viewW) / 2, x = c.offsetLeft + (G.B.hero.x - off) * k, half = sayW / 2, X = Math.max(c.offsetLeft + half + 4, Math.min(c.offsetLeft + c.offsetWidth - half - 4, x)); $('#say').style.transform = `translate(${Math.round(X - half)}px, ${Math.round(c.offsetTop + 50 * k)}px) translateY(-100%)`; $('#say').style.setProperty('--tail', `${Math.round(Math.max(10, Math.min(sayW - 10, half + x - X)))}px`); }
-  function frame() {                                        // 막대는 매 프레임, 나머지는 초당 7번쯤
-    if (S.tab === 'mine') { const g = G.gauge, c = g.red, half = g.half, core = half * 0.36; put('#red', 'left', `${(c - half) * 100}%`); put('#red', 'width', `${half * 200}%`); put('#core', 'left', `${(c - core) * 100}%`); put('#core', 'width', `${core * 200}%`); const len = D.barLen(S); if (len !== barL) { barL = len; barW = 0; $('#bar').style.width = `calc((100% - 84px) * ${len} + 24px)`; } if (!barW || acc % 30 === 0) barW = $('#track').clientWidth; put('#line', 'transform', `translateX(${(g.pos * barW).toFixed(1)}px)`); { const fe = g.fever > 0; if (wrote.fever !== fe) { wrote.fever = fe; $('#a-gauge').classList.toggle('fever', fe); } put('#fvbar', 'transform', `scaleX(${(fe ? g.fever / g.full : S.fever).toFixed(3)})`); const tx = fe ? `피버타임 ${g.fever.toFixed(1)}초` : `피버 ${Math.floor(S.fever * 100)}%`; if (wrote.fvt !== tx) { wrote.fvt = tx; $('#fvtext').textContent = tx; } } put('#rockhp', 'width', `${Math.max(0, G.rock.hp / G.rock.max) * 100}%`); }
+  function frame() {                                        // 게이지는 매 프레임, 나머지는 초당 7번쯤
+    if (S.tab === 'mine') { const F = G.field, fe = F.fever > 0; if (wrote.fever !== fe) { wrote.fever = fe; $('#a-make').classList.toggle('fever', fe); } put('#fvbar', 'transform', `scaleX(${(fe ? F.fever / F.full : S.fever).toFixed(3)})`); const tx = fe ? `피버타임 ${F.fever.toFixed(1)}초` : `피버 ${Math.floor(S.fever * 100)}%`; if (wrote.fvt !== tx) { wrote.fvt = tx; $('#fvtext').textContent = tx; } put('#mkbar', 'transform', `scaleX(${F.ready.toFixed(2)})`); }
     if (sayT > 0) { if (--sayT <= 0) $('#say').hidden = true; else follow(); }
-    bar.frame(); forge.frame(S.tab === 'craft' && !$('#a-forge').hidden); if (++acc % 9 === 0) draw(false); if (acc % 60 === 5) fit(); requestAnimationFrame(frame);
+    forge.frame(S.tab === 'craft' && !$('#a-forge').hidden); if (++acc % 9 === 0) draw(false); if (acc % 60 === 5) fit(); requestAnimationFrame(frame);
   }
   // 화면의 도트 하나가 기기 픽셀 몇 개인지 정수로 정하고, 글자판을 그림 안쪽에 맞춥니다
   const fit = () => {
@@ -107,8 +111,8 @@ export function createUi(G, D) {
   };
   new ResizeObserver(() => fit()).observe($('#stage'));
   const ui = {
-    fit, tree, bar, forge,
-    flash, veil(v, sky) { const e = $('#veil'); e.classList.toggle('sky', !!sky); e.classList.toggle('on', v); },
+    fit, tree, forge,
+    veil(v, sky) { const e = $('#veil'); e.classList.toggle('sky', !!sky); e.classList.toggle('on', v); },
     hush() { sayT = 0; $('#say').hidden = true; },
     /** 용사의 말풍선. 용사를 따라다닙니다 */
     say(text) { const e = $('#say'); e.textContent = text; e.hidden = false; sayT = 2.6 * 60; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); sayW = e.offsetWidth; follow(); },
@@ -120,7 +124,7 @@ export function createUi(G, D) {
       const d = $('#trouble'); d.textContent = text; d.hidden = !text; if (!text) return;
       const b = document.createElement('button'); b.textContent = reload ? '새로고침' : '닫기'; b.onclick = () => { if (reload) location.reload(); else d.hidden = true; }; d.append(b);
     },
-    start() { $('#loading').hidden = true; fit(); draw(true); frame(); warm(Object.keys(PAGES)); tree.show(S.tab === 'bless'); if (S.refund) { const b = S.refund; delete S.refund; ui.modal(`<h1>${b.old ? '능력 나무가 열렸습니다' : '재화가 하나가 되었습니다'}</h1><p>${b.old ? '예전 강화가 능력 나무로 바뀌었습니다. 쓰셨던 재화와 신앙을' : '이제 능력은 모두 신성석으로 해금합니다. 가지고 계시던 신앙을'} 신성석으로 바꿔 드립니다.</p><p class="haul">${icon('stone', 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>`); return; } const a = G.away; if (a) { G.away = null; ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ''}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.got.map(([id, n]) => `${icon(id, 0, 33)} ${D.MON[id].part} +${f(n)}<br>`).join('')}${a.ore.map(([i, n]) => `${icon('ore', i, 33)} ${D.MINES[i].ore} 광석 +${f(n)}<br>`).join('')}${a.lv ? `광산 레벨 ${S.mlv} 달성` : ''}</p><button class="btn gold" data-act="close">받기</button>`); } },
+    start() { $('#loading').hidden = true; fit(); draw(true); frame(); warm(Object.keys(PAGES)); tree.show(S.tab === 'bless'); if (S.refund) { const b = S.refund; delete S.refund; ui.modal(b.make ? `<h1>채광이 창조로 바뀌었습니다</h1><p>이제 신의 힘으로 광석을 빚습니다. 조약돌은 블랙홀에, 광석은 주머니에 던져 넣으세요. 사라진 채광 능력에 쓰신 신성석은 돌려드립니다.</p><p class="haul">${icon('stone', 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>` : `<h1>${b.old ? '능력 나무가 열렸습니다' : '재화가 하나가 되었습니다'}</h1><p>${b.old ? '예전 강화가 능력 나무로 바뀌었습니다. 쓰셨던 재화와 신앙을' : '이제 능력은 모두 신성석으로 해금합니다. 가지고 계시던 신앙을'} 신성석으로 바꿔 드립니다.</p><p class="haul">${icon('stone', 0, 33)} 신성석 +${f(b.stone)}</p><button class="btn gold" data-act="close">받기</button>`); return; } const a = G.away; if (a) { G.away = null; ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ''}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.got.map(([id, n]) => `${icon(id, 0, 33)} ${D.MON[id].part} +${f(n)}<br>`).join('')}${a.ore.map(([i, n]) => `${icon('ore', i, 33)} ${D.MINES[i].ore} 광석 +${f(n)}<br>`).join('')}${a.lv ? `창조 레벨 ${S.mlv} 달성` : ''}</p><button class="btn gold" data-act="close">받기</button>`); } },
   };
   return ui;
 }
