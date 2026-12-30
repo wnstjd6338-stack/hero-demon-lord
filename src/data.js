@@ -65,22 +65,23 @@ export const pickTier = (S) => stats(S).pick;
 export const pickPower = (S) => 5 * stats(S).dmg;
 /** 채굴 막대의 길이 (1이 처음) */
 export const barLen = (S) => 1 - stats(S).short;
-export const rockHp = (t) => Math.round(90 * Math.pow(5.5, t));
-/** 연속으로 맞힌 횟수만큼 데미지가 오릅니다 */
-export const comboMul = (S, combo) => 1 + Math.min(1 + stats(S).cap, combo * (0.1 + stats(S).step));
-/** 한 번 누른 타격: 내려치는 횟수만큼의 데미지 목록 */
-export function strikeOf(S, combo, perfect, rnd = Math.random) {
-  const t = stats(S), crush = t.crush > 0 && combo > 0 && combo % 5 === 0, smash = perfect && rnd() < t.smash;
-  const d = pickPower(S) * comboMul(S, combo - 1) * (perfect ? 2 + t.perfect : 1);
+export const rockHp = (t) => Math.round(85 * Math.pow(7, t));
+// 피버타임: 맞힐 때마다 게이지(0~1)가 차고, 가득 차면 잠시 어디를 눌러도 완벽한 타격이 됩니다
+export const feverGain = (S, perfect) => (1 + stats(S).fgain) * (perfect ? 1.5 + stats(S).fperf : 1) / 40;
+export const feverMiss = (S) => (stats(S).keep ? 0 : 0.05);
+export const feverTime = (S) => 5 + stats(S).flen;
+/** 한 번 누른 타격: 내려치는 횟수만큼의 데미지 목록. count는 지금까지 맞힌 횟수 */
+export function strikeOf(S, count, perfect, rnd = Math.random, fever = false) {
+  const t = stats(S), crush = t.crush > 0 && count > 0 && count % 5 === 0, smash = perfect && !fever && rnd() < t.smash;
+  const d = pickPower(S) * (perfect ? 2 + t.perfect : 1) * (fever ? 1 + t.fpow : 1);
   const n = rnd() < t.twin ? 2 + t.extra : 1;
   return { hits: Array.from({ length: n }, (_, i) => d * (i === 0 && crush ? t.crush : 1)), crush, smash };
 }
-export const missCombo = (S, combo) => (stats(S).keep ? Math.floor(Math.min(combo, Math.ceil((1 + stats(S).cap) / (0.1 + stats(S).step))) / 2) : 0);
 export const spiritEvery = (S) => [3, 1.8, 0.6][Math.round(stats(S).haste / 0.4)];
 export const spiritHit = (S) => pickPower(S) * 0.5 * stats(S).spiritMul;
 const STONE = 7;                                         // 채광의 신성석은 적게: 큰 몫은 네임드가 줍니다
 /** 부순 광석의 보상 */
-export const rockLoot = (S, t, gold, rnd = Math.random) => { const s = stats(S), k = gold ? 5 : 1; return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3.3, t) * (1 + s.stone) * k) }; };
+export const rockLoot = (S, t, gold, rnd = Math.random, fever = false) => { const s = stats(S), k = (gold ? 5 : 1) * (fever ? 1 + s.fore : 1); return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3, t) * (1 + s.stone) * k) }; };
 export const mineNeed = (t) => ({ pick: t, ore: 30 + 40 * t });          // t번 광산을 여는 조건: 곡괭이 능력, 이전 광석 수
 
 // ---- 재련: 불길은 0에서 1까지. 풀무질 pumps()번이면 다 녹습니다 ----
@@ -127,7 +128,7 @@ export const power = (S) => {
 export const monHp = (m) => Math.max(12, m.need) * (m.side === 'boss' ? 60 : m.side === 'named' ? 38 : 11);
 
 export const fresh = () => ({
-  v: 1, tree: {}, mine: 0, mineOpen: 1, stone: 0,
+  v: 1, tree: {}, mine: 0, mineOpen: 1, stone: 0, fever: 0,
   ore: [0, 0, 0, 0, 0, 0], ingot: [0, 0, 0, 0, 0, 0], parts: {},
   gear: { sword: null, helm: null, armor: null, charm: null }, gift: null,
   furnace: { metal: 0, n: 0, heat: 0 }, load: 0,

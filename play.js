@@ -13333,8 +13333,10 @@ void main() {
     bestNamed: () => bestNamed,
     bounty: () => bounty,
     canUnlock: () => canUnlock,
-    comboMul: () => comboMul,
     failRisk: () => failRisk,
+    feverGain: () => feverGain,
+    feverMiss: () => feverMiss,
+    feverTime: () => feverTime,
     fmt: () => fmt,
     fresh: () => fresh,
     fullName: () => fullName,
@@ -13345,7 +13347,6 @@ void main() {
     itemPower: () => itemPower,
     meltValue: () => meltValue,
     mineNeed: () => mineNeed,
-    missCombo: () => missCombo,
     monHp: () => monHp,
     monOf: () => monOf,
     namedWait: () => namedWait,
@@ -13393,6 +13394,7 @@ void main() {
   // src/skills.js
   var BRANCHES = [
     { id: "mine", name: "채광", color: "#7fd0ff" },
+    { id: "fever", name: "피버", color: "#ff7fb0" },
     { id: "smelt", name: "재련", color: "#ff9a52" },
     { id: "craft", name: "제작", color: "#d9a7ff" },
     { id: "hero", name: "용사", color: "#ffd45c" }
@@ -13414,7 +13416,7 @@ void main() {
     [
       ["eye1", "eye", "넓은 급소", "붉은 구간이 25% 넓어집니다", { red: 0.25 }],
       ["eye2", "eye", "꿰뚫는 눈", "노란 구간을 맞힌 완벽한 타격이 2배에서 2.5배로 세집니다", { perfect: 0.5 }],
-      ["combo1", "flame", "몰아치기", "연속으로 맞힐 때마다 오르는 데미지가 10%에서 15%로 커집니다", { step: 0.05 }],
+      ["combo1", "flame", "몰아치기", "노란 구간을 맞힌 완벽한 타격이 피버 게이지를 더 많이 채웁니다", { fperf: 1 }],
       ["calm1", "hourglass", "고요한 손", "세로줄이 15% 느려집니다", { slow: 0.15 }]
     ],
     [
@@ -13424,16 +13426,16 @@ void main() {
       ["stone1", "stone", "신성석 감별", "신성석을 40% 더 얻습니다", { stone: 0.4 }]
     ],
     [
-      ["crush1", "burst", "파쇄 일격", "5번 연속으로 맞힐 때마다 데미지가 3배로 터집니다", { crush: 3 }],
+      ["crush1", "burst", "파쇄 일격", "5번째 타격마다 데미지가 3배로 터집니다", { crush: 3 }],
       ["crush2", "burst", "분쇄 일격", "파쇄 일격이 5배로 세집니다", { crush: 2 }],
       ["spirit1", "spirit", "곡괭이 정령", "정령이 3초마다 곡괭이 데미지의 절반으로 대신 두드립니다", { spirit: 1 }],
       ["spirit2", "spirit", "부지런한 정령", "정령이 1.8초마다 두드립니다", { haste: 0.4 }]
     ],
     [
       ["triple", "twin", "삼중 타격", "이중 타격이 터지면 세 번 내려칩니다", { extra: 1 }],
-      ["combo2", "flame", "무아지경", "연속 데미지 한도가 +100%에서 +200%로 늘어납니다", { cap: 1 }],
+      ["combo2", "flame", "무아지경", "피버타임이 2초 길어집니다", { flen: 2 }],
       ["gold1", "nugget", "황금 광맥", "10% 확률로 보상이 5배인 황금 광석이 나옵니다", { gold: 0.1 }],
-      ["keep", "hourglass", "흔들리지 않는 손", "빗나가도 연속 데미지가 절반은 남습니다", { keep: 1 }]
+      ["keep", "hourglass", "흔들리지 않는 손", "빗나가도 피버 게이지가 줄지 않습니다", { keep: 1 }]
     ],
     [
       ["quake1", "burst", "지진파", "광석을 부수면 다음 광석의 체력이 30% 깎인 채 나옵니다", { quake: 0.3 }],
@@ -13461,6 +13463,17 @@ void main() {
     return left;
   }, 1);
   add("mine", "genesis", 0, -13, "pick6 smash2", mineCost(6, 1.6), ["pick", 6], "창세의 곡괭이", "곡괭이 데미지가 3배가 되고, 이중 타격이 반드시 터집니다", { dmg: 3, twin: 1 });
+  add("fever", "fgain1", -4, -1, "eye2", mineCost(0, 3), ["flame", 0], "뜨거운 손", "피버 게이지가 25% 더 찹니다", { fgain: 0.25 });
+  add("fever", "flen1", -5, -2, "fgain1", mineCost(1, 1.8), ["hourglass", 0], "식지 않는 열기", "피버타임이 5초에서 6.5초로 길어집니다", { flen: 1.5 });
+  add("fever", "fpow1", -6, -2, "flen1", mineCost(1, 3), ["burst", 0], "불타는 곡괭이", "피버타임의 데미지가 40% 오릅니다", { fpow: 0.4 });
+  add("fever", "fgain2", -5, -4, "flen1", mineCost(2, 2), ["flame", 0], "타오르는 손", "피버 게이지가 35% 더 찹니다", { fgain: 0.35 });
+  add("fever", "fore", -6, -4, "fgain2", mineCost(2, 3), ["ore", 2], "황금빛 축제", "피버타임에 부순 광석에서 광석과 신성석을 50% 더 얻습니다", { fore: 0.5 });
+  add("fever", "flen2", -5, -6, "fgain2", mineCost(3, 2), ["hourglass", 0], "꺼지지 않는 열기", "피버타임이 2초 길어집니다", { flen: 2 });
+  add("fever", "fpow2", -6, -6, "flen2", mineCost(3, 3), ["burst", 0], "용암의 곡괭이", "피버타임의 데미지가 60% 더 오릅니다", { fpow: 0.6 });
+  add("fever", "fleft", -4, -6, "flen2", mineCost(3, 2.4), ["spirit", 0], "남은 불씨", "피버타임이 끝나도 게이지가 25% 남습니다", { fleft: 0.25 });
+  add("fever", "fgain3", -5, -8, "flen2", mineCost(4, 2), ["flame", 0], "신의 열정", "피버 게이지가 50% 더 찹니다", { fgain: 0.5 });
+  add("fever", "fspirit", -6, -8, "fgain3", mineCost(4, 3), ["spirit", 0], "정령의 춤", "피버타임에는 곡괭이 정령이 4배 빨리 두드립니다", { fspirit: 1 });
+  add("fever", "fmore", -5, -10, "fgain3", mineCost(5, 2.4), ["star", 0], "끝나지 않는 축제", "피버타임에 광석을 부술 때마다 시간이 0.6초 돌아옵니다", { fmore: 0.6 });
   add("smelt", "bel1", -1, 0, "", depthCost(0), ["bellows", 0], "손에 익은 풀무", "풀무질이 10번에서 8번으로 줄어듭니다", { pump: 2 });
   add("smelt", "bel2", -2, 0, "bel1", depthCost(1.2), ["bellows", 0], "큰 풀무", "풀무질이 6번으로 줄어듭니다", { pump: 2 });
   add("smelt", "cap1", -2, 1, "bel2", depthCost(1.5), ["furnace", 0], "넓은 용광로", "한 번에 녹이는 주괴가 4개 늘어납니다", { room: 4 });
@@ -13598,21 +13611,22 @@ void main() {
   var pickTier = (S4) => stats(S4).pick;
   var pickPower = (S4) => 5 * stats(S4).dmg;
   var barLen = (S4) => 1 - stats(S4).short;
-  var rockHp = (t) => Math.round(90 * Math.pow(5.5, t));
-  var comboMul = (S4, combo) => 1 + Math.min(1 + stats(S4).cap, combo * (0.1 + stats(S4).step));
-  function strikeOf(S4, combo, perfect, rnd = Math.random) {
-    const t = stats(S4), crush = t.crush > 0 && combo > 0 && combo % 5 === 0, smash = perfect && rnd() < t.smash;
-    const d = pickPower(S4) * comboMul(S4, combo - 1) * (perfect ? 2 + t.perfect : 1);
+  var rockHp = (t) => Math.round(85 * Math.pow(7, t));
+  var feverGain = (S4, perfect) => (1 + stats(S4).fgain) * (perfect ? 1.5 + stats(S4).fperf : 1) / 40;
+  var feverMiss = (S4) => stats(S4).keep ? 0 : 0.05;
+  var feverTime = (S4) => 5 + stats(S4).flen;
+  function strikeOf(S4, count2, perfect, rnd = Math.random, fever = false) {
+    const t = stats(S4), crush = t.crush > 0 && count2 > 0 && count2 % 5 === 0, smash = perfect && !fever && rnd() < t.smash;
+    const d = pickPower(S4) * (perfect ? 2 + t.perfect : 1) * (fever ? 1 + t.fpow : 1);
     const n = rnd() < t.twin ? 2 + t.extra : 1;
     return { hits: Array.from({ length: n }, (_, i) => d * (i === 0 && crush ? t.crush : 1)), crush, smash };
   }
-  var missCombo = (S4, combo) => stats(S4).keep ? Math.floor(Math.min(combo, Math.ceil((1 + stats(S4).cap) / (0.1 + stats(S4).step))) / 2) : 0;
   var spiritEvery = (S4) => [3, 1.8, 0.6][Math.round(stats(S4).haste / 0.4)];
   var spiritHit = (S4) => pickPower(S4) * 0.5 * stats(S4).spiritMul;
   var STONE = 7;
-  var rockLoot = (S4, t, gold, rnd = Math.random) => {
-    const s = stats(S4), k = gold ? 5 : 1;
-    return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3.3, t) * (1 + s.stone) * k) };
+  var rockLoot = (S4, t, gold, rnd = Math.random, fever = false) => {
+    const s = stats(S4), k = (gold ? 5 : 1) * (fever ? 1 + s.fore : 1);
+    return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3, t) * (1 + s.stone) * k) };
   };
   var mineNeed = (t) => ({ pick: t, ore: 30 + 40 * t });
   var furnaceCap = (S4) => 6 + stats(S4).room;
@@ -13668,6 +13682,7 @@ void main() {
     mine: 0,
     mineOpen: 1,
     stone: 0,
+    fever: 0,
     ore: [0, 0, 0, 0, 0, 0],
     ingot: [0, 0, 0, 0, 0, 0],
     parts: {},
@@ -16321,9 +16336,10 @@ void main() {
           for (let i = 0; i < 5; i++) bits2.push({ x: hx, y: y0 + h - 1, vx: rand(-26, 26), vy: rand(-40, -14), s: 1, c: "#a9b8b0", t: 0, life: rand(0.2, 0.35) });
           return;
         }
-        const big = kind !== "hit", core = z.half * 0.36 * w, half = z.half * w, mid = x0 + z.red * w;
+        const big = kind !== "hit", core = z.half * (z.gold ? 1 : 0.36) * w, half = z.half * w, mid = x0 + z.red * w;
         for (let y = 0; y < h; y += 2) for (let x = Math.round(mid - half); x < mid + half; x += 2) {
           const gold = Math.abs(x + 1 - mid) <= core;
+          if (z.gold && Math.random() < 0.55) continue;
           if (!gold && Math.random() < (big ? 0.45 : 0.3) || calm2 && Math.random() < 0.7) continue;
           const dx = x + 1 - hx, dy = y + 1 - h * 0.6, d = Math.hypot(dx, dy) + 1, v = gold ? big ? rand(70, 150) : rand(20, 50) : big ? rand(30, 80) : rand(24, 64);
           bits2.push({ x, y: y0 + y, vx: dx / d * v + rand(-12, 12), vy: dy / d * v * 0.8 - (gold && big ? rand(40, 95) : rand(14, 46)), s: Math.random() < 0.72 ? 2 : 1, c: (gold ? GOLD2 : RED)[Math.min(3, Math.floor(y / h * 4))], t: big ? -0.06 : -0.03, life: gold && big ? rand(0.45, 0.8) : rand(0.25, 0.5) });
@@ -17202,7 +17218,11 @@ void main() {
         T(780, 780, 0.12, "square", 0.08, 0.07);
       } else if (n === "level") [0, 4, 7, 12].forEach((s, i) => T(440 * 2 ** (s / 12), 440 * 2 ** (s / 12), 0.16, "triangle", 0.13, i * 0.07));
       else if (n === "gift") [0, 7, 12, 16, 19].forEach((s, i) => T(392 * 2 ** (s / 12), 392 * 2 ** (s / 12), 0.3, "triangle", 0.14, i * 0.09));
-      else if (n === "won") [0, 4, 7, 12, 7, 12, 16, 24].forEach((s, i) => T(330 * 2 ** (s / 12), 330 * 2 ** (s / 12), 0.4, "triangle", 0.16, i * 0.14));
+      else if (n === "fever") {
+        [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => T(523 * 2 ** (s / 12), 523 * 2 ** (s / 12), 0.2, "square", 0.08, i * 0.045));
+        T(90, 360, 0.45, "sawtooth", 0.12);
+        H3(4200, 0.5, 0.25, 0.6, 0.12);
+      } else if (n === "won") [0, 4, 7, 12, 7, 12, 16, 24].forEach((s, i) => T(330 * 2 ** (s / 12), 330 * 2 ** (s / 12), 0.4, "triangle", 0.16, i * 0.14));
       else if (n === "tap") T(600, 500, 0.04, "square", 0.04);
     }
   };
@@ -17447,8 +17467,8 @@ void main() {
     const mixTag = (g) => g?.mix ? `<em class="mix" style="color:#${D2.MIX[g.mix].color.toString(16).padStart(6, "0")}">${D2.MIX[g.mix].name}</em>` : "";
     const PAGES = {
       mine() {
-        const t = S4.mineOpen, n = t < 6 ? D2.mineNeed(t) : null, st = D2.stats(S4), per = Math.round((0.1 + st.step) * 100);
-        return `<section class="row">${icon("pick", Math.min(6, D2.pickTier(S4)), 33)}<div class="grow"><h3>곡괭이 데미지 ${f(D2.pickPower(S4))}</h3><p>연속으로 맞힐 때마다 +${per}%, 최대 +${Math.round((1 + st.cap) * 100)}%</p></div><button ${esc("tab:bless", false, "gold")}>능력</button></section>
+        const t = S4.mineOpen, n = t < 6 ? D2.mineNeed(t) : null;
+        return `<section class="row">${icon("pick", Math.min(6, D2.pickTier(S4)), 33)}<div class="grow"><h3>곡괭이 데미지 ${f(D2.pickPower(S4))}</h3><p>피버타임 ${+D2.feverTime(S4).toFixed(1)}초, 데미지 ${+((2 + D2.stats(S4).perfect) * (1 + D2.stats(S4).fpow)).toFixed(1)}배</p></div><button ${esc("tab:bless", false, "gold")}>능력</button></section>
       ${(() => {
           const p = D2.power(S4), m = D2.NAMED.find((x) => x.id === S4.hunt?.id) ?? D2.bestNamed(S4) ?? D2.NAMED.find((x) => p < x.need);
           return m ? `<h2>네임드 토벌 <small>곡괭이를 키울 신성석을 많이 줍니다</small></h2>${namedRow(m)}` : "";
@@ -17624,10 +17644,10 @@ void main() {
       show("#a-smelt", tab === "smelt");
       show("#a-gift", tab === "craft" && !!S4.gift);
       if (tab === "mine") {
-        const R3 = G2.rock, c = G2.gauge.combo;
+        const R3 = G2.rock, fe = G2.gauge.fever > 0;
         set("#g-name", `${R3.gold ? "황금 " : ""}${D2.MINES[S4.mine].ore} 광석 체력 ${f(Math.max(0, Math.ceil(R3.hp)))}/${f(R3.max)}`);
-        set("#g-side", c ? `연속 ${c}회 · 데미지 +${Math.round((G2.comboMul() - 1) * 100)}%` : "붉은 곳에서 누르세요");
-        $2("#g-side").classList.toggle("hot", c > 0);
+        set("#g-side", fe ? "마구 누르세요!" : "붉은 곳에서 누르세요");
+        $2("#g-side").classList.toggle("hot", fe);
       } else if (forging) {
         const J = S4.forging;
         const ph = G2.ui.forge.phase();
@@ -17708,6 +17728,19 @@ void main() {
         }
         if (!barW || acc % 30 === 0) barW = $2("#track").clientWidth;
         put("#line", "transform", `translateX(${(g.pos * barW).toFixed(1)}px)`);
+        {
+          const fe = g.fever > 0;
+          if (wrote.fever !== fe) {
+            wrote.fever = fe;
+            $2("#a-gauge").classList.toggle("fever", fe);
+          }
+          put("#fvbar", "transform", `scaleX(${(fe ? g.fever / g.full : S4.fever).toFixed(3)})`);
+          const tx = fe ? `피버타임 ${g.fever.toFixed(1)}초` : `피버 ${Math.floor(S4.fever * 100)}%`;
+          if (wrote.fvt !== tx) {
+            wrote.fvt = tx;
+            $2("#fvtext").textContent = tx;
+          }
+        }
         put("#rockhp", "width", `${Math.max(0, G2.rock.hp / G2.rock.max) * 100}%`);
       }
       if (sayT > 0) {
@@ -17860,7 +17893,7 @@ void main() {
   var G = {
     S: S3,
     rock: { hp: rockHp(S3.mine), max: rockHp(S3.mine), seed: 1, born: 1, gold: false },
-    gauge: { pos: 0, dir: 1, red: 0.5, half: 0.09, lock: 0, combo: 0 },
+    gauge: { pos: 0, dir: 1, red: 0.5, half: 0.09, lock: 0, count: 0, fever: 0, full: 5 },
     viewW: VW2,
     spirit: 0,
     autoP: 0,
@@ -17877,7 +17910,6 @@ void main() {
   };
   var part2 = (id) => S3.parts[id] ?? 0;
   G.redHalf = () => 0.075 * (1 + stats(S3).red) / barLen(S3);
-  G.comboMul = () => comboMul(S3, G.gauge.combo);
   var newRed = () => {
     const g = G.gauge;
     g.half = G.redHalf();
@@ -17905,11 +17937,12 @@ void main() {
     V3.rock.v -= kind === "spirit" ? 2 : big ? 11 : 7;
     num(roomX2(0) + 120 + rand3(-12, 12), FY2 - 42 - rand3(0, 8), dig(Math.max(1, d)), kind === "crush" ? 16756800 : big ? 16773288 : kind === "spirit" ? 14077924 : 16777215, big);
     if (R3.hp <= 0) {
-      const { ore, stone } = rockLoot(S3, S3.mine, R3.gold), n = Math.min(R3.gold ? 14 : 8, ore), hue = R3.gold ? GOLD : METAL[S3.mine];
+      const { ore, stone } = rockLoot(S3, S3.mine, R3.gold, Math.random, G.gauge.fever > 0), n = Math.min(R3.gold ? 14 : 8, ore), hue = R3.gold ? GOLD : METAL[S3.mine];
       S3.ore[S3.mine] += ore;
       S3.stone += stone;
-      V3.breaking = 0.34;
+      V3.breaking = G.gauge.fever > 0 ? 0.17 : 0.34;
       sfx.play("break");
+      if (G.gauge.fever > 0) G.gauge.fever = Math.min(G.gauge.full, G.gauge.fever + stats(S3).fmore);
       burst(roomX2(0) + 120, FY2 - 18, R3.gold ? 34 : 22, [...ROCK.slice(2, 6), ...hue.slice(2)], 190);
       ring(roomX2(0) + 120, FY2 - 16, 38, hue[4]);
       shake(3);
@@ -17918,17 +17951,44 @@ void main() {
       G.ui.pop(`${MINES[S3.mine].ore} 광석 +${fmt(ore)}   신성석 +${fmt(stone)}`, 50, 62, R3.gold ? "gold" : "good");
     }
   }
+  function feverStart() {
+    const g = G.gauge;
+    g.fever = g.full = feverTime(S3);
+    S3.fever = 0;
+    g.lock = 0.12;
+    sfx.play("fever");
+    G.ui.pop("피버타임!", 50, 56, "fever");
+    shake(6);
+    V3.stop = calm ? 0 : 0.05;
+    for (const [n, c] of [[40, 16774072], [70, 16762954], [104, 16742954]]) ring(roomX2(0) + 120, FY2 - 20, n, c);
+    burst(roomX2(0) + 120, FY2 - 18, 40, [16777215, 16774072, 16762954, 16742954], 230);
+    navigator.vibrate?.([30, 30, 60]);
+  }
+  function feverEnd() {
+    const g = G.gauge;
+    g.fever = 0;
+    g.lock = 0.45;
+    S3.fever = stats(S3).fleft;
+    newRed();
+    sfx.play("miss");
+    save();
+  }
   G.strike = () => {
     const g = G.gauge;
     if (g.lock > 0 || V3.breaking > 0 || G.rock.hp <= 0) return null;
     const d = Math.abs(g.pos - g.red), z = { pos: g.pos, red: g.red, half: g.half };
     V3.pickT = 0;
-    if (d <= g.half + 6e-3) {
-      const perfect = d <= g.half * 0.36, combo = ++g.combo, { hits, crush, smash } = strikeOf(S3, combo, perfect), hold = perfect || crush ? 0.17 : 0.12;
+    const fever = g.fever > 0;
+    if (fever) {
+      z.red = z.pos;
+      z.gold = true;
+    }
+    if (fever || d <= g.half + 6e-3) {
+      const perfect = fever || d <= g.half * 0.36, count2 = ++g.count, { hits, crush, smash } = strikeOf(S3, count2, perfect, Math.random, fever), hold = fever ? 0.13 : perfect || crush ? 0.17 : 0.12;
       G.ui.bar.hit(crush || smash ? "crush" : perfect ? "perfect" : "hit", z, hold);
       sfx.play(perfect || crush ? "shatter" : "crack");
       {
-        const word = smash ? "신의 일격!" : crush ? "파쇄 일격!" : perfect ? "완벽한 타격!" : "";
+        const word = smash ? "신의 일격!" : crush ? "파쇄 일격!" : perfect && !fever ? "완벽한 타격!" : "";
         if (word) G.ui.bar.word(word, z, crush || smash ? "crush" : "");
       }
       hits.forEach((dmg, i) => V3.later.push([0.085 + i * 0.15, () => {
@@ -17936,19 +17996,23 @@ void main() {
         if (i) V3.pickT = 0.085;
         const kind = i === 0 && (crush || smash) ? "crush" : perfect ? "perfect" : "hit";
         damageRock(i === 0 && smash ? Math.max(dmg, G.rock.hp) : dmg, kind);
-        sfx.play(perfect ? "perfect" : "mine", combo + i * 3);
-        sparks(roomX2(0) + 133, FY2 - 26, perfect ? 16 : 8, METAL[S3.mine]);
+        sfx.play(perfect ? "perfect" : "mine", fever ? count2 % 12 : Math.floor(S3.fever * 12) + i * 3);
+        sparks(roomX2(0) + 133, FY2 - 26, perfect ? 16 : 8, fever ? FIRE.slice(1) : METAL[S3.mine]);
         shake(kind === "crush" ? 5 : perfect ? 4 : 2);
         if (kind !== "hit" && !i) ring(roomX2(0) + 133, FY2 - 26, kind === "crush" ? 40 : 26, kind === "crush" ? 16756800 : 16773288);
         if (i === 1) G.ui.bar.word(hits.length > 2 ? "삼중 타격!" : "이중 타격!", z);
       }]));
-      newRed();
       g.lock = hold;
+      if (!fever) {
+        newRed();
+        S3.fever = Math.min(1, S3.fever + feverGain(S3, perfect));
+        if (S3.fever >= 0.9999) feverStart();
+      }
       return perfect ? "perfect" : "hit";
     }
     G.ui.bar.hit("miss", z, 0);
     G.ui.bar.word("빗나감", z, "miss");
-    g.combo = missCombo(S3, g.combo);
+    S3.fever = Math.max(0, S3.fever - feverMiss(S3));
     g.lock = 0.42;
     V3.later.push([0.085, () => {
       sfx.play("miss");
@@ -17971,7 +18035,6 @@ void main() {
   G.setMine = (t) => {
     if (t >= S3.mineOpen || t === S3.mine) return;
     S3.mine = t;
-    G.gauge.combo = 0;
     save();
     rebuild();
   };
@@ -17985,7 +18048,6 @@ void main() {
     S3.mine = t;
     S3.load = t;
     sfx.play("level");
-    G.gauge.combo = 0;
     save();
     rebuild(() => G.ui.pop(`${MINES[t].place} 개방!`, 50, 55, "gold"));
   };
@@ -18242,6 +18304,7 @@ void main() {
   };
   var pickLook = () => Math.min(6, pickTier(S3));
   var V3 = {
+    fever: 0,
     time: 0,
     stop: 0,
     shake: 0,
@@ -18515,6 +18578,8 @@ void main() {
     V3.time += dt;
     S3.play += dt;
     const g = G.gauge;
+    if (g.fever > 0 && S3.tab === "mine" && !busy && (g.fever -= dt) <= 0) feverEnd();
+    V3.fever += ((g.fever > 0 ? 1 : 0) - V3.fever) * Math.min(1, dt * 8);
     if (g.lock > 0) g.lock -= dt;
     else sweep(g, dt, 0.72 * (1 + 0.05 * S3.mine) * (1 - stats(S3).slow) / barLen(S3));
     for (let i = V3.later.length - 1; i >= 0; i--) {
@@ -18528,7 +18593,7 @@ void main() {
     const st = stats(S3);
     if (st.spirit) {
       G.spirit += dt;
-      const e = spiritEvery(S3);
+      const e = spiritEvery(S3) / (g.fever > 0 && st.fspirit ? 4 : 1);
       if (G.spirit >= e) {
         G.spirit = Math.min(e, G.spirit - e);
         if (G.rock.hp > 0 && V3.mine === S3.mine) {
@@ -18651,13 +18716,14 @@ void main() {
   }
   var ST = { foe: makeStyle({ z: 0.37 }), hero: makeStyle({ z: Z.HERO }), prop: makeStyle({ z: 0.44 }), tool: makeStyle({ z: 0.4 }), ore: makeStyle({ z: 0.39 }), bit: makeStyle({ z: 0.34 }), glow: makeStyle({ z: 0.33, emis: 110 }), fire: makeStyle({ z: 0.442, emis: 120 }), shadow: makeStyle({ z: 0.405 }) };
   var FL2 = { add: { blend: "add", lit: false, z: 0.32, gain: 1 }, alpha: { blend: "alpha", lit: false, z: 0.33, gain: 1 }, back: { blend: "add", lit: false, z: 0.5, gain: 1 } };
-  var stamp2 = () => {
-    const a = (
+  var stamp2 = (keep = 0) => {
+    let a = (
       /** @type {number[]} */
       []
-    ), rec = { rect: (x, y, w, h, c) => {
+    );
+    const rec = { rect: (x, y, w, h, c) => {
       a.push(x, y, w, h, c);
-    } };
+    } }, kept = /* @__PURE__ */ new Map();
     let last2 = (
       /** @type {any} */
       null
@@ -18665,16 +18731,24 @@ void main() {
     return { shape(key, fig, build) {
       if (key !== last2) {
         last2 = key;
-        build();
-        a.length = 0;
-        fig.draw(rec, 0, 0);
+        const old = keep ? kept.get(key) : null;
+        if (old) a = old;
+        else {
+          build();
+          if (keep) {
+            a = [];
+            if (kept.size >= keep) kept.delete(kept.keys().next().value);
+            kept.set(key, a);
+          } else a.length = 0;
+          fig.draw(rec, 0, 0);
+        }
       }
       return this;
     }, draw(b, x, y) {
       for (let i = 0; i < a.length; i += 5) b.rect(x + a[i], y + a[i + 1], a[i + 2], a[i + 3], a[i + 4]);
     } };
   };
-  var ink = { hero: stamp2(), rock: stamp2(), pick: stamp2(), bel: stamp2(), anvil: stamp2(), hammer: stamp2(), foe: /* @__PURE__ */ new Map() };
+  var ink = { hero: stamp2(), rock: stamp2(80), pick: stamp2(160), bel: stamp2(), anvil: stamp2(), hammer: stamp2(), foe: /* @__PURE__ */ new Map() };
   var foeInk = (id) => {
     let m = ink.foe.get(id);
     if (!m) {
@@ -18723,9 +18797,28 @@ void main() {
     if (seen(0)) {
       const X = roomX2(0), c = X + 120, R3 = G.rock;
       for (const x of [56, 184]) halo(X + x, 139, 22 + Math.round(Math.sin(t * 3 + x)), 16757850, 0.045);
+      if (V3.fever > 0.03) {
+        const a = V3.fever, by = FY2 - 20;
+        fx.style(FL2.back);
+        for (let i = 0; i < 8; i++) {
+          const q = t * 0.9 + i * TAU28 / 8;
+          if (Math.sin(q) > 0.35) continue;
+          const d = 0.13, far = (w) => Math.min(106 / Math.max(0.01, Math.abs(Math.cos(w))), (Math.sin(w) < 0 ? by - 112 : 20) / Math.max(0.01, Math.abs(Math.sin(w)))), r0 = far(q - d), r1 = far(q + d);
+          fx.tri(c, by, c + Math.cos(q - d) * r0, by + Math.sin(q - d) * r0, c + Math.cos(q + d) * r1, by + Math.sin(q + d) * r1, i % 2 ? 16762954 : 16742954, quant(a * 0.2));
+        }
+        halo(c, by, 44 + Math.round(Math.sin(t * 14) * 4), 16756800, quant(0.16 * a, 25));
+        batch.style(ST.fire);
+        for (let i = 0; i < 16; i++) {
+          const x = X + 15 + i * 14, hh = (9 + Math.sin(t * 11 + i * 1.9) * 5 + i * 7 % 5) * a;
+          if (Math.abs(x - c) < 26 || hh < 2) continue;
+          batch.tri(x - 6, FY2, x + 6, FY2, x + Math.sin(t * 8 + i) * 3, FY2 - hh, FIRE[1]);
+          batch.tri(x - 3, FY2, x + 3, FY2, x + Math.sin(t * 8 + i) * 2, FY2 - hh * 0.6, FIRE[3]);
+        }
+        if (!calm && Math.random() < 0.5 * a) bit(X + rand3(16, 224), FY2 - rand3(2, 20), rand3(-10, 10), rand3(-90, -40), pick1([16774072, 16762954, 16742954]), { g: 0, life: rand3(0.4, 0.9) });
+      }
       if (V3.breaking <= 0) {
         const born = 1 - (1 - R3.born) ** 3, sq = V3.rock.x * 0.9 + (born < 1 ? Math.sin(born * Math.PI) * 0.22 - (1 - born) * 0.7 : 0);
-        const k1 = near(sq, 80), k2 = near(Math.max(0, R3.hp / R3.max), 24), k3 = near(V3.rock.x * 0.3, 80), rk = ink.rock.shape(`${R3.seed}/${R3.gold ? "g" : S3.mine}/${k1}/${k2}/${k3}`, V3.rockFig.fig, () => V3.rockFig.build(k1, k2, k3));
+        const k1 = near(sq, 40), k2 = near(Math.max(0, R3.hp / R3.max), 24), k3 = near(k1 / 3, 80), rk = ink.rock.shape(`${R3.seed}/${R3.gold ? "g" : S3.mine}/${k1}/${k2}/${k3}`, V3.rockFig.fig, () => V3.rockFig.build(k1, k2, k3));
         batch.style(ST.prop);
         rk.draw(batch, c, FY2);
         if (V3.rock.v < -4) {
@@ -18745,11 +18838,15 @@ void main() {
       V3.pickX = X + 163 + hitX;
       V3.pickY = 164 + Math.sin(t * 2.2) * 2;
       {
-        const a = near(rot), q = near(V3.pickPop.x);
+        const a = near(rot, 28), q = near(V3.pickPop.x, 25);
         ink.pick.shape(`${pickLook()}/${a}/${q}`, V3.pickFig.fig, () => V3.pickFig.build(a, q));
       }
       batch.style(ST.tool);
       ink.pick.draw(batch, Math.round(V3.pickX), Math.round(V3.pickY));
+      if (V3.fever > 0.4) {
+        fx.style(FL2.alpha);
+        ink.pick.draw(over(r, 16762954, quant(0.25 + Math.sin(t * 16) * 0.15)), Math.round(V3.pickX), Math.round(V3.pickY));
+      }
       if (stats(S3).spirit) {
         const u = t * 1.6, sx = Math.round(X + 80 + Math.sin(u) * 6 + V3.spiritHit * 18), sy = Math.round(148 + Math.cos(u * 1.7) * 4 + V3.spiritHit * 10), w = Math.sin(t * 18) * 3;
         halo(sx, sy, 14, 16774876, 0.12);

@@ -10,10 +10,10 @@ export function createBarFx(calm) {
       const c = cv.getBoundingClientRect(), t = track.getBoundingClientRect(), W = Math.round(c.width / DOT), H = Math.round(c.height / DOT); if (!W) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       const x0 = (t.left - c.left) / DOT, y0 = Math.round((t.top - c.top) / DOT), h = Math.round(t.height / DOT), w = t.width / DOT, hx = x0 + z.pos * w; last = performance.now();
       if (kind === 'miss') { shake('hit0'); for (let i = 0; i < 5; i++) bits.push({ x: hx, y: y0 + h - 1, vx: rand(-26, 26), vy: rand(-40, -14), s: 1, c: '#a9b8b0', t: 0, life: rand(0.2, 0.35) }); return; }
-      const big = kind !== 'hit', core = z.half * 0.36 * w, half = z.half * w, mid = x0 + z.red * w;
+      const big = kind !== 'hit', core = z.half * (z.gold ? 1 : 0.36) * w, half = z.half * w, mid = x0 + z.red * w;
       // 칸을 2x2 도트 조각으로 쪼개, 세로줄이 닿은 곳에서 바깥으로 날립니다
       for (let y = 0; y < h; y += 2) for (let x = Math.round(mid - half); x < mid + half; x += 2) {
-        const gold = Math.abs(x + 1 - mid) <= core; if (!gold && Math.random() < (big ? 0.45 : 0.3) || calm && Math.random() < 0.7) continue;
+        const gold = Math.abs(x + 1 - mid) <= core; if (z.gold && Math.random() < 0.55) continue; if (!gold && Math.random() < (big ? 0.45 : 0.3) || calm && Math.random() < 0.7) continue;
         const dx = x + 1 - hx, dy = y + 1 - h * 0.6, d = Math.hypot(dx, dy) + 1, v = (gold ? (big ? rand(70, 150) : rand(20, 50)) : big ? rand(30, 80) : rand(24, 64));
         bits.push({ x, y: y0 + y, vx: dx / d * v + rand(-12, 12), vy: dy / d * v * 0.8 - (gold && big ? rand(40, 95) : rand(14, 46)), s: Math.random() < 0.72 ? 2 : 1, c: (gold ? GOLD : RED)[Math.min(3, Math.floor(y / h * 4))], t: big ? -0.06 : -0.03, life: gold && big ? rand(0.45, 0.8) : rand(0.25, 0.5) });
       }

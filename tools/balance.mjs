@@ -7,7 +7,7 @@ const at = new Map(); for (const n of D.NODES) { const k = `${n.x},${n.y}`; if (
 { const S = D.fresh(); let n = 0; for (let go = true; go;) { go = false; for (const x of D.NODES) if (D.reachable(S, x)) { S.tree[x.id] = 1; n++; go = true; } } console.log(`능력 ${n}/${D.NODES.length}개 도달`, D.BRANCHES.map((b) => `${b.name} ${D.NODES.filter((x) => x.branch === b.id).length}`).join(' '), '| 풀무질', D.pumps(S), '망치질', D.strikes(S)); }
 function play(seed, verbose, acc = 0.75) {
   const rnd = seeded(seed), S = D.fresh(), B = createBattle(S, (t, e) => { if (t === 'travel') B.arrive(e.home); if (t === 'travel' && e.home) trips++; }, rnd), M = D.MONSTERS, log = [], got = [];
-  let trips = 0, away = 0, T = 0, rock = D.rockHp(0), combo = 0, hand = 0, craft = 0, spir = 0, auto = 0, pumped = 0, hits = 0, rocks = 0, gold = false;
+  let trips = 0, away = 0, T = 0, rock = D.rockHp(0), count = 0, fever = 0, fevers = 0, fvT = 0, hand = 0, craft = 0, spir = 0, auto = 0, pumped = 0, hits = 0, rocks = 0, gold = false;
   let redo = 0, broken = 0, bossStone = 0, named = 0, mineStone = 0;
   // 전투력이 모자라면 품질이 가장 낮은 장비를 다시 만듭니다
   const weakest = () => { let b = null; for (const sl of D.SLOTS) { const g = S.gear[sl.id]; if (g && g.q < 4 && (!b || g.tier * 10 + g.q < b[2])) b = [sl.id, g.tier, g.tier * 10 + g.q]; } return b; };
@@ -22,12 +22,13 @@ function play(seed, verbose, acc = 0.75) {
     if (next < 6) { const n = D.mineNeed(next); if (D.pickTier(S) >= n.pick && S.ore[next - 1] >= n.ore) { S.ore[next - 1] -= n.ore; S.mineOpen++; log.push([T, `광산 ${D.MINES[next].ore} (직접 타격 ${(hits / Math.max(1, rocks)).toFixed(1)}번에 하나)`]); hits = rocks = 0; } }
     // 손은 하나: 제작 > 풀무 > 채굴
     const F = S.furnace; if (F.n && F.heat < 1) { F.heat = Math.min(1, F.heat + dt * D.warmth(S)); const e = D.autoPump(S); if (e && (auto += dt) >= e) { auto = 0; F.heat = Math.min(1, F.heat + 1 / D.pumps(S)); } }
-    if (craft > 0) craft -= dt; else if ((hand -= dt) <= 0) {
+    if (fever > 0 && craft <= 0) { fvT += dt; if ((fever -= dt) <= 0) { S.fever = st.fleft; hand = 0.6; } } if (craft > 0) craft -= dt; else if ((hand -= dt) <= 0) {
       if (F.n && F.heat < 1 && !st.auto) { hand = 0.35; F.heat = Math.min(1, F.heat + 1 / D.pumps(S)); pumped++; }
-      else { hand = 0.35 + 0.9 * D.barLen(S); if (rnd() < acc) { combo++; hits++; const r = D.strikeOf(S, combo, rnd() < 0.35, rnd); for (const d of r.hits) rock -= d; if (r.smash) rock = 0; } else combo = D.missCombo(S, combo); }
+      else if (fever > 0) { hand = 0.2; const r = D.strikeOf(S, ++count, true, rnd, true); hits++; for (const d of r.hits) rock -= d; }
+      else { hand = 0.35 + 0.9 * D.barLen(S); if (rnd() < acc) { count++; hits++; const pf = rnd() < 0.35, r = D.strikeOf(S, count, pf, rnd); for (const d of r.hits) rock -= d; if (r.smash) rock = 0; S.fever += D.feverGain(S, pf); if (S.fever >= 1) { fever = D.feverTime(S); fevers++; S.fever = 0; hand = 0.3; } } else S.fever = Math.max(0, S.fever - D.feverMiss(S)); }
     }
-    if (st.spirit && (spir += dt) >= D.spiritEvery(S)) { spir = 0; rock -= D.spiritHit(S); }
-    if (rock <= 0) { rocks++; const l = D.rockLoot(S, S.mine, gold, rnd); S.ore[S.mine] += l.ore; S.stone += l.stone; mineStone += l.stone; gold = rnd() < st.gold; rock = D.rockHp(S.mine) * (1 - st.quake); hand = Math.max(hand, 0.4); }
+    if (st.spirit && (spir += dt) >= D.spiritEvery(S) / (fever > 0 && st.fspirit ? 4 : 1)) { spir = 0; rock -= D.spiritHit(S); }
+    if (rock <= 0) { rocks++; const l = D.rockLoot(S, S.mine, gold, rnd, fever > 0); S.ore[S.mine] += l.ore; S.stone += l.stone; mineStone += l.stone; gold = rnd() < st.gold; rock = D.rockHp(S.mine) * (1 - st.quake); hand = Math.max(hand, fever > 0 ? 0.22 : 0.4); if (fever > 0) fever = Math.min(D.feverTime(S), fever + st.fmore); }
     if (F.n && F.heat >= 1) { S.ingot[F.metal] += D.poured(S, F.n, rnd); F.n = 0; F.heat = 0; }
     else if (!F.n) { S.load = S.mine; const a = D.autoLoad(S), n = a ? a.n : 0; if (st.loader ? n >= 1 : n >= 2 && rc && S.ingot[rc.metal] < rc.ingot && a.m === rc.metal) { S.ore[a.m] -= n * 2; Object.assign(F, { metal: a.m, n, heat: 0 }); } }
     if (rc && S.ingot[rc.metal] >= rc.ingot && Object.entries(rc.parts).every(([k, n]) => (S.parts[D.monOf(Math.min(tier, 6), k).id] ?? 0) >= n)) {
@@ -37,6 +38,6 @@ function play(seed, verbose, acc = 0.75) {
     { const l = D.NODES.filter((n) => D.reachable(S, n)).sort((a, b) => a.cost - b.cost)[0]; if (l && S.stone >= l.cost) { S.stone -= l.cost; S.tree[l.id] = 1; got.push([T, l]); } }
   }
   const m = (t) => (t / 60).toFixed(1); if (verbose) { for (const [t, x] of log) console.log(`${m(t)}분`.padStart(8), x); for (const b of D.BRANCHES) console.log(b.name, got.filter((g) => g[1].branch === b.id).map(([t, n]) => `${n.id}@${m(t)}`).join(' ')); }
-  console.log(`정확도 ${acc}: ${S.won ? '클리어' : '실패'} ${m(T)}분, 능력 ${got.length}/${D.NODES.length}, 첫 능력 ${m(got[0][0])}분, 능력 사이 최장 ${m(Math.max(...got.map((g, i) => g[0] - (got[i - 1]?.[0] ?? 0))))}분, 풀무질 ${pumped}번, 남은 신성석 ${D.fmt(S.stone)}, 다시 만든 장비 ${redo}개, 부서진 장비 ${broken}개, 네임드 ${named}번 (신성석의 ${Math.round(bossStone / (bossStone + mineStone) * 100)}%), 사냥 ${trips}번 (시간의 ${Math.round(away / T * 100)}%)`);
+  console.log(`정확도 ${acc}: ${S.won ? '클리어' : '실패'} ${m(T)}분, 능력 ${got.length}/${D.NODES.length}, 첫 능력 ${m(got[0][0])}분, 능력 사이 최장 ${m(Math.max(...got.map((g, i) => g[0] - (got[i - 1]?.[0] ?? 0))))}분, 피버 ${fevers}번 (시간의 ${Math.round(fvT / T * 100)}%), 풀무질 ${pumped}번, 남은 신성석 ${D.fmt(S.stone)}, 다시 만든 장비 ${redo}개, 부서진 장비 ${broken}개, 네임드 ${named}번 (신성석의 ${Math.round(bossStone / (bossStone + mineStone) * 100)}%), 사냥 ${trips}번 (시간의 ${Math.round(away / T * 100)}%)`);
 }
 play(7, true); play(8, false, 0.55); play(9, false, 0.92);
