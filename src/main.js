@@ -38,7 +38,7 @@ function damageRock(d, kind) {
   R.hp -= d; V.rock.v -= kind === 'spirit' ? 2 : big ? 11 : 7;
   num(roomX(0) + 120 + rand(-12, 12), FY - 42 - rand(0, 8), dig(Math.max(1, d)), kind === 'crush' ? 0xffb040 : big ? 0xfff0a8 : kind === 'spirit' ? 0xd6cfe4 : 0xffffff, big);
   if (R.hp <= 0) {
-    const { ore, stone } = D.rockLoot(S, S.mine, R.gold, Math.random, G.gauge.fever > 0), n = Math.min(R.gold ? 14 : 8, ore), hue = R.gold ? W.GOLD : W.METAL[S.mine]; S.ore[S.mine] += ore; S.stone += stone; V.breaking = G.gauge.fever > 0 ? 0.17 : 0.34; sfx.play('break'); if (G.gauge.fever > 0) G.gauge.fever = Math.min(G.gauge.full, G.gauge.fever + D.stats(S).fmore);
+    const { ore, stone } = D.rockLoot(S, S.mine, R.gold, Math.random, G.gauge.fever > 0), n = Math.min(R.gold ? 14 : 8, ore), hue = R.gold ? W.GOLD : W.METAL[S.mine]; S.ore[S.mine] += ore; S.stone += stone; V.breaking = G.gauge.fever > 0 ? 0.17 : 0.34; sfx.play('break');
     burst(roomX(0) + 120, FY - 18, R.gold ? 34 : 22, [...W.ROCK.slice(2, 6), ...hue.slice(2)], 190); ring(roomX(0) + 120, FY - 16, 38, hue[4]); shake(3);
     for (let i = 0; i < n; i++) loot('ore', S.mine, roomX(0) + 120, FY - 26); for (let i = 0; i < 3; i++) loot('stone', 0, roomX(0) + 120, FY - 26);
     G.ui.pop(`${D.MINES[S.mine].ore} 광석 +${D.fmt(ore)}   신성석 +${D.fmt(stone)}`, 50, 62, R.gold ? 'gold' : 'good');

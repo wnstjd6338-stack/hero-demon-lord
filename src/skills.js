@@ -49,7 +49,6 @@ add('fever', 'fpow2', -6, -6, 'flen2', mineCost(3, 3), ['burst', 0], '용암의 
 add('fever', 'fleft', -4, -6, 'flen2', mineCost(3, 2.4), ['spirit', 0], '남은 불씨', '피버타임이 끝나도 게이지가 25% 남습니다', { fleft: 0.25 });
 add('fever', 'fgain3', -5, -8, 'flen2', mineCost(4, 2), ['flame', 0], '신의 열정', '피버 게이지가 50% 더 찹니다', { fgain: 0.5 });
 add('fever', 'fspirit', -6, -8, 'fgain3', mineCost(4, 3), ['spirit', 0], '정령의 춤', '피버타임에는 곡괭이 정령이 4배 빨리 두드립니다', { fspirit: 1 });
-add('fever', 'fmore', -5, -10, 'fgain3', mineCost(5, 2.4), ['star', 0], '끝나지 않는 축제', '피버타임에 광석을 부술 때마다 시간이 0.6초 돌아옵니다', { fmore: 0.6 });
 
 // ---- 재련 (왼쪽으로): 풀무질 횟수를 줄여 가다 끝내 모두 자동으로 ----
 add('smelt', 'bel1', -1, 0, '', depthCost(0), ['bellows', 0], '손에 익은 풀무', '풀무질이 10번에서 8번으로 줄어듭니다', { pump: 2 });

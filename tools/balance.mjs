@@ -28,7 +28,7 @@ function play(seed, verbose, acc = 0.75) {
       else { hand = 0.35 + 0.9 * D.barLen(S); if (rnd() < acc) { count++; hits++; const pf = rnd() < 0.35, r = D.strikeOf(S, count, pf, rnd); for (const d of r.hits) rock -= d; if (r.smash) rock = 0; S.fever += D.feverGain(S, pf); if (S.fever >= 1) { fever = D.feverTime(S); fevers++; S.fever = 0; hand = 0.3; } } else S.fever = Math.max(0, S.fever - D.feverMiss(S)); }
     }
     if (st.spirit && (spir += dt) >= D.spiritEvery(S) / (fever > 0 && st.fspirit ? 4 : 1)) { spir = 0; rock -= D.spiritHit(S); }
-    if (rock <= 0) { rocks++; const l = D.rockLoot(S, S.mine, gold, rnd, fever > 0); S.ore[S.mine] += l.ore; S.stone += l.stone; mineStone += l.stone; gold = rnd() < st.gold; rock = D.rockHp(S.mine) * (1 - st.quake); hand = Math.max(hand, fever > 0 ? 0.22 : 0.4); if (fever > 0) fever = Math.min(D.feverTime(S), fever + st.fmore); }
+    if (rock <= 0) { rocks++; const l = D.rockLoot(S, S.mine, gold, rnd, fever > 0); S.ore[S.mine] += l.ore; S.stone += l.stone; mineStone += l.stone; gold = rnd() < st.gold; rock = D.rockHp(S.mine) * (1 - st.quake); hand = Math.max(hand, fever > 0 ? 0.22 : 0.4); }
     if (F.n && F.heat >= 1) { S.ingot[F.metal] += D.poured(S, F.n, rnd); F.n = 0; F.heat = 0; }
     else if (!F.n) { S.load = S.mine; const a = D.autoLoad(S), n = a ? a.n : 0; if (st.loader ? n >= 1 : n >= 2 && rc && S.ingot[rc.metal] < rc.ingot && a.m === rc.metal) { S.ore[a.m] -= n * 2; Object.assign(F, { metal: a.m, n, heat: 0 }); } }
     if (rc && S.ingot[rc.metal] >= rc.ingot && Object.entries(rc.parts).every(([k, n]) => (S.parts[D.monOf(Math.min(tier, 6), k).id] ?? 0) >= n)) {

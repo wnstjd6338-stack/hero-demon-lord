@@ -13473,7 +13473,6 @@ void main() {
   add("fever", "fleft", -4, -6, "flen2", mineCost(3, 2.4), ["spirit", 0], "남은 불씨", "피버타임이 끝나도 게이지가 25% 남습니다", { fleft: 0.25 });
   add("fever", "fgain3", -5, -8, "flen2", mineCost(4, 2), ["flame", 0], "신의 열정", "피버 게이지가 50% 더 찹니다", { fgain: 0.5 });
   add("fever", "fspirit", -6, -8, "fgain3", mineCost(4, 3), ["spirit", 0], "정령의 춤", "피버타임에는 곡괭이 정령이 4배 빨리 두드립니다", { fspirit: 1 });
-  add("fever", "fmore", -5, -10, "fgain3", mineCost(5, 2.4), ["star", 0], "끝나지 않는 축제", "피버타임에 광석을 부술 때마다 시간이 0.6초 돌아옵니다", { fmore: 0.6 });
   add("smelt", "bel1", -1, 0, "", depthCost(0), ["bellows", 0], "손에 익은 풀무", "풀무질이 10번에서 8번으로 줄어듭니다", { pump: 2 });
   add("smelt", "bel2", -2, 0, "bel1", depthCost(1.2), ["bellows", 0], "큰 풀무", "풀무질이 6번으로 줄어듭니다", { pump: 2 });
   add("smelt", "cap1", -2, 1, "bel2", depthCost(1.5), ["furnace", 0], "넓은 용광로", "한 번에 녹이는 주괴가 4개 늘어납니다", { room: 4 });
@@ -13710,6 +13709,7 @@ void main() {
     const S4 = fresh(), { up, pick, dead, target, faith, lv, xp, ...rest2 } = o;
     void dead, target, lv, xp;
     Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: "train1", faith2: "road1" }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
+    if (o.tree?.fmore) S4.stone += 49e3;
     if (S4.tree.loader) S4.tree.sift = 1;
     let st = 0, fa = faith ?? 0;
     if (up || pick) {
@@ -17942,7 +17942,6 @@ void main() {
       S3.stone += stone;
       V3.breaking = G.gauge.fever > 0 ? 0.17 : 0.34;
       sfx.play("break");
-      if (G.gauge.fever > 0) G.gauge.fever = Math.min(G.gauge.full, G.gauge.fever + stats(S3).fmore);
       burst(roomX2(0) + 120, FY2 - 18, R3.gold ? 34 : 22, [...ROCK.slice(2, 6), ...hue.slice(2)], 190);
       ring(roomX2(0) + 120, FY2 - 16, 38, hue[4]);
       shake(3);
