@@ -1,7 +1,8 @@
 // 작은 도트 아이콘: 글자 하나가 도트 하나. 0~4는 어두운 색부터 밝은 색, #은 외곽선
 import { METAL, HOLY, GOLD, STONE, WOOD, FIRE, IRON, INK } from './world.js';
 import { MON_RAMPS } from './actors.js';
-import { gearDots } from './gear.js';
+import { GN, gearDots } from './gear.js';
+import { DWARF_ART } from './gear-art.js';
 const A = {
   ore: ['....###....', '..##233##..', '.#2234432#.', '#122344322#', '#112#4##21#', '#11#343#21#', '#12#232#11#', '#122#2#111#', '.#1122111#.', '..#######..'],
   ingot: ['...........', '...#######.', '..#4444433#', '.#444443322', '#3333332211', '#222222211#', '#22222221#.', '#1111111#..', '.#######...'],
@@ -12,7 +13,6 @@ const A = {
   pillar: ['..#444#....', '..#444#....', '..#444#....', '..#444#....', '..#444#....', '..#444#....', '.##444##...', '#2#444#2#..', '#33444332#.', '.#2333322#.', '..#######..'],
   meteor: ['.......##.#', '.....##11#.', '...##112#..', '..#22221##.', '.#333322#1#', '#3444332##.', '#4##4432#..', '#4#3#432#..', '#44##43#...', '.#4443#....', '..####.....'],
   pick: ['..#####....', '.#44433##..', '..###3332#.', '.....#322#.', '....#1#332#', '...#1#.#32#', '..#1#..#32#', '.#1#....#2#', '#1#.....#2#', '#1#......#.', '.#.........'],
-  dwarf: ['...#####...', '..#44332#..', '.#4433322#.', '.#########.', '.#1#444#1#.', '.#14#4#41#.', '.#1134311#.', '.#1111111#.', '..#11111#..', '...#111#...', '....###....'],
 
    hammer: ['.########..', '#44333222#.', '#43333221#.', '#43332221#.', '.###22###..', '...#22#....', '...#22#....', '...#22#....', '...#21#....', '....##.....'],
   eye: ['...........', '...#####...', '.##44433##.', '#443###332#', '#43##4##32#', '#43#####32#', '.##3###22#.', '...#####...'],
@@ -47,7 +47,7 @@ rabbit: ['.##.....##.', '#43#...#32#', '#443###332#', '.#4433332#.', '..#43332#.
   demon: ['........##.', '.......#4#.', '......#43#.', '.....#443#.', '....#443#..', '..##4332#..', '.#443322#..', '#4433221#..', '#3322211#..', '#222111#...', '.######....'],
 };
 const R5 = (r) => (r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]));
-const NEW = { dice: [0x8c84b4, 0xbcb4d8, 0xc8c0dc, 0xf0e8f4, 0xffffff], rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, pillar: GOLD, meteor: FIRE, pick: IRON, dwarf: [0xb83c38, 0x605c80, 0xb6b1cf, 0xe2ddea, 0xf4c8a0], nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
+const NEW = { dice: [0x8c84b4, 0xbcb4d8, 0xc8c0dc, 0xf0e8f4, 0xffffff], rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, pillar: GOLD, meteor: FIRE, pick: IRON, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
 const cache = new Map(), hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 export function rampOf(kind, tier) {
   if (NEW[kind]) return NEW[kind]; if (kind === 'stone') return HOLY; if (kind === 'faith') return GOLD; if (kind === 'demon') return MON_RAMPS.demon[0]; if (kind === 'goblin') return GOLD; if (kind === 'golem') return FIRE;
@@ -57,9 +57,12 @@ export function rampOf(kind, tier) {
 }
 /** 아이콘 그림 태그 */
 export function icon(kind, tier, size = 22) {
-  const worn = kind === 'sword' || kind === 'helm' || kind === 'armor' || kind === 'charm'; if (worn) size = size > 50 ? 72 : size > 40 ? 48 : size > 30 ? 36 : 24;   // 24칸 그림에 맞는 크기
+  const worn = kind === 'sword' || kind === 'helm' || kind === 'armor' || kind === 'charm'; if (worn) size = size > 50 ? GN * 3 : size > 40 ? GN * 2 : size > 30 ? GN * 1.5 : GN;   // 그림의 칸수에 맞는 크기
   const key = `${kind}:${tier ?? ''}`; let url = cache.get(key);
-  if (!url && worn) { const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d'); gearDots(kind, tier, tier < 0 ? IRON : null).forEach((v, i) => { if (v >= 0) { g.fillStyle = hex(v); g.fillRect(i % 24, (i / 24) | 0, 1, 1); } }); url = c.toDataURL(); cache.set(key, url); }
+  if (!url && worn) { const c = document.createElement('canvas'); c.width = c.height = GN; const g = c.getContext('2d'); gearDots(kind, tier, tier < 0 ? IRON : null).forEach((v, i) => { if (v >= 0) { g.fillStyle = hex(v); g.fillRect(i % GN, (i / GN) | 0, 1, 1); } }); url = c.toDataURL(); cache.set(key, url); }
+  if (!url && kind === 'dwarf') {                        // 받은 그림의 얼굴 부분
+    const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); DWARF_ART.body.slice(0, 16).forEach((r, y) => { for (let x = 4; x < r.length; x++) { const v = DWARF_ART.pal[r[x]]; if (v !== undefined) { g.fillStyle = hex(v); g.fillRect(x - 4, y, 1, 1); } } }); url = c.toDataURL(); cache.set(key, url);
+  }
   if (!url) {
     const m = A[kind], r = R5(rampOf(kind, tier)), c = document.createElement('canvas'); c.width = 11; c.height = 11; const g = c.getContext('2d'), oy = Math.floor((11 - m.length) / 2);
     m.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.' || x > 10) return; g.fillStyle = ch === '#' ? hex(INK) : hex(r[+ch]); g.fillRect(x, y + oy, 1, 1); }));

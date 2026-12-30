@@ -125,11 +125,3 @@ export function createMonster(id) {
     lift(f, t) { return (d.fly ? d.fly + sin((t + f.seed) * 4) * 3 : 0) + (d.hop && (f.act === 'idle' || f.act === 'enter') ? Math.max(0, sin((t + f.seed) * 7 - 0.7)) * 7 * d.hop : 0); } };
 }
 
-// ---- 신의 도구 ----
-const K = 0.74;                                          // 용사와 어울리는 크기
-export function createForge() {
-  const f = make([96, 60], { foot: { ramp: IRON, base: 2 }, body: { ramp: IRON, finish: 'metal', base: 3 } }, [48, 54]), P = f.part, h = make([120, 120], { haft: { ramp: WOOD }, head: { ramp: IRON, finish: 'metal', base: 4 }, band: { ramp: GOLD, flat: true }, cuff: { ramp: GOLD }, hand: { ramp: HOLY } }, [60, 60]), Q = h.part;
-  return { anvil: f, hammer: h,
-    buildAnvil(sq) { f.begin({ sy: K * (1 + sq), sx: K * (1 - sq * 0.5) }); f.poly([[-14, 0], [14, 0], [9, 5], [-9, 5]], P.foot); f.poly([[-7, 4], [7, 4], [9, 12], [-9, 12]], P.body); f.poly([[-20, 11], [19, 11], [34, 19], [20, 20], [-20, 20]], P.body); f.finish(); },
-    buildHammer(rot) { h.begin({ rot, sx: K, sy: K }); h.capsule(0, -4, 0, 30, 2.2, 2.2, Q.haft); h.poly([[-13, 28], [11, 28], [11, 42], [-13, 42]], Q.head); h.line(-9, 28, -9, 41, Q.band); h.line(7, 28, 7, 41, Q.band); h.capsule(6, -6, 13, -13, 5, 6, Q.cuff); h.ellipse(1, -1, 6, 6, Q.hand); for (let i = 0; i < 3; i++) h.capsule(-3, 3 - i * 3.4, 3, 4 - i * 3.4, 1.9, 1.9, Q.hand); h.finish(); } };
-}

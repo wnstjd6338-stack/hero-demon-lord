@@ -31,7 +31,7 @@ https://wnstjd6338-stack.github.io/hero-demon-lord/
 - `src/data.js` 수치, `src/battle.js` 전투 규칙, `src/main.js` 상태와 화면
 - `src/hero.js` 용사, `src/actors.js` 몬스터와 도구, `src/world.js` 맵
 - `src/mix.js` 담금질 때 넣는 재료와 효과
-- `src/gear.js` 장비 도안(아이콘, 대장간 모양, 용사가 입은 모습)
+- `src/gear-art.js` 받은 그림을 도트로 옮긴 데이터(장비 25점, 대장간, 대장장이, 드워프), `src/gear.js` 그 그림을 아이콘, 대장간의 물건, 용사가 입은 모습으로 쓰는 곳
 - `src/smith.js` 룰렛과 대장간의 규칙, `src/forge-art.js` 대장간과 대장장이 그림, `src/wheel.js` 룰렛 창
 - `src/dig.js` 천벌 채굴 규칙(땅, 천벌, 흘러내림, 드워프), `src/dig-art.js` 땅과 천벌, 드워프 그림
 - `src/village.js` 마을 재건 규칙, `src/village-art.js` 마을 그림

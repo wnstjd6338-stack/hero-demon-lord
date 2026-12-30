@@ -1,5 +1,7 @@
 // 천벌 채굴의 그림: 땅의 도트, 번개와 빛기둥, 운석, 드워프
 import { FIRE, GOLD, HOLY, INK, IRON, METAL, STONE, WOOD } from './world.js';
+import { stamp } from './art.js';
+import { DWARF_ART } from './gear-art.js';
 import { GW, GH, HOLE, OX, OY } from './dig.js';
 /** 지층의 흙빛: 어두운 색부터. 새 광석이 열릴수록 다른 땅이 나옵니다 */
 export const SOIL = [[0x4a2c34, 0x6a4038, 0x7e5040, 0x94644a, 0xb88860], [0x40303a, 0x5a4448, 0x6e5654, 0x856c62, 0xae947e], [0x2c3448, 0x3e4a60, 0x4e5e74, 0x64768a, 0x8ca0ae], [0x1f3a44, 0x2c5258, 0x3a686a, 0x4e807c, 0x7caaa0], [0x36264e, 0x4c366c, 0x604886, 0x785ea0, 0xa48cc6], [0x4a1e2c, 0x6c2c34, 0x88403c, 0xa65a48, 0xd28c66]];
@@ -46,14 +48,12 @@ export function drawGem(b, fx, X, g, m, t) {
 }
 export const oreColor = (m, gold) => (gold ? GOLD : METAL[m])[3];
 
-const BODY = ['..44433..', '.4433322.', '.3333332.', '.hsssshh.', '.hsesesh.', '.aaanaaa.', '.baaaaab.', 'tbaaaaabt', '.tbaaabt.'], LEGS = [['.kk..kk..'], ['..kk.kk..']];
-const COAT = [WOOD, METAL[4], METAL[1], FIRE, METAL[3], HOLY, GOLD, METAL[2]], BEARD = [[0xb83c38, 0xec6c3c], [0xd0903c, 0xf4bc50], [0x8c84b4, 0xe8e2f2], [0x5c3638, 0x8a5644]];
-/** 드워프. (x, y)는 몸 가운데, swing은 곡괭이를 휘두른 뒤의 시간 */
-export function drawDwarf(b, x, y, face, id, walk, swing, t) {
-  x = Math.round(x); y = Math.round(y) - 5; const c = COAT[id % 8], h = BEARD[id % 4], step = walk && Math.floor(t * 9 + id) % 2 ? 1 : 0, rows = [...BODY, ...LEGS[step]], P = { h: h[0], a: h[1], b: h[0], n: 0xf89c88, s: 0xf4c8a0, e: INK, t: c[2], k: WOOD[0], 2: IRON[1], 3: IRON[2], 4: IRON[4] }, F = (i, w = 1) => (face > 0 ? x - 4 + i : x + 5 - i - w), Y = y - step;
-  for (const ink of [true, false]) rows.forEach((l, j) => { for (let i = 0; i < 9;) { const ch = l[i]; if (ch === '.') { i++; continue; } let n = i + 1; while (n < 9 && (ink ? l[n] !== '.' : l[n] === ch)) n++; if (ink) b.rect(F(i, n - i) - 1, Y + j - 1, n - i + 2, 3, INK); else b.rect(F(i, n - i), Y + j, n - i, 1, P[ch]); i = n; } });
-  const u = Math.min(1, swing / 0.24), a = u < 0.35 ? -1.9 + u / 0.35 * 2.3 : 0.4 - (u - 0.35) / 0.65 * 1.5, px = x + face * 3, py = Y + 7, co = Math.cos(a) * face, si = Math.sin(a);   // 곡괭이
-  for (const ink of [true, false]) { for (let i = 0; i < 8; i++) { const X = Math.round(px + co * i), Z = Math.round(py + si * i); if (ink) b.rect(X - 1, Z - 1, 3, 3, INK); else b.rect(X, Z, 1, 1, WOOD[3]); } for (let i = -4; i <= 4; i++) { const r = 8 - Math.abs(i) * 0.3, X = Math.round(px + co * r - Math.sin(a) * i * face), Z = Math.round(py + si * r + Math.cos(a) * i); if (ink) b.rect(X - 1, Z - 1, 3, 3, INK); else b.rect(X, Z, 1, 1, Math.abs(i) > 2 ? IRON[5] : IRON[3]); } }
+/** 드워프: 받은 그림. (x, y)는 발 가운데, busy는 광석 앞에서 일하는 중, swing은 망치로 친 뒤의 시간 */
+export function drawDwarf(b, x, y, face, id, walk, busy, swing, t) {
+  const { pal, body, ham, at } = DWARF_ART, W = body[0].length, step = walk ? Math.floor(t * 9 + id) % 2 : -1, breath = !walk && Math.floor(t * 1.6 + id * 0.7) % 2 ? 1 : 0, flip = face > 0, X = Math.round(x) - (W >> 1), Y = Math.round(y) - body.length + (walk ? 0 : 1), q = swing < 0.13 ? 2 : busy && !walk ? 1 : 0, h = ham[q], hx = at[q][0];
+  // 걸으면 두 발을 번갈아 들고, 쉬면 어깨가 오르내립니다
+  stamp(b, { pal, rows: body }, X, Y, { flip, dy: (i, j) => (j < 17 ? breath : walk && (i < 11) === (step === 0) ? 1 : 0) });
+  stamp(b, { pal, rows: h }, flip ? X + W - hx - h[0].length : X + hx, Y + at[q][1] + breath, { flip });
 }
 /** 꺾이며 내려가는 번개 */
 export function drawBolt(fx, x0, y0, x1, y1, seed, a, w = 1, lean = false, c = VOLT[0], c2 = 0xe4f8ff) {

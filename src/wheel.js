@@ -77,7 +77,7 @@ mouth(t);
     }
     if (go > 0) {
       dy = WH - go; for (let j = 0; j < WH - dy; j++) for (let i = 0; i < WW; i++) { const c = i + CUT < PW ? run.plate[j * PW + i + CUT] : -1; if (c >= 0) out[(j + dy) * WW + i] = abgr(c); }
-      dy += PT; const X = -CUT, hot = clamp((t - AT.fall - 0.35) / 0.3); drawFire(brush, X, 0.6 + hot * 1.1, t); drawSmith(brush, X + SMITH, GY - 2, 1.35 + Math.sin(t * 9) * 0.12, Math.floor(t * 5) & 1, false, true); let n = 0; for (const b of run.drop) { const u = (t - AT.fall - b.wait) / 0.42; if (u <= 0) continue; if (u >= 1) { n++; continue; } ore(Math.round(CX + b.x * (1 - u * 0.6)), Math.round(-PT - 8 + (CHIM.y + PT + 8) * u * u), b.m); }
+      dy += PT; const X = -CUT, hot = clamp((t - AT.fall - 0.35) / 0.3); drawFire(brush, X, 0.6 + hot * 1.1, t); drawSmith(brush, X + SMITH, GY - 2, 1, 0); let n = 0; for (const b of run.drop) { const u = (t - AT.fall - b.wait) / 0.42; if (u <= 0) continue; if (u >= 1) { n++; continue; } ore(Math.round(CX + b.x * (1 - u * 0.6)), Math.round(-PT - 8 + (CHIM.y + PT + 8) * u * u), b.m); }
       if (n > run.fell) { run.fell = n; if (n % 4 === 1) sfx.play('store', Math.min(12, n / 5)); } drawSmoke(brush, X, 1, t, hot);
       if (t > AT.coin - 0.25) for (let i = 0; i < 12; i++) { const u = (t - AT.coin + 0.25) / 0.7 - (i % 4) * 0.08, a = -Math.PI / 2 + (i - 5.5) * 0.24; if (u <= 0 || u >= 1) continue; const x = CX + Math.cos(a) * 66 * ease(u), y = CHIM.y - 4 + Math.sin(a) * 40 * ease(u) + u * u * 34; rect(x - 2, y, 5, 1, HOLY[2]); rect(x, y - 2, 1, 5, HOLY[2]); rect(x - 1, y - 1, 3, 3, HOLY[3]); }   // 신성석의 빛
     }

@@ -73,7 +73,7 @@ export function createGround(S, on, rnd = Math.random) {
     for (let i = 0; i < N; i++) if (kind[i] && Math.hypot(i % GW - g.x, (i / GW | 0) - g.y) < g.r + 3) crumble(i, kind[i]); dirty = true; on('gem', { x: g.x, y: g.y, k: 1, broke: true });
   }
   let jx = 0, jy = 0; const kick = (x, y, r) => { const l = Math.sqrt(x * x + y * y) || 1, q = 25 + rnd() * 60 + r * 4; jx = x / l * q; jy = y / l * q - 20; };   // 맞은 자리에서 튕겨 나갑니다
-  const post = (i) => HOLE.x + (i % 2 ? 1 : -1) * (20 + i * 5);   // 드워프가 나타나는 자리
+  const post = (i) => HOLE.x + (i % 2 ? 1 : -1) * (24 + (i >> 1) * 21);   // 드워프가 나타나는 자리
   const open = (x, y) => (x > 0 && !kind[y * GW + x - 1]) || (x < GW - 1 && !kind[y * GW + x + 1]) || (y > 0 && !kind[(y - 1) * GW + x]) || (y < GH - 1 && !kind[(y + 1) * GW + x]);
   function look(cx, cy, r) { for (let y = Math.max(0, Math.ceil(cy - r)); y <= Math.min(GH - 1, cy + r); y++) for (let x = Math.max(0, Math.ceil(cx - r)); x <= Math.min(GW - 1, cx + r); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) seen[y * GW + x] = 1; }
   /** 칸 하나가 부서져 빈칸이 됩니다. 광석은 모두, 흙과 돌은 절반쯤 알갱이가 되어 빨려듭니다. wait초 뒤에 움직입니다 */

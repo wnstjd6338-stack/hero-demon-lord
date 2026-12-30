@@ -58,25 +58,25 @@
   }
   function wordOf(what, word, have2) {
     if (!have2.includes(word)) {
-      const near2 = nearest(String(word), have2);
-      throw new Error(`${what} "${word}"${near2 ? `, did you mean "${near2}"?` : "?"} (have: ${have2.join(", ")})`);
+      const near = nearest(String(word), have2);
+      throw new Error(`${what} "${word}"${near ? `, did you mean "${near}"?` : "?"} (have: ${have2.join(", ")})`);
     }
     return word;
   }
   function refusal(what, k, list) {
-    const near2 = nearest(k, list);
-    return `${what}: no option "${k}"${near2 && `, did you mean "${near2}"?`} (have: ${list.join(" ")})`;
+    const near = nearest(k, list);
+    return `${what}: no option "${k}"${near && `, did you mean "${near}"?`} (have: ${list.join(" ")})`;
   }
   function nearest(k, list) {
-    let near2 = "", least = 0.4;
+    let near = "", least = 0.4;
     for (const name of list) {
       const d = unlike(k.toLowerCase(), name.toLowerCase());
       if (d < least) {
         least = d;
-        near2 = name;
+        near = name;
       }
     }
-    return near2;
+    return near;
   }
   function unlike(a, b) {
     const D2 = [Array.from({ length: b.length + 1 }, (_, j) => j)];
@@ -295,10 +295,10 @@
     oklab(srgbToLinear(hex2 >> 16 & 255), srgbToLinear(hex2 >> 8 & 255), srgbToLinear(hex2 & 255));
     return [lab2[0], lab2[1], lab2[2]];
   }
-  function oklabToHex(L, A3, B2) {
-    const l = (L + 0.3963377774 * A3 + 0.2158037573 * B2) ** 3;
-    const m = (L - 0.1055613458 * A3 - 0.0638541728 * B2) ** 3;
-    const s = (L - 0.0894841775 * A3 - 1.291485548 * B2) ** 3;
+  function oklabToHex(L, A2, B2) {
+    const l = (L + 0.3963377774 * A2 + 0.2158037573 * B2) ** 3;
+    const m = (L - 0.1055613458 * A2 - 0.0638541728 * B2) ** 3;
+    const s = (L - 0.0894841775 * A2 - 1.291485548 * B2) ** 3;
     const enc = (v) => {
       const c = v <= 31308e-7 ? v * 12.92 : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055;
       return Math.max(0, Math.min(255, Math.round(c * 255)));
@@ -311,13 +311,13 @@
     const n = Math.max(1, steps | 0);
     const pts = anchors.map(hexToOklab);
     if (pts.length === 1) {
-      const [L, A3, B2] = pts[0], sp = o.spread ?? 0.3;
+      const [L, A2, B2] = pts[0], sp = o.spread ?? 0.3;
       const lo = Math.max(0.04, L - sp), hi = Math.min(0.98, L + sp);
       const out5 = [];
       for (let i = 0; i < n; i++) {
         const t = n === 1 ? 0.5 : i / (n - 1), l = lo + (hi - lo) * t;
         const k = 1 - Math.min(1, Math.abs(l - L) / Math.max(1e-3, sp)) * 0.6;
-        out5.push(oklabToHex(l, A3 * k, B2 * k));
+        out5.push(oklabToHex(l, A2 * k, B2 * k));
       }
       return out5;
     }
@@ -389,10 +389,10 @@
         }
       }
     }
-    const count2 = out4.length, near2 = o.near ?? 224, ok = count2 <= 256;
+    const count2 = out4.length, near = o.near ?? 224, ok = count2 <= 256;
     const top = [...ramps].sort((p, q) => q.adds - p.adds).slice(0, 5).map((r) => `${r.name} +${r.adds}`).join(", ");
     let message = `palette: ${count2} colours of 256 (${256 - count2} left)`;
-    if (count2 > near2) {
+    if (count2 > near) {
       message = (ok ? `palette: ${count2} colours (near the cap: at most 256, ${256 - count2} left).` : `buildPalette: ${count2} colours (at most 256: ${count2 - 256} over).`) + ` Biggest additions: ${top}. ${twins} colours are near-twins of another (Oklab < ${tw}). What to cut:` + (twins && !merge ? ` \`merge: ${tw}\` in the spec leaves the near-twins out;` : "") + " fewer steps in mix / lit ramps (4–5 instead of 6–9); slice each ramp to the steps a plane really paints (body ± 2) before mixRamps / litRamp; mix ramps only for materials a light covers in BIG areas (props snap fine to their own ramps); one ramp per far plane, not per object; drop `grey` when the materials already hold neutrals.";
     }
     return { count: count2, left: 256 - count2, colors: out4, ramps, twins, ok, message };
@@ -2278,7 +2278,7 @@ void main() {
          */
         computeNormals(x, y, w, h, radius = 2, depthGap = 10) {
           const x0 = Math.max(0, x | 0), y0 = Math.max(0, y | 0), x1 = Math.min(this.w, x + w | 0), y1 = Math.min(this.h, y + h | 0);
-          const u = this.aux, W3 = this.w, H3 = this.h;
+          const u = this.aux, W3 = this.w, H2 = this.h;
           for (let j = y0; j < y1; j++) {
             for (let i = x0; i < x1; i++) {
               const k = (j * W3 + i) * 4;
@@ -2290,7 +2290,7 @@ void main() {
                   if (dx === 0 && dy === 0) continue;
                   const xx = i + dx, yy = j + dy;
                   let open2 = true;
-                  if (xx >= 0 && yy >= 0 && xx < W3 && yy < H3) {
+                  if (xx >= 0 && yy >= 0 && xx < W3 && yy < H2) {
                     const nz = u[(yy * W3 + xx) * 4];
                     open2 = nz === 0 || nz > z + depthGap;
                   }
@@ -5477,26 +5477,26 @@ void main() {
   var GLOW = 4;
   var LINE = 5;
   var REC = 12;
-  function createSoft(canvas, W3, H3, top = 0) {
-    const g2 = canvas.getContext("2d", { alpha: false }), img2 = g2.createImageData(W3, H3), out4 = new Uint32Array(img2.data.buffer), N2 = W3 * H3;
+  function createSoft(canvas, W3, H2, top = 0) {
+    const g2 = canvas.getContext("2d", { alpha: false }), img2 = g2.createImageData(W3, H2), out4 = new Uint32Array(img2.data.buffer), N2 = W3 * H2;
     const col = new Uint32Array(N2), zb = new Uint8Array(N2), bgC = new Uint32Array(N2), bgZ = new Uint8Array(N2);
     const lr = new Float32Array(N2), lg = new Float32Array(N2), lb = new Float32Array(N2), hit = new Uint8Array(N2), touched = new Int32Array(N2);
     let nt = 0;
     let layers = [], bgKey = "", ox = 0;
     const oy = -top;
-    let pal2 = [], palLab = new Float32Array(0), exact = /* @__PURE__ */ new Map();
+    let pal3 = [], palLab = new Float32Array(0), exact = /* @__PURE__ */ new Map();
     const lut2 = new Uint32Array(SIDE ** 3);
     const nearest2 = (r, g, b) => {
-      const [L, A3, B2] = lab(r, g, b);
+      const [L, A2, B2] = lab(r, g, b);
       let best = 0, d = 1e9;
-      for (let i = 0; i < pal2.length; i++) {
-        const x = L - palLab[i * 3], y = A3 - palLab[i * 3 + 1], z = B2 - palLab[i * 3 + 2], e = x * x + y * y + z * z;
+      for (let i = 0; i < pal3.length; i++) {
+        const x = L - palLab[i * 3], y = A2 - palLab[i * 3 + 1], z = B2 - palLab[i * 3 + 2], e = x * x + y * y + z * z;
         if (e < d) {
           d = e;
           best = i;
         }
       }
-      return pal2[best];
+      return pal3[best];
     };
     const snap = (c) => {
       let v = exact.get(c);
@@ -5513,7 +5513,7 @@ void main() {
     };
     let Z2 = 0, style = null;
     const span2 = (y, x0, x1, c) => {
-      if (y < 0 || y >= H3) return;
+      if (y < 0 || y >= H2) return;
       if (x0 < 0) x0 = 0;
       if (x1 > W3) x1 = W3;
       for (let i = y * W3 + x0, e = y * W3 + x1; i < e; i++) if (Z2 <= zb[i]) {
@@ -5529,7 +5529,7 @@ void main() {
         if (y < lo) lo = y;
         if (y > hi) hi = y;
       }
-      const y0 = Math.max(0, Math.ceil(lo - 0.502)), y1 = Math.min(H3 - 1, Math.floor(hi - 0.501));
+      const y0 = Math.max(0, Math.ceil(lo - 0.502)), y1 = Math.min(H2 - 1, Math.floor(hi - 0.501));
       for (let y = y0; y <= y1; y++) {
         const yc = y + 0.5 + 1 / 512;
         let a = 1e9, b = -1e9;
@@ -5551,7 +5551,7 @@ void main() {
         x = Math.round(x - ox);
         y -= oy;
         const a = Math.max(0, -x), b = Math.min(w, W3 - x);
-        for (let j = Math.max(0, -y); j < h && y + j < H3; j++) for (let i = a, q = j * w + a, k = (y + j) * W3 + x + a; i < b; i++, q++, k++) if (p[q] && Z2 <= zb[k]) {
+        for (let j = Math.max(0, -y); j < h && y + j < H2; j++) for (let i = a, q = j * w + a, k = (y + j) * W3 + x + a; i < b; i++, q++, k++) if (p[q] && Z2 <= zb[k]) {
           zb[k] = Z2;
           col[k] = p[q];
         }
@@ -5704,7 +5704,7 @@ void main() {
       lb[i] = lb[i] * m + cb * k;
     };
     const soft = (y, x0, x1) => {
-      if (y < 0 || y >= H3) return;
+      if (y < 0 || y >= H2) return;
       if (x0 < 0) x0 = 0;
       if (x1 > W3) x1 = W3;
       for (let i = y * W3 + x0, e = y * W3 + x1; i < e; i++) dot(i, 1);
@@ -5740,7 +5740,7 @@ void main() {
             } else soft(y, x0, x1);
           }
         } else if (t === GLOW) {
-          const y1 = Math.min(H3 - 1, Math.floor(b + c)), xa = Math.max(0, Math.ceil(a - c - 0.5)), xb = Math.min(W3 - 1, Math.floor(a + c - 0.5));
+          const y1 = Math.min(H2 - 1, Math.floor(b + c)), xa = Math.max(0, Math.ceil(a - c - 0.5)), xb = Math.min(W3 - 1, Math.floor(a + c - 0.5));
           for (let y = Math.max(0, Math.ceil(b - c - 0.5)); y <= y1; y++) {
             const dy = y + 0.5 - b, q2 = dy * dy;
             for (let x = xa; x <= xb; x++) {
@@ -5755,7 +5755,7 @@ void main() {
           const n = Math.max(1, Math.round(Math.max(Math.abs(c - a), Math.abs(d - b))));
           for (let j = 0; j < n; j++) {
             const u = (j + 0.5) / n, x = Math.floor(a + (c - a) * u), y = Math.floor(b + (d - b) * u);
-            if (x >= 0 && x < W3 && y >= 0 && y < H3) dot(y * W3 + x, 1);
+            if (x >= 0 && x < W3 && y >= 0 && y < H2) dot(y * W3 + x, 1);
           }
         }
       }
@@ -5778,16 +5778,16 @@ void main() {
     };
     const ui = {
       width: W3,
-      height: H3,
+      height: H2,
       rect(x, y, w, h, c, a = 1) {
-        const x0 = Math.max(0, Math.round(x)), x1 = Math.min(W3, Math.round(x) + Math.round(w)), y1 = Math.min(H3, Math.round(y) + Math.round(h));
+        const x0 = Math.max(0, Math.round(x)), x1 = Math.min(W3, Math.round(x) + Math.round(w)), y1 = Math.min(H2, Math.round(y) + Math.round(h));
         for (let j = Math.max(0, Math.round(y)); j < y1; j++) for (let i = x0; i < x1; i++) over2(j * W3 + i, c, a);
         return ui;
       },
       bitmap(bits2, w, h, x, y, c, a = 1) {
         x = Math.round(x);
         y = Math.round(y);
-        for (let j = 0; j < h; j++) if (y + j >= 0 && y + j < H3) {
+        for (let j = 0; j < h; j++) if (y + j >= 0 && y + j < H2) {
           for (let i = 0; i < w; i++) if (bits2[j * w + i] && x + i >= 0 && x + i < W3) over2((y + j) * W3 + x + i, c, a);
         }
         return ui;
@@ -5801,7 +5801,7 @@ void main() {
       bgZ.fill(255);
       layers.forEach((l, q) => {
         const s = at[q], all = l.solid;
-        for (let y = 0; y < Math.min(H3, l.h - oy); y++) {
+        for (let y = 0; y < Math.min(H2, l.h - oy); y++) {
           const v = y + oy, a = (v < 0 ? -v & 1 : v) * l.w + s, b = y * W3;
           if (all) {
             bgC.set(l.c.subarray(a, a + W3), b);
@@ -5818,16 +5818,16 @@ void main() {
     }
     return {
       width: W3,
-      height: H3,
+      height: H2,
       top,
       batch,
       fx,
       ui,
       /** 배경과 그 팔레트: 층마다 색을 미리 팔레트에 맞춰 둡니다 (뒤에서 앞으로) */
       setScene(baked, colors) {
-        pal2 = [...new Set(colors)].map(abgr);
-        palLab = new Float32Array(pal2.length * 3);
-        pal2.forEach((c, i) => palLab.set(lab(LIN[c & 255], LIN[c >> 8 & 255], LIN[c >> 16 & 255]), i * 3));
+        pal3 = [...new Set(colors)].map(abgr);
+        palLab = new Float32Array(pal3.length * 3);
+        pal3.forEach((c, i) => palLab.set(lab(LIN[c & 255], LIN[c >> 8 & 255], LIN[c >> 16 & 255]), i * 3));
         exact = /* @__PURE__ */ new Map();
         lut2.fill(0);
         bgKey = "";
@@ -5855,8 +5855,8 @@ void main() {
       /** 반투명 붓을 풀고, 흔들어서, 글자를 얹어 올립니다 */
       end(sx, sy, drawUi2) {
         flush();
-        if (sx || sy) for (let y = 0; y < H3; y++) {
-          const r = Math.max(0, Math.min(H3 - 1, y - sy)) * W3;
+        if (sx || sy) for (let y = 0; y < H2; y++) {
+          const r = Math.max(0, Math.min(H2 - 1, y - sy)) * W3;
           for (let x = 0; x < W3; x++) out4[y * W3 + x] = col[r + Math.max(0, Math.min(W3 - 1, x - sx))];
         }
         else out4.set(col);
@@ -6547,7 +6547,7 @@ void main() {
       if (odd.length) throw new Error(`quiet: no option "${odd.join('", "')}" (${NAMES2.slice(0, -1).join(", ")}; by layer: the layer's name)`);
       if (s.key) key = dirOf(s.key);
       if (s.round) {
-        const boxes = (typeof s.round[0] === "number" ? [s.round] : Array.from(s.round)).map(placed), near2 = s.near ?? S4.px(24), far = Math.max(near2 + 1, s.far ?? S4.px(150)), most = Math.min(3, s.most ?? 2);
+        const boxes = (typeof s.round[0] === "number" ? [s.round] : Array.from(s.round)).map(placed), near = s.near ?? S4.px(24), far = Math.max(near + 1, s.far ?? S4.px(150)), most = Math.min(3, s.most ?? 2);
         parts.push((x, y) => {
           let d = Infinity;
           for (const b of boxes) {
@@ -6555,7 +6555,7 @@ void main() {
             const e = b.length === 3 ? Math.hypot(x - b[0], y - b[1]) - b[2] : Math.sqrt(dx * dx + dy * dy);
             if (e < d) d = e;
           }
-          return d <= near2 ? 0 : d >= far ? most : most * (d - near2) / (far - near2);
+          return d <= near ? 0 : d >= far ? most : most * (d - near) / (far - near);
         });
       }
       const level = Math.min(3, s.level ?? 2);
@@ -6619,21 +6619,21 @@ void main() {
     const view = opts.view ?? [amb.w, amb.h];
     const grid2 = opts.grid ?? null;
     const W3 = grid2 ? grid2.pxW : (opts.size ?? view)[0];
-    const H3 = grid2 ? grid2.pxH : (opts.size ?? view)[1];
+    const H2 = grid2 ? grid2.pxH : (opts.size ?? view)[1];
     const seed = (opts.seed ?? (grid2 ? grid2.seed : 1)) >>> 0;
     const root = makeRng(seed);
     const budget = opts.budgetMs ?? 0;
     let sliceStart = now();
     const warnings = [];
     const lights = [], dynamic = [];
-    const keepMask = new Uint8Array(W3 * H3);
+    const keepMask = new Uint8Array(W3 * H2);
     const layers = {};
     const defs = {};
     for (const L of opts.layers) {
       if (layers[L.name]) throw new Error(`bakeScene: duplicate layer "${L.name}"`);
       const px2 = Array.isArray(L.parallax) ? L.parallax[0] : L.parallax;
       const py = Array.isArray(L.parallax) ? L.parallax[1] : L.parallax;
-      const [lw, lh] = L.size ?? (px2 === 1 && py === 1 ? [W3, H3] : layerSize(W3, H3, px2, py, view[0], view[1]));
+      const [lw, lh] = L.size ?? (px2 === 1 && py === 1 ? [W3, H2] : layerSize(W3, H2, px2, py, view[0], view[1]));
       const pb = new PixelBuf(lw, lh);
       pb.view = view;
       const b = L.brush ?? {};
@@ -6660,7 +6660,7 @@ void main() {
         layers[k].quiet = quietField(own ? own[k] : (
           /** @type {any} */
           opts.quiet
-        ), { unit: view, toX: (x) => seenIn(d.px, x, view[0], W3), toY: (y) => seenIn(d.py, y, view[1], H3) });
+        ), { unit: view, toX: (x) => seenIn(d.px, x, view[0], W3), toY: (y) => seenIn(d.py, y, view[1], H2) });
       }
     }
     const def = (name) => {
@@ -6676,7 +6676,7 @@ void main() {
       fork: (salt) => root.fork(typeof salt === "string" ? hashString(salt) : salt),
       view,
       width: W3,
-      height: H3,
+      height: H2,
       grid: grid2,
       surface: null,
       layers,
@@ -6691,7 +6691,7 @@ void main() {
       keep: (x, y) => {
         x |= 0;
         y |= 0;
-        if (x >= 0 && y >= 0 && x < W3 && y < H3) keepMask[y * W3 + x] = 1;
+        if (x >= 0 && y >= 0 && x < W3 && y < H2) keepMask[y * W3 + x] = 1;
       },
       addLight: (l) => {
         lights.push(l);
@@ -6756,7 +6756,7 @@ void main() {
       if (!L.finish) continue;
       const f = L.finish === true ? {} : L.finish;
       const pb = layers[L.name];
-      const sameAsPlay = pb.w === W3 && pb.h === H3;
+      const sameAsPlay = pb.w === W3 && pb.h === H2;
       const keep2 = sameAsPlay ? keepMask : null;
       if (f.join !== false) {
         joined += joinDabs(pb, keep2);
@@ -6803,7 +6803,7 @@ void main() {
     let total = 0;
     for (const k in ms) total += ms[k];
     ms.total = total;
-    const screens = W3 * H3 / (view[0] * view[1]);
+    const screens = W3 * H2 / (view[0] * view[1]);
     void t0;
     return {
       layers: out4,
@@ -6849,27 +6849,27 @@ void main() {
   }
   var PAINT_BLOCKOUT_OPTIONS = takes("paintBlockout", "z backZ");
   var EDGE_SOLID = Object.freeze({ top: true, bottom: true, left: true, right: true });
-  function* pixelFieldSteps(solid, W3, H3, due, edge) {
-    const N2 = W3 * H3;
+  function* pixelFieldSteps(solid, W3, H2, due, edge) {
+    const N2 = W3 * H2;
     const up = new Uint8Array(N2), dn = new Uint8Array(N2);
     if (due()) yield;
     const lf = new Uint8Array(N2), rt = new Uint8Array(N2);
     if (due()) yield;
-    const colStep = H3 > 512 ? 31 : 63;
+    const colStep = H2 > 512 ? 31 : 63;
     for (let x = 0; x < W3; x++) {
       let run = edge.top ? 200 : 0;
-      for (let y = 0, i = x; y < H3; y++, i += W3) {
+      for (let y = 0, i = x; y < H2; y++, i += W3) {
         run = solid[i] ? run < 255 ? run + 1 : 255 : 0;
         up[i] = run;
       }
       run = edge.bottom ? 200 : 0;
-      for (let y = H3 - 1, i = (H3 - 1) * W3 + x; y >= 0; y--, i -= W3) {
+      for (let y = H2 - 1, i = (H2 - 1) * W3 + x; y >= 0; y--, i -= W3) {
         run = solid[i] ? run < 255 ? run + 1 : 255 : 0;
         dn[i] = run;
       }
       if ((x & colStep) === colStep && due()) yield;
     }
-    for (let y = 0; y < H3; y++) {
+    for (let y = 0; y < H2; y++) {
       let run = edge.left ? 200 : 0;
       for (let x = 0, i = y * W3; x < W3; x++, i++) {
         run = solid[i] ? run < 255 ? run + 1 : 255 : 0;
@@ -6883,10 +6883,10 @@ void main() {
       if ((y & 31) === 31 && due()) yield;
     }
     if (due()) yield;
-    const PW3 = W3 + 2, PH2 = H3 + 2;
+    const PW3 = W3 + 2, PH2 = H2 + 2;
     const d = new Uint16Array(PW3 * PH2);
     const chamfer = function* () {
-      for (let y = 1; y <= H3; y++) {
+      for (let y = 1; y <= H2; y++) {
         if ((y & 31) === 0 && due()) yield;
         for (let x = 1, i = y * PW3 + 1; x <= W3; x++, i++) {
           let v = d[i];
@@ -6902,7 +6902,7 @@ void main() {
           d[i] = v;
         }
       }
-      for (let y = H3; y >= 1; y--) {
+      for (let y = H2; y >= 1; y--) {
         if ((y & 31) === 0 && due()) yield;
         for (let x = W3, i = y * PW3 + W3; x >= 1; x--, i--) {
           let v = d[i];
@@ -6928,14 +6928,14 @@ void main() {
       if (!edge.left) d[y * PW3] = 0;
       if (!edge.right) d[y * PW3 + PW3 - 1] = 0;
     }
-    for (let y = 0; y < H3; y++) {
+    for (let y = 0; y < H2; y++) {
       for (let x = 0, i = y * W3, j = (y + 1) * PW3 + 1; x < W3; x++, i++, j++) d[j] = solid[i] ? 6e4 : 0;
       if ((y & 127) === 127 && due()) yield;
     }
     if (due()) yield;
     yield* chamfer();
     if (due()) yield;
-    for (let y = 0; y < H3; y++) {
+    for (let y = 0; y < H2; y++) {
       for (let x = 0, i = y * W3, j = (y + 1) * PW3 + 1; x < W3; x++, i++, j++) {
         const v = (d[j] + 1) / 3 | 0;
         dist[i] = v > 255 ? 255 : v;
@@ -6944,14 +6944,14 @@ void main() {
     }
     if (due()) yield;
     d.fill(6e4);
-    for (let y = 0; y < H3; y++) {
+    for (let y = 0; y < H2; y++) {
       for (let x = 0, i = y * W3, j = (y + 1) * PW3 + 1; x < W3; x++, i++, j++) d[j] = solid[i] ? 0 : 6e4;
       if ((y & 127) === 127 && due()) yield;
     }
     if (due()) yield;
     yield* chamfer();
     if (due()) yield;
-    for (let y = 0; y < H3; y++) {
+    for (let y = 0; y < H2; y++) {
       for (let x = 0, i = y * W3, j = (y + 1) * PW3 + 1; x < W3; x++, i++, j++) {
         const v = (d[j] + 1) / 3 | 0;
         distOut[i] = v > 255 ? 255 : v;
@@ -6962,7 +6962,7 @@ void main() {
     return { up, dn, lf, rt, dist, distOut };
   }
   function* buildSurfaceSteps(grid2, due) {
-    const T = TILE_SIZE, tw = grid2.w, th = grid2.h, W3 = grid2.pxW, H3 = grid2.pxH, N2 = W3 * H3;
+    const T = TILE_SIZE, tw = grid2.w, th = grid2.h, W3 = grid2.pxW, H2 = grid2.pxH, N2 = W3 * H2;
     const kinds = grid2.kinds, mats = grid2.mats;
     const solid = new Uint8Array(N2), back = new Uint8Array(N2);
     const backTile = new Uint8Array(tw * th);
@@ -7015,10 +7015,10 @@ void main() {
       }
     }
     if (due()) yield;
-    const { up, dn, lf, rt, dist, distOut } = yield* pixelFieldSteps(solid, W3, H3, due, EDGE_SOLID);
-    const K2 = (tx, ty) => tx < 0 || ty < 0 || tx >= tw || ty >= th ? TILE.SOLID : kinds[ty * tw + tx];
+    const { up, dn, lf, rt, dist, distOut } = yield* pixelFieldSteps(solid, W3, H2, due, EDGE_SOLID);
+    const K = (tx, ty) => tx < 0 || ty < 0 || tx >= tw || ty >= th ? TILE.SOLID : kinds[ty * tw + tx];
     const M = (tx, ty) => tx < 0 || ty < 0 || tx >= tw || ty >= th ? 0 : mats[ty * tw + tx] || 1;
-    const sol = (tx, ty) => isSolidKind(K2(tx, ty));
+    const sol = (tx, ty) => isSolidKind(K(tx, ty));
     const isSlope = (k) => k === TILE.SLOPE_R || k === TILE.SLOPE_L;
     const skyTile = new Float32Array(tw * th), roofTile = new Uint8Array(tw * th);
     const REACH = 18;
@@ -7067,7 +7067,7 @@ void main() {
       let und = null;
       for (let tx = 0; tx <= tw; tx++) {
         const k = tx < tw ? kinds[ty * tw + tx] : -1, m = tx < tw ? M(tx, ty) : -1;
-        const ka = K2(tx, ty - 1);
+        const ka = K(tx, ty - 1);
         const isTop = tx < tw && (isSolidKind(k) || k === TILE.ONEWAY) && !isSolidKind(ka) && !isSlope(ka);
         if (top && (!isTop || top.mat !== m || top.kind !== k)) {
           top.sky /= top.len / T;
@@ -7098,7 +7098,7 @@ void main() {
         let run = null;
         for (let ty = 0; ty <= th; ty++) {
           const k = ty < th ? kinds[ty * tw + tx] : -1, m = ty < th ? M(tx, ty) : -1;
-          const kn = K2(tx + side, ty);
+          const kn = K(tx + side, ty);
           const covered = isSolidKind(kn) || (side < 0 ? kn === TILE.SLOPE_R : kn === TILE.SLOPE_L);
           const isWall = ty < th && isSolidKind(k) && !covered;
           if (run && (!isWall || run.mat !== m)) {
@@ -7160,7 +7160,7 @@ void main() {
     }
     return {
       w: W3,
-      h: H3,
+      h: H2,
       tw,
       th,
       solid,
@@ -7185,17 +7185,17 @@ void main() {
       ladders,
       corners,
       sky: (x, y) => skyOfTile(x >> 3, y >> 3),
-      solidAt: (x, y) => x < 0 || y < 0 || x >= W3 || y >= H3 ? 255 : solid[y * W3 + x],
-      distAt: (x, y) => x < 0 || y < 0 || x >= W3 || y >= H3 ? 255 : dist[y * W3 + x]
+      solidAt: (x, y) => x < 0 || y < 0 || x >= W3 || y >= H2 ? 255 : solid[y * W3 + x],
+      distAt: (x, y) => x < 0 || y < 0 || x >= W3 || y >= H2 ? 255 : dist[y * W3 + x]
     };
   }
   var MASK_SURFACE_OPTIONS = takes("maskSurface", "cell edgeSolid", "", { edgeSolid: "top bottom left right" });
   var LAYER_MASK_OPTIONS = takes("layerMask", "zMin zMax colors value");
   function despeckle(pb, solid, keep2, zMin = 1, zMax = 255, yFrom = 1, yTo = pb.h - 1) {
-    const W3 = pb.w, H3 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
+    const W3 = pb.w, H2 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
     let orphans = 0, tested = 0;
     if (yFrom < 1) yFrom = 1;
-    if (yTo > H3 - 1) yTo = H3 - 1;
+    if (yTo > H2 - 1) yTo = H2 - 1;
     for (let y = yFrom; y < yTo; y++) {
       for (let x = 1, p = y * W3 + 1; x < W3 - 1; x++, p++) {
         if (solid && !solid[p] || keep2 && keep2[p]) continue;
@@ -7233,10 +7233,10 @@ void main() {
   var JOIN_LINE = 6;
   var JOIN_ZGAP = 12;
   function joinDabs(pb, keep2, yFrom = 1, yTo = pb.h - 1) {
-    const W3 = pb.w, H3 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
+    const W3 = pb.w, H2 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
     let joined = 0;
     if (yFrom < 1) yFrom = 1;
-    if (yTo > H3 - 1) yTo = H3 - 1;
+    if (yTo > H2 - 1) yTo = H2 - 1;
     for (let y = yFrom; y < yTo; y++) {
       for (let x = 1, p = y * W3 + 1; x < W3 - 1; x++, p++) {
         const i = p * 4, z = u[i];
@@ -7249,7 +7249,7 @@ void main() {
         if (et || eb) {
           let n = 1;
           if (et) for (let j = t, yy = y - 1; n < JOIN_VMIN && yy >= 0 && u[j] !== 0 && a[j] === c0 && a[j + 1] === c1 && a[j + 2] === c2; j -= W4, yy--) n++;
-          if (eb) for (let j = b, yy = y + 1; n < JOIN_VMIN && yy < H3 && u[j] !== 0 && a[j] === c0 && a[j + 1] === c1 && a[j + 2] === c2; j += W4, yy++) n++;
+          if (eb) for (let j = b, yy = y + 1; n < JOIN_VMIN && yy < H2 && u[j] !== 0 && a[j] === c0 && a[j + 1] === c1 && a[j + 2] === c2; j += W4, yy++) n++;
           if (n >= JOIN_VMIN) continue;
         } else {
           const nw = t - 4, ne = t + 4, sw = b - 4, se = b + 4;
@@ -7257,7 +7257,7 @@ void main() {
           if (u[ne] !== 0 && u[sw] !== 0 && a[ne] === c0 && a[ne + 1] === c1 && a[ne + 2] === c2 && a[sw] === c0 && a[sw + 1] === c1 && a[sw + 2] === c2) continue;
         }
         let rows = 1;
-        for (let dir = -1; dir <= 1; dir += 2) for (let xx = x, yy = y + dir, lean = 0; rows < JOIN_LINE && yy >= 0 && yy < H3; yy += dir) {
+        for (let dir = -1; dir <= 1; dir += 2) for (let xx = x, yy = y + dir, lean = 0; rows < JOIN_LINE && yy >= 0 && yy < H2; yy += dir) {
           let to = -9;
           for (let k = 0; k < 3 && to === -9; k++) {
             const dx = k === 0 ? lean : k === 1 ? lean ? 0 : -1 : lean ? -lean : 1, q = xx + dx, j = (yy * W3 + q) * 4;
@@ -7294,12 +7294,12 @@ void main() {
     return joined;
   }
   function bevelNormals(pb, radius = 2, depthGap = 10, yFrom = 0, yTo = pb.h, thinFlat = true) {
-    const W3 = pb.w, H3 = pb.h, u = pb.aux, W4 = W3 * 4;
+    const W3 = pb.w, H2 = pb.h, u = pb.aux, W4 = W3 * 4;
     let count2 = 0;
     if (yFrom < 0) yFrom = 0;
-    if (yTo > H3) yTo = H3;
+    if (yTo > H2) yTo = H2;
     for (let y = yFrom; y < yTo; y++) {
-      const yIn = y >= radius && y < H3 - radius;
+      const yIn = y >= radius && y < H2 - radius;
       for (let x = 0, k = y * W4; x < W3; x++, k += 4) {
         const z = u[k];
         if (z === 0) continue;
@@ -7373,7 +7373,7 @@ void main() {
         let sx = 0, sy = 0;
         for (let dy = -radius; dy <= radius; dy++) {
           const yy = y + dy;
-          if (yy < 0 || yy >= H3) continue;
+          if (yy < 0 || yy >= H2) continue;
           for (let dx = -radius; dx <= radius; dx++) {
             if (dx === 0 && dy === 0) continue;
             const xx = x + dx;
@@ -7398,10 +7398,10 @@ void main() {
     return count2;
   }
   function joinNormals(pb, yFrom = 1, yTo = pb.h - 1) {
-    const W3 = pb.w, H3 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
+    const W3 = pb.w, H2 = pb.h, a = pb.albedo, u = pb.aux, W4 = W3 * 4;
     let joined = 0;
     if (yFrom < 1) yFrom = 1;
-    if (yTo > H3 - 1) yTo = H3 - 1;
+    if (yTo > H2 - 1) yTo = H2 - 1;
     for (let y = yFrom; y < yTo; y++) {
       for (let x = 1, i = (y * W3 + 1) * 4; x < W3 - 1; x++, i += 4) {
         const z = u[i];
@@ -7630,7 +7630,7 @@ void main() {
       p.slot = i === 0 ? "bg1" : i === 1 ? "bg2" : "bg3";
       if (Number.isNaN(p.detail)) p.detail = r4(1 - 0.6 * (n > 1 ? i / (n - 1) : 0.5));
     }
-    const near2 = typeof o.near === "number" || o.near == null ? NEAR_DEFAULT.slice(0, Math.max(0, Math.min(2, o.near ?? 1))) : o.near;
+    const near = typeof o.near === "number" || o.near == null ? NEAR_DEFAULT.slice(0, Math.max(0, Math.min(2, o.near ?? 1))) : o.near;
     const play = String(o.play ?? "SURFACE").toUpperCase();
     if (!PLAY_BANDS.includes(play)) throw new Error(`layerStack: play must be one of ${PLAY_BANDS.join(", ")}`);
     const bands = {};
@@ -7642,7 +7642,7 @@ void main() {
       return k;
     };
     const names = [];
-    for (const f of near2) {
+    for (const f of near) {
       if (!(f.z > 0 && f.z < DEFAULT_BANDS.FRONT.z - STACK_MIN_DZ + EPS && f.parallax > 1)) throw new Error(`layerStack: near plane "${f.name}" needs z < 0.25 and parallax > 1`);
       names.push(add3(f.name, f.z, f.parallax));
     }
@@ -8204,14 +8204,14 @@ void main() {
     return (c) => empty <= 0 ? 1 : c >= full ? 1 : c >= thr ? 0.55 + 0.45 * (c - thr) / Math.max(1e-9, full - thr) : c >= off ? 0.07 : 0;
   }
   var share = (e) => Math.min(0.9, Math.max(0, e ?? 0.5));
-  function pack(W3, H3, d, tries, seed) {
-    const cs = d / Math.SQRT2, gw = Math.max(1, Math.ceil(W3 / cs)), gh = Math.max(1, Math.ceil(H3 / cs)), d2 = d * d;
-    const cw = Math.min(cs, W3), ch = Math.min(cs, H3);
+  function pack(W3, H2, d, tries, seed) {
+    const cs = d / Math.SQRT2, gw = Math.max(1, Math.ceil(W3 / cs)), gh = Math.max(1, Math.ceil(H2 / cs)), d2 = d * d;
+    const cw = Math.min(cs, W3), ch = Math.min(cs, H2);
     const grid2 = new Int32Array(gw * gh).fill(-1);
     const at = [], h = [];
     for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) for (let t = 0; t < tries; t++) {
       const px2 = (gx + hash2(gx * 3 + t, gy, seed + 11)) * cw, py = (gy + hash2(gx, gy * 3 + t, seed + 13)) * ch;
-      if (px2 >= W3 || py >= H3) continue;
+      if (px2 >= W3 || py >= H2) continue;
       const cx = px2 / cs | 0, cy = py / cs | 0;
       let ok = grid2[cy * gw + cx] < 0;
       for (let j = Math.max(0, cy - 2); ok && j <= Math.min(gh - 1, cy + 2); j++) for (let i = Math.max(0, cx - 2); i <= Math.min(gw - 1, cx + 2); i++) {
@@ -8546,12 +8546,12 @@ void main() {
      * @param {number} cx @param {number} cy @param {number} r @param {number} v @param {number} sv shade tone (0 = none)
      * @param {number} sx @param {number} sy shade direction @param {number} cut −1..1 where the shade starts across r
      */
-    blob(cx, cy, r, v, sv, sx, sy, cut2) {
+    blob(cx, cy, r, v, sv, sx, sy, cut) {
       const W3 = this.w;
       for (let y = Math.max(0, Math.ceil(cy - r)); y <= Math.min(this.h - 1, Math.floor(cy + r)); y++) {
         const dx = Math.sqrt(Math.max(0, r * r - (y - cy) * (y - cy)));
         const x0 = Math.max(0, Math.ceil(cx - dx)), x1 = Math.min(W3 - 1, Math.floor(cx + dx));
-        for (let x = x0; x <= x1; x++) this.d[y * W3 + x] = sv && (x - cx) * sx + (y - cy) * sy > cut2 * r ? sv : v;
+        for (let x = x0; x <= x1; x++) this.d[y * W3 + x] = sv && (x - cx) * sx + (y - cy) * sy > cut * r ? sv : v;
       }
     }
     /**
@@ -8625,8 +8625,8 @@ void main() {
      * flush() runs it first.
      */
     despeckle() {
-      const W3 = this.w, H3 = this.h, d = this.d;
-      for (let y = 1; y < H3 - 1; y++) {
+      const W3 = this.w, H2 = this.h, d = this.d;
+      for (let y = 1; y < H2 - 1; y++) {
         for (let x = 1, i = y * W3 + 1; x < W3 - 1; x++, i++) {
           const c = d[i];
           if (!c) continue;
@@ -9350,18 +9350,18 @@ void main() {
   }
   var ACROSS = 64;
   function latticeOf(tiles, seed) {
-    const A3 = new Float32Array(tiles * ACROSS);
-    for (let v = 0; v < ACROSS; v++) for (let u = 0; u < tiles; u++) A3[v * tiles + u] = hash2(u, v, seed);
-    return A3;
+    const A2 = new Float32Array(tiles * ACROSS);
+    for (let v = 0; v < ACROSS; v++) for (let u = 0; u < tiles; u++) A2[v * tiles + u] = hash2(u, v, seed);
+    return A2;
   }
   var UV = new Float64Array(3);
-  function noise(A3, tiles) {
+  function noise(A2, tiles) {
     const u = UV[0], v = UV[1];
     const a = Math.floor(u), b = Math.floor(v);
     let f = u - a, g = v - b;
     f = f * f * (3 - 2 * f);
     g = g * g * (3 - 2 * g);
-    const i = (a % tiles + tiles) % tiles, j = i + 1 === tiles ? 0 : i + 1, r = (b & ACROSS - 1) * tiles, s = (b + 1 & ACROSS - 1) * tiles, p = A3[r + i] + (A3[r + j] - A3[r + i]) * f, q = A3[s + i] + (A3[s + j] - A3[s + i]) * f;
+    const i = (a % tiles + tiles) % tiles, j = i + 1 === tiles ? 0 : i + 1, r = (b & ACROSS - 1) * tiles, s = (b + 1 & ACROSS - 1) * tiles, p = A2[r + i] + (A2[r + j] - A2[r + i]) * f, q = A2[s + i] + (A2[s + j] - A2[s + i]) * f;
     UV[2] = p + (q - p) * g;
   }
   var FINISH = takes("createSoftFinish", "edge inside foot wind every seed unit");
@@ -9383,7 +9383,7 @@ void main() {
     const D2 = new Float32Array(N2), was = new Uint8Array(N2), cover = new Float32Array(w), sum = new Float32Array(w + 1);
     let marks = null;
     const NONE8 = [];
-    const near2 = (m, i, j, by) => {
+    const near = (m, i, j, by) => {
       if (m[j] !== m[i]) {
         if (D2[i] > by * 0.5) D2[i] = by * 0.5;
       } else if (D2[j] + by < D2[i]) D2[i] = D2[j] + by;
@@ -9391,35 +9391,35 @@ void main() {
     const far = (m) => {
       for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
         D2[i] = cap + 1;
-        if (x) near2(m, i, i - 1, 1);
+        if (x) near(m, i, i - 1, 1);
         if (y) {
-          near2(m, i, i - w, 1);
-          if (x) near2(m, i, i - w - 1, 1.4);
-          if (x < w - 1) near2(m, i, i - w + 1, 1.4);
+          near(m, i, i - w, 1);
+          if (x) near(m, i, i - w - 1, 1.4);
+          if (x < w - 1) near(m, i, i - w + 1, 1.4);
         }
       }
     };
     const back = (m) => {
       for (let y = h - 1, i = N2 - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--, i--) {
-        if (x < w - 1) near2(m, i, i + 1, 1);
+        if (x < w - 1) near(m, i, i + 1, 1);
         if (y < h - 1) {
-          near2(m, i, i + w, 1);
-          if (x < w - 1) near2(m, i, i + w + 1, 1.4);
-          if (x) near2(m, i, i + w - 1, 1.4);
+          near(m, i, i + w, 1);
+          if (x < w - 1) near(m, i, i + w + 1, 1.4);
+          if (x) near(m, i, i + w - 1, 1.4);
         }
       }
       for (let i = 0; i < N2; i++) if (m[i] === 0) D2[i] = -D2[i];
     };
     const ROUND2 = new Float64Array(1);
     function open2(mask, thin) {
-      const H3 = (
+      const H2 = (
         /** @type {NonNullable<typeof holes>} */
         holes
-      ), s = ROUND2[0] * H3.shift;
+      ), s = ROUND2[0] * H2.shift;
       for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (mask[i] && thin[i] > 0.02) {
-        UV[0] = (x * wx + y * wy) / H3.long - s;
-        UV[1] = (y * wx - x * wy) / H3.thin;
-        noise(H3.A, H3.tiles);
+        UV[0] = (x * wx + y * wy) / H2.long - s;
+        UV[1] = (y * wx - x * wy) / H2.thin;
+        noise(H2.A, H2.tiles);
         if (UV[2] < thin[i] * OPEN) mask[i] = 0;
       }
     }
@@ -9456,20 +9456,20 @@ void main() {
     }
     function measure3(mask, light, calm2) {
       const at = (f, shares, on) => {
-        const H3 = new Uint32Array(512);
+        const H2 = new Uint32Array(512);
         let n = 0;
         for (let i = 0; i < N2; i++) if (mask[i] && on(i)) {
-          H3[clamp2(f[i], 0, 0.999) * 512 | 0]++;
+          H2[clamp2(f[i], 0, 0.999) * 512 | 0]++;
           n++;
         }
         return shares.map((s) => {
           let q = 0, k = 0;
-          while (k < 511 && q + H3[k] < s * n) q += H3[k++];
+          while (k < 511 && q + H2[k] < s * n) q += H2[k++];
           return (k + 0.5) / 512;
         });
       };
-      const [cut2] = I.drawn < 1 ? at(calm2, [1 - I.drawn], () => true) : [-1], [deep] = I.drawn < 1 ? at(calm2, [I.deep], (i) => calm2[i] < cut2) : [-1];
-      return Float64Array.from([cut2, deep, ...at(light, [I.shade * I.deep, ...Array.from({ length: I.steps }, (_, k) => I.shade + (1 - I.shade) * (k / I.steps) ** 0.8)], (i) => calm2[i] >= cut2)]);
+      const [cut] = I.drawn < 1 ? at(calm2, [1 - I.drawn], () => true) : [-1], [deep] = I.drawn < 1 ? at(calm2, [I.deep], (i) => calm2[i] < cut) : [-1];
+      return Float64Array.from([cut, deep, ...at(light, [I.shade * I.deep, ...Array.from({ length: I.steps }, (_, k) => I.shade + (1 - I.shade) * (k / I.steps) ** 0.8)], (i) => calm2[i] >= cut)]);
     }
     return {
       /** tones it gives: 0 deep shade, 1 shade, then the lit ones */
@@ -9510,13 +9510,13 @@ void main() {
        */
       inside(mask, light, calm2, tone3) {
         if (marks === null) marks = measure3(mask, light, calm2);
-        const cut2 = marks[0], deep = marks[1], ends = marks.length - 2;
+        const cut = marks[0], deep = marks[1], ends = marks.length - 2;
         for (let i = 0; i < N2; i++) {
           if (mask[i] === 0) {
             tone3[i] = -1;
             continue;
           }
-          if (cut2 >= 0 && calm2[i] + 0.12 * (light[i] - calm2[i]) < cut2) {
+          if (cut >= 0 && calm2[i] + 0.12 * (light[i] - calm2[i]) < cut) {
             tone3[i] = calm2[i] < deep ? 0 : 1;
             continue;
           }
@@ -9761,7 +9761,7 @@ void main() {
   function createSculptGrid(w, h, o = {}) {
     SCULPT_GRID_OPTIONS(o);
     const N2 = w * h, MAXR = o.maxRects ?? 256;
-    const part3 = new Uint8Array(N2), tone3 = new Uint8Array(N2);
+    const part2 = new Uint8Array(N2), tone3 = new Uint8Array(N2);
     const bb = new Int32Array([w, h, -1, -1]);
     const XS = new Float64Array(256);
     const list = { rx: new Int16Array(MAXR), ry: new Int16Array(MAXR), rw: new Int16Array(MAXR), rh: new Int16Array(MAXR), key: new Uint8Array(MAXR), n: 0, nSil: 0, dropped: 0 };
@@ -9771,7 +9771,7 @@ void main() {
     const ox = o.ox ?? w >> 1, oy = o.oy ?? h - 2;
     function put(x, y, p) {
       if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) return;
-      part3[y * w + x] = p;
+      part2[y * w + x] = p;
       if (x < bb[0]) bb[0] = x;
       if (x > bb[2]) bb[2] = x;
       if (y < bb[1]) bb[1] = y;
@@ -9847,7 +9847,7 @@ void main() {
       h,
       ox,
       oy,
-      part: part3,
+      part: part2,
       tone: tone3,
       bb,
       list,
@@ -9856,7 +9856,7 @@ void main() {
         if (bb[2] >= bb[0]) {
           for (let y = bb[1]; y <= bb[3]; y++) {
             const row = y * w;
-            part3.fill(0, row + bb[0], row + bb[2] + 1);
+            part2.fill(0, row + bb[0], row + bb[2] + 1);
             tone3.fill(0, row + bb[0], row + bb[2] + 1);
           }
         }
@@ -9925,7 +9925,7 @@ void main() {
         const sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
         let err = dx + dy;
         for (let guard = 0; guard < w + h; guard++) {
-          if (!onlyEmpty || ax > 0 && ay > 0 && ax < w - 1 && ay < h - 1 && part3[ay * w + ax] === 0) put(ax, ay, p);
+          if (!onlyEmpty || ax > 0 && ay > 0 && ax < w - 1 && ay < h - 1 && part2[ay * w + ax] === 0) put(ax, ay, p);
           if (ax === bx && ay === by) break;
           const e2 = 2 * err;
           if (e2 >= dy) {
@@ -9945,17 +9945,17 @@ void main() {
         for (let y = bb[1]; y <= bb[3]; y++) {
           const row = y * w;
           for (let x = bb[0]; x <= bb[2]; x++) {
-            const i = row + x, p = part3[i];
+            const i = row + x, p = part2[i];
             if (p === 0) continue;
             if (p <= LM) {
               tone3[i] = c.limbTone ? c.limbTone(p) : OUT4;
               continue;
             }
-            if (part3[i - 1] <= LM || part3[i + 1] <= LM || part3[i - w] <= LM || part3[i + w] <= LM) {
+            if (part2[i - 1] <= LM || part2[i + 1] <= LM || part2[i - w] <= LM || part2[i + w] <= LM) {
               tone3[i] = OUT4;
               continue;
             }
-            const isRim = RIM >= 0 && i - 2 * w >= 0 && part3[i - 2 * w] <= LM;
+            const isRim = RIM >= 0 && i - 2 * w >= 0 && part2[i - 2 * w] <= LM;
             let t = c.tone ? c.tone(x, y, p, isRim) : -1;
             if (t < 0) t = isRim ? RIM : MID;
             tone3[i] = t;
@@ -10962,11 +10962,11 @@ void main() {
   var POSE_OPTIONS = often(takes("fig.begin", "sy sx shear rot turn dx dy yaw"));
   function createFigure(o) {
     OPTIONS31(o);
-    const [W3, H3] = o.size;
+    const [W3, H2] = o.size;
     const names = Object.keys(o.parts), nParts = names.length;
     if (names.length < 1 || names.length > MAXP - 1) throw new Error(`createFigure: 1–${MAXP - 1} parts`);
-    const ox = o.root ? o.root[0] : W3 >> 1, oy = o.root ? o.root[1] : H3 - 4;
-    const G2 = createSculptGrid(W3, H3, { ox, oy, maxRects: o.maxRects ?? Math.max(512, W3 * H3 >> 3) });
+    const ox = o.root ? o.root[0] : W3 >> 1, oy = o.root ? o.root[1] : H2 - 4;
+    const G2 = createSculptGrid(W3, H2, { ox, oy, maxRects: o.maxRects ?? Math.max(512, W3 * H2 >> 3) });
     const M = createAffine(), Mi = createAffine(), MPi = createAffine(), MP = createAffine();
     let lx = o.light ? o.light[0] : -0.6, ly = o.light ? o.light[1] : -0.8;
     {
@@ -10982,11 +10982,11 @@ void main() {
     const flat2 = new Uint8Array(MAXP), seam = new Uint8Array(MAXP), group = new Uint8Array(MAXP), fin = new Uint8Array(MAXP), noLine = new Uint8Array(MAXP);
     const pattern = new Array(MAXP).fill(null);
     const cellsOf = new Array(MAXP).fill(null);
-    const part3 = /* @__PURE__ */ Object.create(null);
+    const part2 = /* @__PURE__ */ Object.create(null);
     names.forEach((name, i) => {
       const id = i + 1, p = o.parts[name], n = p.ramp.length;
       if (n < 1 || n > 12) throw new Error(`createFigure: part ${name} needs 1–12 ramp colours`);
-      part3[name] = id;
+      part2[name] = id;
       key0[id] = colors.length;
       nSteps[id] = n;
       base[id] = Math.min(n - 1, p.base ?? (n <= 4 ? 1 : 2));
@@ -10999,7 +10999,7 @@ void main() {
       cellsOf[id] = p.cells ?? null;
       group[id] = id;
       if (p.join !== void 0) {
-        const j = part3[p.join];
+        const j = part2[p.join];
         if (j === void 0) throw new Error(`createFigure: part ${name} joins '${p.join}', which is not declared before it`);
         group[id] = group[j];
       }
@@ -11017,7 +11017,7 @@ void main() {
     if (colors.length > 255) throw new Error("createFigure: more than 254 colours");
     const order = new Uint8Array(colors.length - 1);
     for (let k = 1; k < colors.length; k++) order[k - 1] = k;
-    const A3 = new Float64Array(2), B2 = new Float64Array(2), XS = new Float64Array(MAXV), YS = new Float64Array(MAXV);
+    const A2 = new Float64Array(2), B2 = new Float64Array(2), XS = new Float64Array(MAXV), YS = new Float64Array(MAXV);
     const US = new Float64Array(MAXV), VS = new Float64Array(MAXV);
     const IK = createTwoBone();
     const joint = { ju: 0, jv: 0, eu: 0, ev: 0 };
@@ -11033,8 +11033,8 @@ void main() {
     };
     setLight();
     const ST3 = new Float64Array(5);
-    const squeezed = new Uint8Array(MAXP), fixT = new Uint8Array(W3 * H3);
-    const marked = new Uint8Array(W3 * H3);
+    const squeezed = new Uint8Array(MAXP), fixT = new Uint8Array(W3 * H2);
+    const marked = new Uint8Array(W3 * H2);
     const noteSqueeze = (id, wide) => {
       if (ST3[SK] > 0 || ST3[Z_] === 0 || wide < 4) return;
       const t = FR.turn < 0 ? -FR.turn : FR.turn;
@@ -11042,7 +11042,7 @@ void main() {
     };
     const Z_ = 0, PX0 = 1, SK = 2, FRONT = 3, SLIDE = 4;
     const TMP = 255, NF = 64, FN = 20;
-    const own = new Uint8Array(W3 * H3), OF = new Float64Array(NF * FN), ownId = new Uint8Array(NF), OI = new Float64Array(3), MO = new Float64Array(6), MOi = new Float64Array(6);
+    const own = new Uint8Array(W3 * H2), OF = new Float64Array(NF * FN), ownId = new Uint8Array(NF), OI = new Float64Array(3), MO = new Float64Array(6), MOi = new Float64Array(6);
     let nOwn = 0;
     function ownFrame(id) {
       const z = OI[0];
@@ -11085,7 +11085,7 @@ void main() {
       return f;
     }
     function retag(x0, y0, x1, y1, id, f) {
-      const xa = x0 < 1 ? 1 : x0, xb = x1 > W3 - 2 ? W3 - 2 : x1, ya = y0 < 1 ? 1 : y0, yb = y1 > H3 - 2 ? H3 - 2 : y1, pa = G2.part;
+      const xa = x0 < 1 ? 1 : x0, xb = x1 > W3 - 2 ? W3 - 2 : x1, ya = y0 < 1 ? 1 : y0, yb = y1 > H2 - 2 ? H2 - 2 : y1, pa = G2.part;
       for (let y = ya; y <= yb; y++) {
         const row = y * W3;
         for (let x = xa; x <= xb; x++) if (pa[row + x] === TMP) {
@@ -11111,7 +11111,7 @@ void main() {
       FR.turn = t;
     }
     const F = {
-      part: Object.freeze(part3),
+      part: Object.freeze(part2),
       colors,
       G: G2,
       M,
@@ -11219,10 +11219,10 @@ void main() {
       capsule(u0, v0, u1, v1, r0, r1, id) {
         if (F.dry) return;
         if (!(id > 0 && id <= nParts)) noPart("capsule", id, names);
-        affineApply(M, u0, v0, A3);
+        affineApply(M, u0, v0, A2);
         affineApply(M, u1, v1, B2);
         if (pattern[id] === null || ST3[Z_] === 0 && nOwn === 0) {
-          G2.capsule(A3[0], A3[1], B2[0], B2[1], r0, r1, id);
+          G2.capsule(A2[0], A2[1], B2[0], B2[1], r0, r1, id);
           return;
         }
         const rm = r0 > r1 ? r0 : r1;
@@ -11230,8 +11230,8 @@ void main() {
         OI[1] = (u0 < u1 ? u0 : u1) - rm;
         OI[2] = (u0 > u1 ? u0 : u1) + rm;
         const f = ownFrame(id);
-        G2.capsule(A3[0], A3[1], B2[0], B2[1], r0, r1, TMP);
-        retag(Math.floor((A3[0] < B2[0] ? A3[0] : B2[0]) - rm), Math.floor((A3[1] < B2[1] ? A3[1] : B2[1]) - rm), Math.ceil((A3[0] > B2[0] ? A3[0] : B2[0]) + rm), Math.ceil((A3[1] > B2[1] ? A3[1] : B2[1]) + rm), id, f);
+        G2.capsule(A2[0], A2[1], B2[0], B2[1], r0, r1, TMP);
+        retag(Math.floor((A2[0] < B2[0] ? A2[0] : B2[0]) - rm), Math.floor((A2[1] < B2[1] ? A2[1] : B2[1]) - rm), Math.ceil((A2[0] > B2[0] ? A2[0] : B2[0]) + rm), Math.ceil((A2[1] > B2[1] ? A2[1] : B2[1]) + rm), id, f);
       },
       ellipse(u, v, ru, rv, id, tilt = 0) {
         if (F.dry) return;
@@ -11249,15 +11249,15 @@ void main() {
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (let k = 0; k < 4; k++) {
           const a = k < 2 ? k ? -ru : ru : 0, b = k < 2 ? 0 : k === 2 ? rv : -rv;
-          affineApply(M, u + (a * c - b * s) * sc, v + a * s + b * c, A3);
+          affineApply(M, u + (a * c - b * s) * sc, v + a * s + b * c, A2);
           const e = Math.max(ru, rv);
-          if (A3[0] - e < x0) x0 = A3[0] - e;
-          if (A3[0] + e > x1) x1 = A3[0] + e;
-          if (A3[1] - e < y0) y0 = A3[1] - e;
-          if (A3[1] + e > y1) y1 = A3[1] + e;
+          if (A2[0] - e < x0) x0 = A2[0] - e;
+          if (A2[0] + e > x1) x1 = A2[0] + e;
+          if (A2[1] - e < y0) y0 = A2[1] - e;
+          if (A2[1] + e > y1) y1 = A2[1] + e;
         }
         const xa = Math.max(1, Math.floor(x0)), xb = Math.min(W3 - 2, Math.ceil(x1));
-        const ya = Math.max(1, Math.floor(y0)), yb = Math.min(H3 - 2, Math.ceil(y1));
+        const ya = Math.max(1, Math.floor(y0)), yb = Math.min(H2 - 2, Math.ceil(y1));
         const iu = 1 / Math.max(0.25, ru), iv = 1 / Math.max(0.25, rv);
         const m0 = Mi[0], m1 = Mi[1], m2 = Mi[2], m3 = Mi[3], m4 = Mi[4], m5 = Mi[5];
         for (let y = ya; y <= yb; y++) {
@@ -11312,9 +11312,9 @@ void main() {
           noteSqueeze(id, hi2 - lo2);
         }
         for (let i = 0; i < k; i++) {
-          affineApply(M, cu + (us[i] - cu) * sc, vs[i], A3);
-          XS[i] = A3[0];
-          YS[i] = A3[1];
+          affineApply(M, cu + (us[i] - cu) * sc, vs[i], A2);
+          XS[i] = A2[0];
+          YS[i] = A2[1];
         }
         if (pattern[id] === null || ST3[Z_] === 0 && nOwn === 0) {
           G2.polyFill(XS, YS, k, id);
@@ -11339,18 +11339,18 @@ void main() {
       line(u0, v0, u1, v1, id, onlyEmpty = false) {
         if (F.dry) return;
         if (!(id > 0 && id <= nParts)) noPart("line", id, names);
-        affineApply(M, u0, v0, A3);
+        affineApply(M, u0, v0, A2);
         affineApply(M, u1, v1, B2);
         if (pattern[id] === null || ST3[Z_] === 0 && nOwn === 0) {
-          G2.line(A3[0], A3[1], B2[0], B2[1], id, onlyEmpty);
+          G2.line(A2[0], A2[1], B2[0], B2[1], id, onlyEmpty);
           return;
         }
         OI[0] = ST3[Z_];
         OI[1] = u0 < u1 ? u0 : u1;
         OI[2] = u0 > u1 ? u0 : u1;
         const f = ownFrame(id);
-        G2.line(A3[0], A3[1], B2[0], B2[1], TMP, onlyEmpty);
-        retag(Math.floor(A3[0] < B2[0] ? A3[0] : B2[0]), Math.floor(A3[1] < B2[1] ? A3[1] : B2[1]), Math.floor(A3[0] > B2[0] ? A3[0] : B2[0]), Math.floor(A3[1] > B2[1] ? A3[1] : B2[1]), id, f);
+        G2.line(A2[0], A2[1], B2[0], B2[1], TMP, onlyEmpty);
+        retag(Math.floor(A2[0] < B2[0] ? A2[0] : B2[0]), Math.floor(A2[1] < B2[1] ? A2[1] : B2[1]), Math.floor(A2[0] > B2[0] ? A2[0] : B2[0]), Math.floor(A2[1] > B2[1] ? A2[1] : B2[1]), id, f);
       },
       limb(u0, v0, tu, tv, l1, l2, bend, r0, r1, r2, id) {
         solveTwoBone(IK, u0, -v0, tu, -tv, l1, l2, bend);
@@ -11364,12 +11364,12 @@ void main() {
       capsuleZ(u0, v0, z0, u1, v1, z1, r0, r1, id) {
         if (F.dry) return;
         if (!(id > 0 && id <= nParts)) noPart("capsuleZ", id, names);
-        affineApply(M, u0, v0, A3);
+        affineApply(M, u0, v0, A2);
         affineApply(M, u1, v1, B2);
-        const ax = A3[0] + (z0 - ST3[Z_]) * ST3[SLIDE], bx = B2[0] + (z1 - ST3[Z_]) * ST3[SLIDE];
+        const ax = A2[0] + (z0 - ST3[Z_]) * ST3[SLIDE], bx = B2[0] + (z1 - ST3[Z_]) * ST3[SLIDE];
         const zc = (z0 + z1) * 0.5;
         if (pattern[id] === null || zc === 0 && nOwn === 0) {
-          G2.capsule(ax, A3[1], bx, B2[1], r0, r1, id);
+          G2.capsule(ax, A2[1], bx, B2[1], r0, r1, id);
           return;
         }
         const rm = r0 > r1 ? r0 : r1;
@@ -11377,8 +11377,8 @@ void main() {
         OI[1] = (u0 < u1 ? u0 : u1) - rm;
         OI[2] = (u0 > u1 ? u0 : u1) + rm;
         const f = ownFrame(id);
-        G2.capsule(ax, A3[1], bx, B2[1], r0, r1, TMP);
-        retag(Math.floor((ax < bx ? ax : bx) - rm), Math.floor((A3[1] < B2[1] ? A3[1] : B2[1]) - rm), Math.ceil((ax > bx ? ax : bx) + rm), Math.ceil((A3[1] > B2[1] ? A3[1] : B2[1]) + rm), id, f);
+        G2.capsule(ax, A2[1], bx, B2[1], r0, r1, TMP);
+        retag(Math.floor((ax < bx ? ax : bx) - rm), Math.floor((A2[1] < B2[1] ? A2[1] : B2[1]) - rm), Math.ceil((ax > bx ? ax : bx) + rm), Math.ceil((A2[1] > B2[1] ? A2[1] : B2[1]) + rm), id, f);
       },
       limbZ(u0, v0, z0, tu, tv, tz, l1, l2, bend, r0, r1, r2, id) {
         const dz = tz - z0, L = l1 + l2, k = Math.sqrt(Math.max(0.09, 1 - dz * dz / (L * L)));
@@ -11467,8 +11467,8 @@ void main() {
     function patternAt(pf, i, x, y) {
       const f = nOwn ? own[i] : 0;
       if (f === 0) {
-        affineApply(MPi, x + 0.5, y + 0.5, A3);
-        return pf(A3[0], A3[1]);
+        affineApply(MPi, x + 0.5, y + 0.5, A2);
+        return pf(A2[0], A2[1]);
       }
       const o2 = f * FN, dx = x + 0.5 - OF[o2 + 18], dy = y + 0.5 - OF[o2 + 19];
       return pf(OF[o2 + 6] + (OF[o2] * dx + OF[o2 + 1] * dy) * OF[o2 + 7], OF[o2 + 3] * dx + OF[o2 + 4] * dy);
@@ -11549,7 +11549,7 @@ void main() {
               let dL = MARCH, dD = MARCH, hitL = 0;
               for (let k = 1; k <= MARCH; k++) {
                 const xx = x + MX[k], yy = y + MY[k];
-                const q = xx < 0 || yy < 0 || xx >= W3 || yy >= H3 ? 0 : partA[yy * W3 + xx];
+                const q = xx < 0 || yy < 0 || xx >= W3 || yy >= H2 ? 0 : partA[yy * W3 + xx];
                 if (q === 0 || group[q] !== gp) {
                   dL = k;
                   hitL = q;
@@ -11558,7 +11558,7 @@ void main() {
               }
               for (let k = 1; k <= MARCH; k++) {
                 const xx = x - MX[k], yy = y - MY[k];
-                const q = xx < 0 || yy < 0 || xx >= W3 || yy >= H3 ? 0 : partA[yy * W3 + xx];
+                const q = xx < 0 || yy < 0 || xx >= W3 || yy >= H2 ? 0 : partA[yy * W3 + xx];
                 if (q === 0 || group[q] !== gp) {
                   dD = k;
                   break;
@@ -13269,23 +13269,23 @@ void main() {
   paint.whole = ["cell", "belly"];
   function paint(pb, o, q) {
     OPTIONS48(o);
-    const S_ = q.S, seed = seedOf(q.seed, 9), R6 = Object.keys(o).every((k2) => o[k2] === void 0) ? bySeed(seed) : null, C2 = q.colors, n = C2.length, box3 = q.box;
-    if (!box3) throw new Error("paintLobes: mottled() needs a box [x, y, w, h]");
+    const S_ = q.S, seed = seedOf(q.seed, 9), R6 = Object.keys(o).every((k2) => o[k2] === void 0) ? bySeed(seed) : null, C2 = q.colors, n = C2.length, box2 = q.box;
+    if (!box2) throw new Error("paintLobes: mottled() needs a box [x, y, w, h]");
     const cover = o.cover ?? R6?.cover ?? 0.45, cx = o.cell ? o.cell[0] : S_.px(R6?.cell[0] ?? 90), cy = o.cell ? o.cell[1] : S_.px(R6?.cell[1] ?? 22), slant = o.slant ?? R6?.slant ?? 0, patch = o.patch ?? R6?.patch ?? 0;
-    const x0 = Math.max(0, box3[0]), x1 = Math.min(pb.w, box3[2] === void 0 ? pb.w : box3[0] + box3[2]), top = Math.max(0, box3[1]), bot = Math.min(pb.h, box3[1] + box3[3]);
+    const x0 = Math.max(0, box2[0]), x1 = Math.min(pb.w, box2[2] === void 0 ? pb.w : box2[0] + box2[2]), top = Math.max(0, box2[1]), bot = Math.min(pb.h, box2[1] + box2[3]);
     const sun = q.sun ?? [1, 0.5], stood = sun.length >= 2 ? null : sun.at ?? null, d = stood ? [0, 0] : sun.dir ?? sun, L = [-d[0], -d[1]], k = Math.max(2, Math.min(cx, cy) * 0.18), px2 = stood ? stood.x ?? stood[0] : 0, py = stood ? stood.y ?? stood[1] : 0;
     let ll = stood ? 1 : Math.hypot(L[0], L[1]) || 1, lx = stood ? 0 : L[0] / ll * k, ly = stood ? 0 : L[1] / ll * k;
     const soft = o.soft ?? R6?.soft ?? 0.6, fade = o.fade ?? R6?.fade ?? 0, belly = o.belly ?? S_.px(R6?.belly ?? 4), thr = 1 - cover, band = Math.max(1, bot - top), at = o.at;
-    const RIM = n > 3 ? 0 : -1, LIT3 = n > 3 ? 1 : 0, BODY6 = Math.min(n - 1, LIT3 + 1), SHADE = n - 1;
+    const RIM = n > 3 ? 0 : -1, LIT3 = n > 3 ? 1 : 0, BODY4 = Math.min(n - 1, LIT3 + 1), SHADE = n - 1;
     const dens = (X, Y) => {
       const v = (Y - top) / band;
       if (v <= 0 || v >= 1) return 0;
       const prof = Math.min(1, v / 0.55) * Math.min(1, (1 - v) / 0.12);
       const open2 = fade > 0 ? Math.min(1, v / fade) : 1;
-      const lean = slant ? slant * (bot - Y) : 0, near2 = patch ? patch * (valueNoise((X + lean) / S_.len(170), Y / S_.len(70), seed + 7) * 1.6 - 0.95) : 0;
-      return fbm3((X + lean) / cx, Y / cy, seed) * (1 - soft + soft * prof) * open2 + near2 + (at ? at(X, Y) : 0);
+      const lean = slant ? slant * (bot - Y) : 0, near = patch ? patch * (valueNoise((X + lean) / S_.len(170), Y / S_.len(70), seed + 7) * 1.6 - 0.95) : 0;
+      return fbm3((X + lean) / cx, Y / cy, seed) * (1 - soft + soft * prof) * open2 + near + (at ? at(X, Y) : 0);
     };
-    const T = traitsOf(q), W3 = Math.max(1, Math.ceil(x1 - x0)), H3 = Math.max(1, Math.ceil(bot - top)), N2 = W3 * H3, plain = !(T.torn || T.shared || T.stands);
+    const T = traitsOf(q), W3 = Math.max(1, Math.ceil(x1 - x0)), H2 = Math.max(1, Math.ceil(bot - top)), N2 = W3 * H2, plain = !(T.torn || T.shared || T.stands);
     const tone3 = new Int8Array(plain ? 0 : N2).fill(-1), mask = new Uint8Array(tone3.length), light = new Float32Array(tone3.length), calm2 = new Float32Array(tone3.length), thin = new Float32Array(tone3.length), was = new Float32Array(tone3.length);
     let count2 = 0;
     for (let Y = top, i = 0; Y < bot; Y++) for (let X = x0; X < x1; X++, i++) {
@@ -13300,7 +13300,7 @@ void main() {
         ly = (py - Y) / ll * k;
       }
       const toward2 = dens(X + lx, Y + ly), away = dens(X - lx, Y - ly);
-      let t = BODY6;
+      let t = BODY4;
       if (toward2 < d2 - 0.035) t = LIT3;
       else if (away < d2 - 0.05 || dens(X, Y + belly) <= thr) t = SHADE;
       if (RIM === 0 && t === LIT3 && dens(X + lx * 0.4, Y + ly * 0.4) <= thr) t = RIM;
@@ -13316,14 +13316,14 @@ void main() {
       thin[i] = clamp3(1 - (d2 - thr) * 5);
     }
     if (plain) return { count: count2 };
-    const F = createSoftFinish(W3, H3, { edge: T.edge, inside: T.inside, foot: T.foot, wind: [Math.sign(slant) * -40 || 40, 0], seed, unit: S_ });
+    const F = createSoftFinish(W3, H2, { edge: T.edge, inside: T.inside, foot: T.foot, wind: [Math.sign(slant) * -40 || 40, 0], seed, unit: S_ });
     F.edge(mask, 0, [was, light, calm2], thin);
     if (T.shared) F.inside(mask, light, calm2, tone3);
     else for (let i = 0; i < N2; i++) tone3[i] = mask[i] ? 3 - Math.round(was[i] + (n > 3 ? 0 : 1)) : -1;
-    if (T.stands) F.foot(mask, tone3, () => H3 - 1, 0);
+    if (T.stands) F.foot(mask, tone3, () => H2 - 1, 0);
     const most = T.shared ? F.tones - 1 : 3;
     count2 = 0;
-    for (let y = 0, i = 0; y < H3; y++) for (let x = 0; x < W3; x++, i++) if (tone3[i] >= 0) {
+    for (let y = 0, i = 0; y < H2; y++) for (let x = 0; x < W3; x++, i++) if (tone3[i] >= 0) {
       count2++;
       pb.put(x0 + x, top + y, C2[clamp3(Math.round((most - tone3[i]) / most * (n - 1)), 0, n - 1)]);
     }
@@ -13939,9 +13939,9 @@ void main() {
     return MINES.map((_, i) => i > top ? 0 : i === top ? best : i === top - 1 ? 1 - best - low : 0.06);
   }
   var recipe = (S4, slot, tier) => {
-    const s = SLOTS.find((x) => x.id === slot), t = stats(S4), cut2 = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, Math.ceil(n * (1 - t.savePart))])), ing = (n) => Math.ceil(n * (1 - t.save));
-    if (tier === 6) return { ingot: ing(12e3), metal: 5, parts: cut2({ a: 100, b: 100 }) };
-    return { ingot: ing(Math.round(s.ingot * (1 + 2.4 * tier + 3.4 * tier * tier * Math.max(1, 2 ** (tier - 2))))), metal: tier, parts: tier ? cut2(s.parts(tier)) : {} };
+    const s = SLOTS.find((x) => x.id === slot), t = stats(S4), cut = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, Math.ceil(n * (1 - t.savePart))])), ing = (n) => Math.ceil(n * (1 - t.save));
+    if (tier === 6) return { ingot: ing(12e3), metal: 5, parts: cut({ a: 100, b: 100 }) };
+    return { ingot: ing(Math.round(s.ingot * (1 + 2.4 * tier + 3.4 * tier * tier * Math.max(1, 2 ** (tier - 2))))), metal: tier, parts: tier ? cut(s.parts(tier)) : {} };
   };
   var ITEM_NAMES = { sword: "검", helm: "투구", armor: "갑옷", charm: "부적" };
   var itemName = (slot, tier) => tier === 6 ? "여명의 성검" : `${MINES[tier].ore} ${ITEM_NAMES[slot]}`;
@@ -14000,7 +14000,7 @@ void main() {
     at: 0
   });
   function restore(o) {
-    const S4 = fresh(), { load: load2, autoLoad, fever, tossed, mine, named, up, pick, dead, mlv, mxp, target, faith, lv, xp, ...rest2 } = o;
+    const S4 = fresh(), { load: load2, autoLoad, fever, tossed, mine, named, up, pick: pick2, dead, mlv, mxp, target, faith, lv, xp, ...rest2 } = o;
     void load2, autoLoad, mlv, mxp, fever, tossed, mine, named, dead, target, lv, xp;
     Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: "train1", faith2: "road1" }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
     if (o.tree?.fmore) S4.stone += 49e3;
@@ -14020,16 +14020,16 @@ void main() {
     for (let k = 1; k < open2; k++) S4.tree[`vein${k}`] = 1;
     S4.mineOpen = veins(S4);
     let st = 0, fa = faith ?? 0;
-    if (up || pick) {
+    if (up || pick2) {
       const OLD = { eye: [6, 1.9], calm: [8, 2], spirit: [30, 2.3], furnace: [10, 1.9], bellows: [18, 2.1], loader: [60, 1], pour: [90, 1], hammer: [40, 3], sense: [24, 2.2], grace: [14, 2], luck: [20, 2.2] };
-      for (let l = 1; l < (pick ?? 1); l++) st += Math.ceil(6 * Math.pow(1.285, l - 1));
+      for (let l = 1; l < (pick2 ?? 1); l++) st += Math.ceil(6 * Math.pow(1.285, l - 1));
       for (const [k, n] of Object.entries(up ?? {})) for (let l = 0; l < n; l++) fa += Math.ceil(OLD[k][0] * Math.pow(OLD[k][1], l));
       S4.furnace = { ...S4.furnace, heat: 0 };
     }
     if (st || fa) {
       const sum = Math.round(st + fa * (1 + S4.mineOpen));
       S4.stone += sum;
-      S4.refund = { stone: sum, old: !!(up || pick) };
+      S4.refund = { stone: sum, old: !!(up || pick2) };
     }
     if (S4.pour) {
       const p = S4.pour;
@@ -14171,11 +14171,11 @@ void main() {
       P.flush(S4, b.cloud);
     } };
     const far = { name: "far", paint(ctx) {
-      const H3 = GY + 20, [F, M, N2] = [ctx.layers.bg3, ctx.layers.bg2, ctx.layers.bg1], sharp = k === "snow" || k === "volcano" || k === "castle" || k === "throne";
+      const H2 = GY + 20, [F, M, N2] = [ctx.layers.bg3, ctx.layers.bg2, ctx.layers.bg1], sharp = k === "snow" || k === "volcano" || k === "castle" || k === "throne";
       if (k === "tower") {
         tones(N2, zOf.bg1);
         const [d, m, l] = b.wall, gap = 78, arch = (u, y, g) => Math.abs(u) < 13 + g && y < 68 + g && (y > 34 || u * u + (y - 34) ** 2 < (13 + g) ** 2);
-        for (let y = 0; y < H3; y++) for (let x = 0; x < N2.w; x++) {
+        for (let y = 0; y < H2; y++) for (let x = 0; x < N2.w; x++) {
           const u = (x + 20) % gap - gap / 2 + 0.5, a = Math.abs(u);
           if (arch(u, y, 0)) {
             if (a < 1) N2.put(x, y, INK);
@@ -14220,7 +14220,7 @@ void main() {
         }
         for (let x = 0; x < L.w; x++) {
           const slope = top[Math.min(L.w - 1, x + 3)] - top[Math.max(0, x - 3)];
-          for (let y = top[x]; y < H3; y++) {
+          for (let y = top[x]; y < H2; y++) {
             const d = y - top[x];
             L.put(x, y, d < 2 || sharp && slope > 0 && d < 12 + noise1(x, sd, 5) * 6 ? t[2] : d < 16 + noise1(x, sd + 2, 9) * 7 ? t[1] : t[0]);
           }
@@ -14859,8 +14859,8 @@ void main() {
   function stamp(b, art, x, y, o = {}) {
     const { rows, pal: P } = art, w = rows[0].length, k = o.k ?? 1;
     if (k !== 1) {
-      const W3 = Math.round(w * k), H3 = Math.round(rows.length * k);
-      for (let j = 0; j < H3; j++) for (let i = 0; i < W3; i++) {
+      const W3 = Math.round(w * k), H2 = Math.round(rows.length * k);
+      for (let j = 0; j < H2; j++) for (let i = 0; i < W3; i++) {
         const c = P[rows[Math.floor(j / k)][Math.floor(i / k)]];
         if (c !== void 0) b.rect(x + (o.flip ? W3 - 1 - i : i) + (o.dx?.(j / k) ?? 0), y + j, 1, 1, c);
       }
@@ -14888,231 +14888,1193 @@ void main() {
     }
   }
 
+  // src/gear-art.js
+  var pal2 = (o) => ({ k: INK, ...o });
+  var SM = pal2({ a: 14536912, b: 16637127, c: 9526357, d: 13550278, e: 8615306, f: 12825273, g: 16643567, h: 7555404, i: 10917283, j: 5584702, l: 16434795, m: 6438726, n: 5655652, o: 16570227, p: 16577731, q: 15903067, r: 16700767, s: 4336439, t: 16237999, u: 12101296, v: 15917523, w: 15254457, x: 8278866, y: 9734299, z: 6839666, A: 13796703, B: 15047783, C: 11364949, D: 16709843, E: 16371645, F: 16051174, G: 14062184 });
+  var SMITH_ART = { pal: SM, rest: [
+    ".........kkkkkk.....",
+    ".........kaaakk.....",
+    ".....kkkkaaaaakk....",
+    "..kkkkaaaaaaaadkkk..",
+    ".kkookkakkkaaaaaakk.",
+    ".klprqkkoolkaaafkk..",
+    ".krrrshhoDoqkffffk..",
+    ".kkqqkkrrrqkkkffffkk",
+    ".kkkkttkqqqkhhkdfuuk",
+    "kddbbbbbkkkusxmkuuuk",
+    "kkivkbbbbbEdusmkikkk",
+    ".kkvkbbbkbbduukkik..",
+    "..kvbabbkbbwubbkkk..",
+    "..kdaaaabbfffbEk....",
+    "..kkaaaaddfdkkkk....",
+    "...kkaadffkkkkk.....",
+    "..kFkkkfkkkFggFkk...",
+    ".kFgjvakamjggggkk...",
+    "kkmmxjjjjxjggggmk...",
+    "kcckxjjjhxjakmcckk..",
+    "kchkmloommmkkcccck..",
+    "kchkkljohxmkccccck..",
+    ".kkkxlllkkkkccchkk..",
+    "...kxhhhmcmmkkkkk...",
+    "...kkkccccmmkkkk....",
+    ".....kkkkkkkkjkk....",
+    "....kkhxxmkkjjkk....",
+    "....kccchhkkjkk.....",
+    "....kccchhkkkk......",
+    ".....kkkkkk........."
+  ], up: [
+    "...kkkk..................",
+    ".kkddakk.................",
+    "kkdddeiikk...............",
+    "kddddeeeikk...kkkkk......",
+    "kdddeeeeeykkkkkaaakkk....",
+    "kzzzeeeekkkaaaaaaaaak....",
+    ".kznneekkorkaaaaaaadkk...",
+    "..kkksnkrprlkakaaaadfkkk.",
+    "...kAskkrrrqkkokkaaaaaak.",
+    "...kBCkkqqqsxrpDqkaadikk.",
+    "..kkCkkukkkkkrrrqkdffffkk",
+    ".kcckkiuzEEEkqqqqkkfffffk",
+    "kcccckkzzbbbbkkkkmxkkfffk",
+    "kccmchkkvkbbbbbbfshmkfikk",
+    "kkchjkkkvkbbbkbbfukkkyik.",
+    "kAkkjjEkdbabbkbbfubbkkkk.",
+    "kCkkEEEkaaaaabbffubbkk...",
+    ".kkkkEakkaaaaadffkkkk....",
+    "....kkavkkaafffkkkkk.....",
+    ".....kkaskkkukkkFggkk....",
+    "......kkhaaakhsgggggkk...",
+    ".......kxmjjjxcsvgmmmk...",
+    ".......khmmmjxsjakccckk..",
+    "......kkxoolomhmkccccck..",
+    "......kckljjlxmmkccccck..",
+    "......kchllllkkhkkccxkk..",
+    "......kkcchhhcxmmkkkkk...",
+    ".......kkkkcxcckkkmk.....",
+    ".....kkkhhkkxxkkmmmk.....",
+    ".....kcccchmkkkmmmkk.....",
+    ".....kcccchkk.kkkkk......",
+    "......kkkkkk............."
+  ], down: [
+    "...kkiek...........",
+    ".kkiieek...........",
+    ".kaieeeek..........",
+    "kkddeeeenkkk.......",
+    "kkdddeenskkkuik....",
+    ".kdddannsACkkkkkk..",
+    ".kkddzzkkBCkkckkEEa",
+    "..kddzk..kkchchjEEa",
+    "...kkkk...kccmjsEEk",
+    "..........kccchkkk.",
+    "..........kkcckkk..",
+    "...........kkkGCk..",
+    "..............kk..."
+  ] };
+  var DWARF_ART = { pal: pal2({ a: 12294553, b: 10314333, c: 16706784, d: 16219477, e: 9470360, f: 16037993, g: 9662587, h: 7679026, i: 8540755, j: 16303220, l: 13287114, m: 11300197, n: 16355181, o: 16437696, p: 13675943, q: 16441555, r: 12864837, s: 15296332, t: 5779771, u: 16571031, v: 14665146, w: 16568454, x: 6569283 }), body: [
+    "...........kkkkkk...",
+    "........kkkaaaaak...",
+    ".......kkkaakkaaak..",
+    "......kjcfkkcfkggak.",
+    "......kfffkjffkkggk.",
+    "......kkkkdkkkkbkggk",
+    "......kmmdhhnmkbbkgk",
+    "......kkokcckopqkkk.",
+    "......kdckcckcrqkkk.",
+    "......ddhddddhskkbbk",
+    "...kbkkdddhddddkkbbk",
+    "...kbkkkdhddhdkqcktk",
+    "...kbkakjkddkukqkkkk",
+    "...bbbaddkdkkhkkvvvk",
+    "...kbkkdkkwwkdkkvttk",
+    "....kbkkkixfbkgkbbbk",
+    "....kkkakkkkaaggbbk.",
+    "......kkkkkkkkkkkk..",
+    "......kiii..kiiik...",
+    "......kkkk..kkkkk..."
+  ], ham: [[
+    "..kkkkk",
+    ".klleek",
+    "kleeeek",
+    "keeeekk",
+    "keekkk.",
+    "kkkk..."
+  ], [
+    "..kkkkk",
+    ".klleek",
+    "kleeeek",
+    "keeeekk",
+    "keekkk.",
+    "kkkkbk.",
+    "...kbk.",
+    "...kbk."
+  ], [
+    ".kkk...",
+    "klleek.",
+    "keeeekk",
+    "keeeebb",
+    "keeeekk",
+    "keeek..",
+    ".kkk..."
+  ]], at: [[0, 5], [0, 2], [-4, 8]] };
+  var FORGE_ART = { pal: pal2({ a: 14519904, b: 6123712, c: 12174939, d: 14502217, e: 16643048, f: 10850717, g: 14141384, h: 4081813, i: 5388096, j: 16642213, l: 16569479, m: 7627638, n: 7440728, o: 8868170, p: 13270364, q: 10640458, r: 11561043, s: 9929876, t: 4205625, u: 12693686, v: 15261143, w: 3092839, x: 16572313, y: 8808301, z: 6966348, A: 6707306, B: 10040378, C: 4997202, D: 16695597, E: 15903083, F: 5071180, G: 5786466, H: 3554683, I: 16643533, J: 16475950, K: 16077867, L: 16497523, M: 6387286, N: 4543141, O: 6042925, P: 2762837, Q: 16030046, R: 12742733, S: 16501311, T: 16297510, U: 14062452, V: 11705769, W: 7684916, X: 13189688, Y: 12073520, Z: 16612397, "0": 16551978, "1": 8149599, "2": 4411970, "3": 10992216, "4": 8361822, "5": 9873759 }), rows: [
+    "........................................................kkkkkkkkkkkkkkkkk.........................................................",
+    "........................................................kkkkkkkkkkkkkkkkkk........................................................",
+    "........................................................kkllllllllllllllkk...................kkvvvvvvvvvvgggggkk..................",
+    "........................................................kkllllllllllllllkk...................kkggggggggggfffffkk..................",
+    "........................................................kkaaaEEEEEEEaaaakk...................kkggggggggggfffffkk..................",
+    "....................................................kkkkkkaaaaEEEEEEaaaakkkkk................kkkgGGGGGGGGGGVfkkk..................",
+    "....................................................kkkkkkaaaaaaaaaaaaaakkkkkk................kkkAGGGGGGGGGGGkkk..................",
+    "....................................................kbbbkkaaaaaaaaaaaaakkbbbkk.................kkfVVmVVVVsssskk...................",
+    "..............................................kkkkkkkbbbbkkkkaaaaaaaakkkkbbbkkkkkkk............kkgggfggggsssskk...................",
+    "..............................................kkkkkkkhhhhhHkkaaaaaaaakHHhhhhhkkkkkk............kkgggssgggsssskk...................",
+    "..............................................kkbbbbbbbhhhHkkkkkkkkkkkHHhhbbbbbbbbk............kkssssssssmmmmkk...................",
+    "......................................kkkkkkkkkkbbbbbbhhhhkkkkkkkkkkkkkkhhhbbbbbbbkkkkkkkkkk...kkggggggsuffffkk...................",
+    "......................................kkkkkkkkkbbbbbbbhhhkkkkkkqrqqkkkkkkhhhbbbbbbbkkkkkkkkk...kkggggggsuffffkk...................",
+    "................kkkkkkkk......kkkkkkkkkbbbbbwwbbbbbbbhhhkkkzzkkRRRRkzzzkkhhhhbbbbbbbwwbbbbbkkkkkkggggggsuffffkkkkkkkk.............",
+    "................kkbbbbbkkkkkkkkkkkkkkkNbbbbbwwbbbbbbhhhkkkzWokkaRppkoWWzkkhhhhbbbbbbwwbbbbbkkkkkkssssssssmmmfkkbbbbkk.............",
+    "................kkbbbbbkkkkkkkkbbbbbbbhNhwwwwwhhhhbhhhkkkzWookkaaaakooWzzkkkhhbbhhhhwwwwwNNNbbbkkssssssssmmmmkbbbbbbkk............",
+    "...............kkkbbbbbbbbbbbbhbbbbbbbhhwwbbbbbbbhhhhkkkkkkkokkaaaakiokkkkkkkhhhhbbbbbbbPPhhbbbkkuggsggguVmsskbbbbbbkk............",
+    "..............kkkbhhhhhbbbbbbbhbbbbbbbhwwbbbbbbbbhhhkkLLLlXkkkkaaaakkkkdLEEkkHhhhbbbbbbbbPwhbbbkkgggsgggufmsVkhhhhhhkkkk..........",
+    "..............kkbbbbbbhhhhhhhhhhhhhhhhwwbbbbbbbbhhhkkkQaaldkkkkaaaakkkddLaakkkkhhhbbbbbbbwwwHHhkkkkkkkkkkkkkkkHbbbbbbbkk..........",
+    ".............kkbbbbbbHhbbbbhhhbbbbbbhhwbbbbbbbbhhhkkkkkkOadddkkkkkkkkdddakkkkkkkhhhbbbbbbbbwhbbbbbbbhhhhhhhhhhhbbbbbbbkk..........",
+    ".............kbbbbbbbHhbbbbbbhbbbbbbbwwhhhhhbbhhhkkkokkkkQddddddddddddddakkkzokkkhhhbbhhhhwwwbbbbbbbHbbbbbbbbbhHbbbbbbkk..........",
+    "...........kkkbbbbbbHbbbbbbbHbbbbbbbwwbhhhhhhhhhkkkooookkQddddddddddddddEkoooookkkhhhhhhhhhbwwbbbbbbHHbbbbbbbbbhbbbbbbbkkk........",
+    "...........kkbbbbbbhbbbbbbbHbbbbbbbHHbbbbbbhhhhkkkoqqqkkkQddddxddddxddddQkkoqqqokkkhhhhbbbbbbwwbbbbbbHHbbbbbbbbbHHbbbbbbbkk.......",
+    "..kkkkkk...kkhhhhhhhbbbbbbbhbbbbbbwwbbbbbbbhhhkkkoqqqkkkkQdddxxxddxxddddQkkkqqqqqkkkhhhbbbbbbbwPHHhhhHHbbbbbbbbbHHbbbbbbbkk.......",
+    ".kkEEEkkkkkkkhhhhhhhhhhhhhhhhhhhhPPbbbbbbbhhhkkkoqqqkkkkkEddxxxxddxxxdddQkkkkqqqqokkkhhhbbbbbbbPPbbbbbhhhhhhhhhhHHhhhhhhhkkkkkk...",
+    "kkkEEEEkkkkkkkkkkkkkbbbbbhhbbbbbbPPhhhhhhhhhkkkoqqqkkkkkkEddxxxxddxxxxddQkkkkkqqqookkkhhhhhhhhhPPbbbbbbHHbbbbbbbbbHbbbbbbbkkkkk...",
+    "kEEaaaaoEEEEEEEEEEkkbbbbbhhbbbbbbbPhhhhhhhhkkkkkkkkkkkkkkQdddxdxxxxdjdddQkkkkkkkkkkkkkkhhhhhhhhPPbbbbbbbHbbbbbbbbbHHbbbbbbbbbbk...",
+    "kaaaaaaoaaaaaaaaaakkbbbbbHbbbbbbbNPkkkkkkkkkaaLrEEEEEEEkkQdddddxxxddddddQkaELLLLLrrEaakkkkkkkkkPhhbbbbbbHHbbbbbbbbbHbbbbbbbbbbk...",
+    "kkkaaaazaaaaaaaaaakkkkkkkkkkkkkkkkkkkkkkkkaaaaaqaaaaaaakkQdddddxxxxdddddQkaaaaaaaqqaaaaakkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...",
+    "kkkaaakkkkkkkkiikkkkkkkkkkkkkkkkkkkkkkkkkkaaaaaqaaaaaaakkQddddxxddxxddddQkaaaaaaaqqaaaaakkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...",
+    "..kkttkkkkkkkkiikkkaaaaaaaaaaaaaapppppppkkaaaaakkkkkkkkkkQdddxxddddxddddQkkkkkkkkkkaaaaakkpRRpppppaaaaaaaaaaaaaaaaaaaaaaaaaakk....",
+    "...kqqk......krqkkaaaaaaaaaaaaaaaappppppkkkkaaakkkkkkkkkkQEEddddddddddQQQkkkkkkkkkkaaakkkkpRppppppaaaaaaaaaaaaaaaaaaaaaaaaaakk....",
+    ".kkkzzkkkkkkkkzzkkkaaaaaaaaaaaaaaaaaappppkkkaaakookoooWkkkQQQddddddddQQQkkkWoookokkaaakkkkppRpaaaaaaaaaaaaaaaaaaaaaaaaaaaaaakk....",
+    "kkkkzzkkkkkkkkzzkkkkkkkkkkkkkkkkkkkkkkkkkkCkkkkkqqtqqqkkkkkUQQddddddQQkkkkkkqqqtqqkkkkkikkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....",
+    "kkpppppppppppaappppkkkkkkkkkkkkkkkkkkkkkkACkkkrqqqtrrkkkkkkkkQQQddQQQkkkkkkkkqqtqqrkkkkiikkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.....",
+    "kppRoooooooooooooppkkrrrkkrrrrrkkkkkkkkkkzCCkkRRRRiqkkkkkkkkkQQQQQQQkkkkkkkkkkotRRRkkkCCCkkkkkkkkkkkkkkkkkkkkkkqqqrrkkrrrrkk......",
+    "kppooooooooooooooopkkRRRkppppkkkkkkkktkkyyy1kkppRRkkkttkkfffkkkQQQQkkkffkkktkkkkpRpkkkyy11kkktkkkkkttkkkkkkkkkkkRRpRRkRRRRkk......",
+    "kppooeeeeeeeeeeeoopkkpRRaaaakkkkkktttkkyyyy11kkaaakktkkkGfffffkkQQkkffffsAkkkkkkaaak1zyy11GkktkkkkkttkkkkkkkkkkkkaaaaqRRpRkk......",
+    "kppooeeeeeeeeeeeoopkkaaaoaakkkkktkkkkkkzzzzzzkkaaaktkkfffAffffAkkkkAffffAffkktkkaaakkzzzzzzkiikLLkkiikLLkkkkttkkkkaaaqaaaakk......",
+    "kppoooeeeeeeeeoooopkkaaaoakkkkktkkQaRRkkDSSTTkUaaaktkffffAffffAssfAAfffAAfffkkkkaaakkDDSSTkkiikqqkkiikqrkkkkittkkkkaaqaaaakk......",
+    "kppoooooeeeeeooooopkkaaaqUkkkkktkooooWkkDIIDDkUaaakkkfffffGfffAkkkkAfffGfffffkkkaaakkDIIIDkkikkkpkkkkkppkkkktkttkkkkaoaaaakk......",
+    "kppooooeeeeeeeoooopkkaaaqkktikkkkqoooWkkDIIIDkUaaakkGfffffGAkkkkkkkkkkGGfffffAkkaaakkDIIIDkkkkkvpvkkkkeRvkkkkkkkkkkkkoaaaakk......",
+    "kppooooeeeeeeeoooopkkaaakkkiikkkkaEEaqkkTDDDDkUaaakkGAffffkkkBBBBBBBBkkkfffAAAkkaaakkTDDDTkkkkeevvvkkeevvvkkkVkkVVkkkkaaaakk......",
+    "kpppoooooooooooooppkkaaakkkkkkkkkRaaRqkkkkkkkkWaaakfffAAfkkBBBBBBBBBBBBkkfAAffkkaaakkkkkkkkkikkuffkkkkuufkkkkukkfVkikkaaaakk......",
+    "kkkpppppppppppppppkkkaaakkkkkkkkkkkqozzkkkkkkkaaaakffffAkkBBBBXXJJXXBBBBkkfffffkaaakkkkkkkkiiikeeukiikeuukitkVVVVkktkkaaaakk......",
+    ".kkkkkkkkkkkkkkkkkkkaaaakkkkeeeegVkittttkkkkkkaaaakffffkkBBBBXXJJJJXXBBBBkfffffkaaakkiiiiiiiiikeeukiikeuukiikkffVkkikkaaaakk......",
+    "..kkkkkkkkkkkkkkkkkaaaaakkkkggggVVkkkktkkapkkkaaaakffffkBBBBXXJJJJJJXXBBBkkffffkaaakkiiiiiiiiikeeukiikeuukikkffkffkikkaaaakk......",
+    ".................kkaaaaakkkktCCCttkkkkkkqoWkkkaaaakGfffkBYYYXJJJTTJJJXYXBBkfffAkaaakkiiiiiiiiikeeukiikeuukikkfkkffkikkaaaakk......",
+    ".................kkaaaaakkgeeegtteeeegkkQQprkkaaaakGGAkkYYYKKZZDDDDJJZKXYBkkGGAkaaakkkkkkkkkkkkeeukiikeuukikkfkkffkikkaaaakk......",
+    ".................kkaaaaakkggggVkgggggVkkRRqqkkaaaakfffkXXYKKZZDDDDDDZZKKYYkkffskaaakkkvvvvvvgkkkeukiikeekkikkkkkffkikkaaaakk......",
+    ".................kkaaaaakkkiCCCkkCCCCCkktttkkkaaaakfffkYYXJJZDDDjjDDDZKJYYkkfffkaaakkggffffffkkkkkiiiikkkkkkkkkkkkkikkaaaakk......",
+    ".........kkkkkkkkkkaaaaakaaaaaaaaaaaaaaaaQQaEkaaaakfffkYYKZ00DSjjjjDDZ0JKYkkfffkaaakkggffffffkiikiiiiikkkkkvvvvvkkkikkaaaakk......",
+    "........kkkkkkkkkkkaaaaakaaaaaaaaaaaaaaaaaaaakUaaakfffkYKK00DDjjjjjDDD0ZKKkkAffkaaakkkgVfffffkkkikkiiiikkvvvvuuvvvkkkkaaaakk......",
+    ".......kkQQQQQppqqkaaaaakkkkkkkkkkkkkkkkkkkkkkUaaakGAAkKKK00DjjjjjjjDD00KKkkAAAkaaakkkkkRikkkkkkkkkkiiikkvvuuuuuuuukkkaaaakk......",
+    "......kkkzCzzziittkaaaaakkkkkkkkkkkkkkkkkkkkkkqaaakfffkJJkkkkkkkkkkkkkkkkJkkfffkaaakktikapkkkkEEEEEkiikkvvuuuuuuuuukkkaaaakk......",
+    "......kkzzCzzziittkaaaaakkkqqkkkktttkkkkkkkkkkqaaakfffkBkkkkkkkkkkkkkkkkkkkkfffkaaakkkkkapkkkkkkkkkkkikkvuuukkkkuuukkkaaaakk......",
+    "......kkEEpEEaapprkaaaaakkkqqkkkkkkkkppQQppqkkqaaakfffkkkevvvvvvvvvvvvvvvkkkfffkaaakkkkkttkkkkkkkkkkkkkkvuuukkkkkVuukkaaaakk......",
+    "......kEEEpEEEapprkaaaaakkkiikkkkkkkkpRQQppqqkaaaakkkkkkkfffffffffffffffskkkkkkkaaakkaaEEEaaaEEaEEEaakkkvuukkLLkkVVVkkaaaakk......",
+    "......k11yzyy1zziCkaaaaakkaaEEEEEEakkAAyyAACCkUaaakkkkkkkkffffffffffffffkkkkkkkkaaakkaaaaaaaaaaaaaaaakkkkkkkkEakkkkkkkaaaakk......",
+    "......kUaraaaarqqkkkkkkkkkaaaaaaaaakkrraarrCkkkkkkkkVffffkkkffffffffsskkkfffffkkkkkkkkkttkkkkkkkkttkkkLEEEEEoaaoEEEEEkkkkkkkkk....",
+    ".....kkaaraaaarqkkvvvvvvvkkozooozzqkkrraarrkkvvvvvvkkmmmmmkkkkffffffkkkmmmmmmkkvvvvvvkkqqkkkkkkkkqqqkkaaaaapoaaooaaaakkvgggvkk....",
+    "...222kQaUaaaarokkvvvvvvgkkporraooakkrraarrkkggvvvgkkmmmmmmmkksffsffkkmmmmmmmkkvggvggkkRrkkkkkkkkppRkkaaaaaooaaooaaapkkgggggkk....",
+    "..2233kaaaqaaarokkVVVVVVVkkpooaaooakkrraarrkkffVVVVkkmmmmmmkksssfsssskkmmmmmmkkffVVffkkRRkkkkkkkkpppkkkkkkkkkaakkkkkkkkfffffkk2F..",
+    "..2333kmmmz11AGCkkVVVVVVVkkpoppRooakkAAmmGGkkffVVVVkkmmmmkkkksssssssskkkkmmmmkkffffffkkRRtRRRRRRipppkkkpqrkkkaakkkqqqkffffffkkFF..",
+    "FF2333kkm1z11GGCkkVVVVVVVkkpWooooWakkqqapqqkkffVVVVkkmmkkEQkkkkkkkkkkkUakkkmmkkffffffkkRRtRRRRRRipppkkkappkkkaakkkpppkkfffffkk3FFF",
+    "FF3333kkkpqparrokkVVVVVVVkkrrppprrRkkqqppqqkkfffVVVkkkkkkLLLLLLLLLLLLELLEkkkkkkffffffkkRRkkkkkkkkpppkkaaakkkkaakkkkaaakffffkk333FF",
+    "F333333kkpqappkkkkkkVVVVVkkrrpppqqpkkkkkkkkkkffffVVkkkkkkprrLLLLLLLLLarrrkkkkkkffffffkkkkkkkkkkkkpppkkaaakkkkaakkkkaapkkkkkk3333FF",
+    "F33333cckkkkkkkgggvkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkcckkprraarraaaaarrrrkkcckkkkkkkkkkkkkkccccckkkkkkUapkkkkaakkkkaaakkkkkk333FFF",
+    "FF33cccccccckkggggggkkkkkkccccccccccccccccckkkkkkkkkccckkprraarraaaaarrrrkkccckkkkkkkkkk3cccccccccccckkkkkcckkkkkckkkkkccccccc3FF.",
+    ".FFFMFcccccckVVgggVfkkcccccccccccccccccccckgvvgkccccccckkprraarraaaaarrrrkkccccccckggggkkcccccccccccccccccccccccccccccccccccccMM..",
+    "....MMMMMccckfffffsskkccccccccccccccccccckVgggvfkcccccckkkkkaaqqaaaaarkkkkkcccccckuggggVVkccccccccccccccccccccccccccccccMMMMMMM...",
+    ".....MMMMcccc44444543cccccccccccccccccccckVVffffkcccccccccckkkkkkkkkkkkcccccccccckVVVVfffkcccccccccccccccccccnnnnnnMMMMMMMMMMM....",
+    ".........MMMMnnnnnnnncccccnnnnnnnnnnnnccc3nnnnnncccccccccccckkkkkkkkkkccccccccccc3nnnnnnnncccnnnnnnnnnnncccccMMnnnnMMMMMM.........",
+    "....................nnnnnnn..........nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.........nMMnMMM...................."
+  ] };
+  var GP = pal2({ a: 16711422, b: 14737378, c: 16697176, d: 3758272, e: 13097714, f: 16707241, g: 11841472, h: 16774607, i: 16239526, j: 8578555, l: 14916990, m: 12612702, n: 13289168, o: 13002234, p: 10787506, q: 16638340, r: 16298247, s: 14416637, t: 7391741, u: 15647741, v: 16560697, w: 15373875, x: 4806311, y: 11716585, z: 1711214, A: 8023959, B: 10676735, C: 14518010, D: 9059007, E: 9262415, F: 11296595, G: 5524079, H: 9875423, I: 6846915, J: 11160051, K: 5320048, L: 9456794, M: 5647937, N: 13727781, O: 12449531, P: 16640872, Q: 2109614, R: 13994093, S: 3227803, T: 4750572, U: 10834647, V: 3746895, W: 4627198, X: 7487559, Y: 11293471, Z: 16038287, "0": 9274276, "1": 6383783, "2": 3816828, "3": 8228556, "4": 6531834, "5": 3760608, "6": 6957732, "7": 15906673, "8": 13403037, "9": 5335241, "!": 6300809, "$": 15053776, "%": 11299246, "&": 12543282, "(": 380154, ")": 3269373, "*": 95700, "+": 16375805, ",": 4136750, "-": 15112282, "/": 7232368, ":": 14192081, ";": 5029886, "<": 16438979, "=": 15444398, ">": 15508473, "?": 12085199, "@": 9470340, "[": 9591935, "]": 9581538, "^": 5389852, "_": 13468736, "{": 13202052 });
+  var GEAR_ART = { pal: GP, sword: [[
+    "....................kkkkkk",
+    "...................kkiiiZk",
+    "..................kk<<<imk",
+    ".................kk<<<<mmk",
+    "................kk<iiimmmk",
+    "...............kkiiiimmmmk",
+    "..............kkiiiimmmmkk",
+    ".............kkhiiiRmmmkk.",
+    "............kk<iiimmmmkk..",
+    "...........kk<iiimmmmkk...",
+    "..........kk<iiimmmmkk....",
+    "....kkkk.kkiiiimmmmkk.....",
+    "...kkZZkkkZZZimmmmkk......",
+    "...kZlRkii<iimmmmkk.......",
+    "...kZZFii99iZFmmkk........",
+    "...kkRi99<9dlFmkk.........",
+    "....kki9<<<xlXkk..........",
+    ".....ki99<xxlkk...........",
+    ".....kii9<xxlkkk..........",
+    "....kkEi9dZlEZRk..........",
+    "...kkEMmmmkmllmk..........",
+    ".kkkXXMkkkkkmmmk..........",
+    "kk<iM,kk...kkkkk..........",
+    "kZiZmkk...................",
+    "kRZRmk....................",
+    "kkFFkk....................",
+    ".kkkk....................."
+  ], [
+    "....................kkkkkk",
+    "...................kkb+bbk",
+    "..................kkaa+bgk",
+    ".................kkaaaaggk",
+    "................kkba+agggk",
+    "...............kkb+baggggk",
+    "..............kkabbbggggkk",
+    ".............kkabbbngggkk.",
+    "............kkabbbgpggkk..",
+    "...........kkabbbggggkk...",
+    "..........kkabbbggggkk....",
+    "....kkkk.kkbbbbggggkk.....",
+    "...kkbbkkkbbbbggggkk......",
+    "...kbbnk++a+bpgggkk.......",
+    "...kbbpb999bbpggkk........",
+    "...kknb99axxnpgkk.........",
+    "....kkbxaaaxgAkk..........",
+    ".....kbxxaxxgkk...........",
+    ".....kbbxaxxgkkk..........",
+    "....kk1bI1nnGbgk..........",
+    "...kk12pppknnbpk..........",
+    ".kkkxS2kkkkkgggk..........",
+    "kabb22kk...kkkkk..........",
+    "kbbbpkk...................",
+    "knbg0k....................",
+    "kk00kk....................",
+    ".kkkk....................."
+  ], [
+    "....................kkkkkk",
+    "...................kkaaaak",
+    "..................kkaaaayk",
+    ".................kkaaaayyk",
+    "................kkaaaayyyk",
+    "...............kkaaaayyyyk",
+    "..............kkaaaaHyyykk",
+    ".............kkaaaaeHyykk.",
+    "............kkaaaaHHHykk..",
+    "...........kkaaaaHHHHkk...",
+    "..........kkaaaayeeykk....",
+    "....kkkk.kkaaaaHyeskk.....",
+    "...kkaakkkassaHHyekk......",
+    "...kaaekaaaaaHHHykk.......",
+    "...kae1s99xasIHykk........",
+    "...kkea99axxeIHkk.........",
+    "....kkaxaaaxexkk..........",
+    ".....kaxxaSSekk...........",
+    ".....kaexaSSekkk..........",
+    "....kkHa9xssGaek..........",
+    "...kk3xHH3kesayk..........",
+    ".kkk3x2kkkkkaeek..........",
+    "kkaa22kk...kkkk...........",
+    "kaaaykk...................",
+    "ksseHk....................",
+    "kk33kk....................",
+    ".kkkk....................."
+  ], [
+    "....................kkkkkk",
+    "...................kkssssk",
+    "..................kksOOstk",
+    ".................kksOss4jk",
+    "................kksOOs44jk",
+    "...............kkaOBs444jk",
+    "..............kkaaOBT44jkk",
+    ".............kkaaas4T4jkk.",
+    "............kkaaaa4T4jkk..",
+    "...........kkaOssOTT4kk...",
+    "..........kksOOsTTOtkk....",
+    "....kkkk.kkssOO544Okk.....",
+    "...kkaakkkOBjO55ttkk......",
+    "...kasekaaaaa554tkk.......",
+    "...ksHIs999as5Ttkk........",
+    "...kksaddaxxe54kk.........",
+    "....kkadaaaxxSkk..........",
+    ".....kaxxaxSekk...........",
+    ".....kaaxaSxekkk..........",
+    "....kkIa99ssxaak..........",
+    "...kk12HHHkkyayk..........",
+    ".kkk122kkkkkeeek..........",
+    "kkaa22kk...kkkkk..........",
+    "ksaO4kk...................",
+    "kBOt4k....................",
+    "kk44kk....................",
+    ".kkkk....................."
+  ], [
+    "....................kkkkkk",
+    "...................kkaaauk",
+    "..................kkauu+ok",
+    ".................kk+uaaJok",
+    "................kk++uaJJok",
+    "...............kk+CCuJJJCk",
+    "..............kk++CC6JJokk",
+    ".............kk+>CoD6JCkk.",
+    "............kkuC>>6!DCkk..",
+    "...........kkCUo>!!!Jkk...",
+    "..........kkoD6?KCCokk....",
+    "....kkkk.kko66DV!C>kk.....",
+    "...kkffkkkU!KLVV6Jkk......",
+    "...kfL7kfffffVV!Dkk.......",
+    "...kq8Kf999hZVV6kk........",
+    "...kkcf99h99q!Dkk.........",
+    "....kkf9hhhdc!kk..........",
+    ".....kf99h9dckk...........",
+    ".....kf$dfdxckkk..........",
+    "....kkFfdxqqKf7k..........",
+    "...kkEMw__kk8%ck..........",
+    ".kkkXX,kkkkk777k..........",
+    "kkaaVMkk...kkkkk..........",
+    "k+auJkk...................",
+    "kCC]Jk....................",
+    "kkJJkk....................",
+    ".kkkk....................."
+  ], [
+    "....................kkkkkk",
+    "...................kkhhhfk",
+    "..................kkahhhck",
+    ".................kkaaaacck",
+    "................kkaaaaccck",
+    "...............kkahhacccck",
+    "..............kkahhhfccckk",
+    ".............kkahhfcwcckk.",
+    "............kkhhhhNNvckk..",
+    "...........kkfqfhwwwvkk...",
+    "..........kkhqqfwccvkk....",
+    "....kkkk.kkffffNwcckk.....",
+    "...kkffkkkqccfwNwckk......",
+    "...kfcvkhhhhh&wwwkk.......",
+    "...kcf&f99dfqNwwkk........",
+    "...kkcfd9hddcNwkk.........",
+    "....kkfdhhhxcYkk..........",
+    ".....kfddhxxvkk...........",
+    ".....kffdfxxvkkk..........",
+    "....kkFfdxqcYfck..........",
+    "...kkFXww_kkcqvk..........",
+    ".kkkEXMkkkkkcvvk..........",
+    "kkhhMMkk...kkkkk..........",
+    "khhqwkk...................",
+    "kcqvwk....................",
+    "kkwwkk....................",
+    ".kkkk....................."
+  ], [
+    "....................kkkkkk",
+    "...................kkaaaak",
+    "..................kkaaaaOk",
+    ".................kkaaraaOk",
+    "................kkaarPPaOk",
+    "................kaaaaraajk",
+    "..............kkaaaraaajkk",
+    ".............kkaaaraaajkk.",
+    "............kkaaaraaajjk..",
+    "...........kkaaaraajjjk...",
+    "....kkk...kkaaaraaajjkk...",
+    "...kqPkk..kaaaraaajkk.....",
+    "...kvvqkkkaaaraajjkk......",
+    "..kksaarkkaaraajjkk.......",
+    "..kfayaaNPdPrajjjk........",
+    "..kva++PPdhdPjjjk.........",
+    "...kaayNQdhdQrkk.kkk......",
+    "...kvvvNQhhhQvqqkkqk......",
+    "....kkrPPQhQQvraffvk......",
+    ".....kvNPQQQc+ayyykk......",
+    "....kkdzkPPNyy+aavk.......",
+    "..kkkdzzkrrkyayvvk........",
+    ".kqPvzzk.kkkkvvkk.........",
+    "kqqOPzk.....kkkk..........",
+    "kvBa(vk...................",
+    "kv()*rk...................",
+    ".kvvvk....................",
+    "..kkk....................."
+  ]], helm: [[
+    ".........kkkkkk.......",
+    "......kkkiiiiikkk.....",
+    ".....kkhhhiiiiiikk....",
+    "...kk<<hhiiiddddZkk...",
+    "..kkiihhhiidddhdSlkk..",
+    "..klihhhhiixdhhdSllk..",
+    ".kkliiiiZilShhhh2RRRk.",
+    ".klliiiilllSShhS2RRRk.",
+    ".kllllllllllSSSSllRRRk",
+    ".kllllllZZZlRRRRmmmmRk",
+    "kkRlllZlEkkkkkkkkkkmmk",
+    "kllmRlRkkkkkkkkkkkkmmk",
+    "kmFEFlRkk.......kkkmmk",
+    "kkEEFllk.........kkmkk",
+    ".kkXRllkk.......kkmmk.",
+    "..kXRRllk.......kmmEk.",
+    "..kXRRRlk.......kmmEk.",
+    "..kkRRRlk.......kmmkk.",
+    "...kkRRlk.......kkkk..",
+    "....kkkkk.......kkk..."
+  ], [
+    "........kkkkkkk.......",
+    "......kkkbbbbbkkk.....",
+    ".....kkaaa+++bbbkk....",
+    "...kkaaaa+++ddddbkk...",
+    "...kbaaaa+bdddadxnkk..",
+    "..kbbaaaabbxdaadxngk..",
+    "..knbbbbnbnxaaaaSgggk.",
+    ".knnbbbbnnnSxaaSSgggk.",
+    ".knnnnnnnnnnxxxSgggggk",
+    ".knnnnnnbbbbbnnnnnnggk",
+    "kkgnnbbbpkkkkkkkkkkpgk",
+    "knbggbbkkkkkkkkkkkkppk",
+    "kppApbbkk.......kkkppk",
+    "kkAApbbk.........kkgkk",
+    ".kkAnbbkk.......kkppk.",
+    "..kAnnbbk.......kgg0k.",
+    "..kAnngbk.......kgg0k.",
+    "..kknnnbk.......kggkk.",
+    "...kknnbk.......kkkk..",
+    ".....kkkk.......kkk..."
+  ], [
+    ".........kkkkkk.......",
+    "......kkkaaaaakkk.....",
+    ".....kkaaaaaaaaakk....",
+    "....kaaaaaaa9dd9skk...",
+    "...kaaaaaaadddaddskk..",
+    "..keaaaaaasddaadSsek..",
+    "..keaaaasasSaaaaSyyyk.",
+    ".keeeaaaseeSxaaxSyyyk.",
+    ".keeeeeeeeeexxxSyyyyek",
+    ".keeeeeeaaaassseeeeeek",
+    "kkeeeeaaykkkkkkkkkkyyk",
+    "kssyeaakkkkkkkkkkkkyyk",
+    "kHH3HHakk.......kkkeyk",
+    "kk3IHaak.........kkekk",
+    ".kkIyaakk.......kkeek.",
+    "..kIyeaak.......kkeHk.",
+    "..kIeeeak.......kkeHk.",
+    "...kyeeak.......kkekk.",
+    "...kkeeak.......kkkk..",
+    ".....kkkk.......kkk..."
+  ], [
+    ".........kkkkkk.......",
+    "......kkkssssskkk.....",
+    ".....kksaasssssOkk....",
+    "....kssaasssddddOkk...",
+    "...ksaaaassdddaddBkk..",
+    "..kBsaaaassddaadxBtk..",
+    "..kBssaaajOSaaaaSBttk.",
+    ".kkBssssBjjSSaaSStttk.",
+    ".kBjjjjjjjjjSSSStttttk",
+    ".kjjjjjjsOOOBBBjttt4tk",
+    "kkjjjjOO4kkkkkkkkkk44k",
+    "kBBtjBBkkkkkkkkkkkk4Wk",
+    "k4W5TBBkk.......kkk4Wk",
+    "kk95WBBkk........kk4kk",
+    ".kk5tBBkk........kk4k.",
+    "..kdttBBk.......kktTk.",
+    "..kdtttBk.......kktTk.",
+    "...ktttBk.......kk4kk.",
+    "...kkttBk.......kk4k..",
+    "....@kkkk.......kkk..."
+  ], [
+    ".........kkkkkk.......",
+    "......kkkuuuuukkk.....",
+    ".....kk+++uuuuu>kk....",
+    "....k++++uuuddddCkk...",
+    "..kku+aaauudddhdSokk..",
+    "..kCuaaaau>xdhhdSook..",
+    "..kCuuuuCooShhhhSUUUk.",
+    ".koCououoooSShhS2UUUk.",
+    ".kooooooooooSSSSUJUUUk",
+    ".kooooooffqqcccccccc7k",
+    "kkooooffwkkkkkkkkkkv7k",
+    "kCCUDqPkkkkkkkkkkkkv{k",
+    "kDD!!cckk.......kkkc8k",
+    "kk6!6cckk........kkckk",
+    ".kk!Ucckk.......kkkZk.",
+    "..kKUUUPk.......kk7Dk.",
+    "..kKUUUck.......kkcDk.",
+    "..kkUUUck.......kkckk.",
+    "...kkUUck.......kkck..",
+    ".....kkkk.......kkk..."
+  ], [
+    "........kkkkkkk.......",
+    "......kkkfffffkkk.....",
+    "....Vkkhhhfffffqkk....",
+    "...kkhhhhfffddddqkk...",
+    "..kkfhhhhffddhddxckk..",
+    "..kcffhhhfqddhhdScck..",
+    "..kcffffhccxhhhhSvvvk.",
+    ".kccfffcqccSxhhS2vvvk.",
+    ".kccccccccccxxSSvvvvvk",
+    ".kccccccqqqqqcccvvvvvk",
+    "kkvcccqqwkkkkkkkkkkwvk",
+    "kccwwqqkkkkkkkkkkkkvwk",
+    "kww&NPPkk.......kkkvwk",
+    "kkN&NPPk.........kkvkk",
+    ".kk&vPPkk.......kkvvk.",
+    "..k&vvvqk.......kvvwk.",
+    "..kNvvvck.......kvvwk.",
+    "..kkvvvck.......kvvkk.",
+    "...kkvvck.......kkkk..",
+    "....kkkkk.......kkk..."
+  ]], armor: [[
+    "....kkk.......kkk....",
+    "..kkhZkkkkkkkkkhlkk..",
+    ".kkh<RikkkkkkkZhmZmk.",
+    "kkhhim<<kkkkk<<ZiZlkk",
+    "kh<ZZRk<h<<<<iMiZZZmk",
+    "k<ZZiFXllZZZRREEiRmmk",
+    "kkiZFMiii9ddZZZXmZlkk",
+    ".kkkkii999hdddZlkkkk.",
+    "...kZii99hhhddZmmk...",
+    "...k<iZ999hdddmmmk...",
+    "...k<ZZZ99hddlmmmk...",
+    "...kkZZZi99dmmmmkk...",
+    "....kiZZZiZmmmmFk....",
+    "...kkkkkkf77kkkkkk...",
+    "...kFFEE,qX-,EEXXk...",
+    "...kkRFEk77-kXXXkk...",
+    ".....kkkkkkkkkkk....."
+  ], [
+    "....kkk.......kkk....",
+    "..kkabkkkkkkkkkankk..",
+    ".kaaapbkkkkkkknapbpk.",
+    "kkaabpbbkkkkkbbbbbgkk",
+    "ka+bbpVbabbbabVbbbbpk",
+    "kbbbbAGgnnnngp/Abgppk",
+    "kkbn0Gbbb999bbbVpnnkk",
+    ".kkkkbb999adxxbgkkkk.",
+    "...kbbbb9aaaxxbgpk...",
+    "...k+bb999axxxgppk...",
+    "...kbbbbb9axxnpppk...",
+    "...kkbbbb9dxgpppkk...",
+    "....kbbbbbb0ppppkk...",
+    "...kkkkkkff7kkkkkk...",
+    "...kFFEEkqE-,EEXXk...",
+    "...kk@/Xk77-k///kk...",
+    ".....kkkkkkkkkkk....."
+  ], [
+    "....kkk.......kkk....",
+    "..kkaakkkkkkkkkaskk..",
+    ".kaaaeakkkkkkksayaHk.",
+    ".kaaaHaakkkkkaaaaaskk",
+    "kaaaae2aaaaaaa2aaaaHk",
+    "kaaaaH1esaaaee1HaeyHk",
+    "kkaaHxaaa999aaa2yaskk",
+    ".kkkkaa999adxxaskkkk.",
+    "...kaaa9aaaaxxaeyk...",
+    "...kaaa999axxxeyyk...",
+    "...kaaaa9daxxsyyyk...",
+    "...kkaaaad9xeyyykk...",
+    "....kaaaaaaHyyyyk....",
+    "...kkkkkkf77kkkkkk...",
+    "...kFFEEkqX-kEXXXk...",
+    "...kkp00kq7-kAAAkk...",
+    ".....kkkkkkkkkkk....."
+  ], [
+    "....kkk.......kkk....",
+    "..kkaOkkkkkkkkkaBkk..",
+    ".ksaa;Bkkkkkkkta4OTk.",
+    "kkaasTsskkkkkssBOOjkk",
+    "kasBB;SsassssOSsBOOWk",
+    "ksBBsTSttBBB44STstWWk",
+    "kksjTSOOO99dBBBSWBjkk",
+    ".kkkkOO99dadddBtkkkk.",
+    "...kOOO99aaaddB;Tk...",
+    "...ksOO999addxWWWk...",
+    "...ksBBBO9adxjWWWk...",
+    "...kkBBBBs9dWWWWkk...",
+    "....ksBBBOsTWWWWkk...",
+    "...kEkkkkfq7kkkkXk...",
+    "...kFFEEkqX7kEXEXk...",
+    "...kk3//kq7-k11xk....",
+    ".....kkkkkkkkkkk....."
+  ], [
+    "....kkk.......kkk....",
+    "..kkaukkkkkkkkkhCkk..",
+    ".k+a+o:kkkkkkk:hJC6k.",
+    "kkaauDfhkkkkkb$7CCJkk",
+    "k+uCCJVbhffqhq!+CCCDk",
+    "khCC+vKU?CCCUUK-+oDck",
+    "kkfqvKCC>999CCCKcfckk",
+    ".kkkkCC999hdxdCJkkkk.",
+    "...kCCC99hhhxCCUDk...",
+    "...kuCC999hxxxUDDk...",
+    "...kuCCC9dhxxDDDDk...",
+    "...kkCCCC9dxDDDDkk...",
+    "....kuCCCU$6DDDUkk...",
+    "...kkkkkkfqckkkkkk...",
+    "...k7FEFkq/ckEEX-k...",
+    "...kkq7-kqc-kcc-kk...",
+    ".....kkkkkkkkkkk....."
+  ], [
+    "....kkkk....k.kkk....",
+    "..kkhfkkkkkkkkkhqkk..",
+    ".kaahcqkkkkkkkqhwqwk.",
+    "kkaafwfhkkkkkhhqqqckk",
+    "khhqqcYhhhhhhfYfqqqwk",
+    "khqqfwYccqqqcvYNfvwwk",
+    "kkhfwYfffdddqqqYwqPkk",
+    ".kkkkqq999hdddqckkkk.",
+    "...kqqqq9hhhhdqvwk...",
+    "...kfqq99dhdddwwwk...",
+    "...kfqqf99hddcwwwk...",
+    "...kkqqqq99dwwwwkk...",
+    "....kfqqqvqwwwwwkk...",
+    "...kEkkkkfqckkkkXk...",
+    "...kFFEE,qX-,EEXXk...",
+    "...kkl_wkcc-kN__kk...",
+    ".....kkkkkkkkkkk....."
+  ]], charm: [[
+    ".......kkkk......",
+    "......kihiZk.....",
+    "......klkRZk.....",
+    "......klkiRk.....",
+    ".....kkihiRkk....",
+    "...kkhhiZRRiik...",
+    "...k<ZZkkkRmllk..",
+    "..k<ZZ,ddddmmllk.",
+    ".kk<Z,ddhhddmllkk",
+    "kk<ikdddhhdddZZZk",
+    "kkRRkdhhhhhddFFFk",
+    ".kkRkdddhhdddFFkk",
+    "..kRZdddhhdddmFk.",
+    "..kkZZddhhddZZkk.",
+    "...klR,ddddlmmk..",
+    "...kkRlZkklFFkk..",
+    "....kklliRFkkk...",
+    ".....kklZFkk.....",
+    "......kkRFk......",
+    ".......khkk......",
+    "......khhZkk.....",
+    "......khhFFk.....",
+    "......kllFkk.....",
+    ".......kFkk......",
+    "........kk......."
+  ], [
+    "......kkkk......",
+    ".....kbabbk.....",
+    ".....kgkknk.....",
+    ".....kgakgk.....",
+    "....kkaabgkk....",
+    "..kkaaabggbbk...",
+    "..kabbbkkkppnk..",
+    ".kbbbVddddVppgk.",
+    "kkbbVddhhddVpgkk",
+    "kabVdddhhddd,bbk",
+    "kngVddhhhhddV0Ak",
+    "kkgVdddhhdddV0kk",
+    ".kgVdddhhdddV0k.",
+    ".kkbbddhhddnnkk.",
+    "..knnVddddn00k..",
+    "..kknnbVVn00kk..",
+    "...kknnbg0kkk...",
+    ".....knbg0k.....",
+    ".....kkg0k......",
+    "......kkkk......",
+    ".....kaankk.....",
+    ".....kaanAk.....",
+    ".....kkg0kk.....",
+    "......k0kk......",
+    ".......kk......."
+  ], [
+    ".......kkkk......",
+    "......kaaask.....",
+    "......kakysk.....",
+    ".....kkekayk.....",
+    ".....kkaaaskk....",
+    "...kkaaaaesakk...",
+    "...kaaaakVyyssk..",
+    "..kassVddddVybbk.",
+    ".kkassddaaddysskk",
+    "kkaaVdddaaddVssak",
+    "kkeeVdaaaahdVyyHk",
+    ".kksVdddaaddVyykk",
+    "..ksVdddaaddVyyk.",
+    "..kkaaddahddsskk.",
+    "...kssVddddsyyk..",
+    "...kksssVVsHHkk..",
+    "....kkssaeHkkk...",
+    ".....kksseHk.....",
+    "......kkeHk......",
+    ".......kakk......",
+    "......kaaskk.....",
+    "......kaasHk.....",
+    "......kssHkk.....",
+    ".......kHkk......",
+    "........kk......."
+  ], [
+    "......kkkk......",
+    ".....ksasBk.....",
+    ".....kskpBk.....",
+    ".....ktkO;k.....",
+    "....kksaOtkk....",
+    "..kkaasO;tBOk...",
+    "..kaOOskk;WWjk..",
+    ".ksBOVddddVWWtk.",
+    "kksBVddhhddWWtkk",
+    "kaOVdddhhdddBBBk",
+    "kt;VddhhhhdVVT5k",
+    "kktVdddhhddVVWkk",
+    ".ktVdddhhdddWWk.",
+    ".kkBjddhhddttkk.",
+    "..kjjVddddtWWk..",
+    "..kkjjBVVtTTkk..",
+    "...kkjjO;Tkkk...",
+    "....kkjtTTk.....",
+    ".....kk;Tk......",
+    "......kskk......",
+    ".....kssjkk.....",
+    ".....ksaj5k.....",
+    ".....kt;5kk.....",
+    "......k5kk......",
+    ".......kk......."
+  ], [
+    "......kkkk......",
+    ".....k<ah$k.....",
+    ".....k<kk$k.....",
+    ".....k=aklk.....",
+    "....kk+a>Ukk....",
+    "..kkaa+>DJCCkk..",
+    "..kauuwwwwDDok..",
+    ".k+CCuddddvDDok.",
+    "kk++vddhhddvDokk",
+    "ka>vdddhhdddvCCk",
+    "koDvddhhhhddv66k",
+    "kkDvdddhhddvv6kk",
+    ".kUvdddhhdddvDk.",
+    ".kkCcddhhddUUkk.",
+    "..koovxdddcDDk..",
+    "..kkoo>vv?6Dkk..",
+    "...kkCCuU66kk...",
+    "....GkCoU6k.....",
+    ".....kko6k......",
+    "......kakk......",
+    ".....ka+Ckk.....",
+    ".....kaaCok.....",
+    ".....kkCDkk.....",
+    "......kDkk......",
+    ".......kk......."
+  ], [
+    "......kkkk......",
+    ".....kqhfPk.....",
+    ".....kqk@ck.....",
+    ".....kvkqwk.....",
+    "....kkfhqckk....",
+    "..kkhhfqvcfqk...",
+    "..khqqqkkkwPqk..",
+    ".kffq,ddddwwwck.",
+    "kkfqPddhhddwcckk",
+    "khqkdddhhdddkqqk",
+    "kvvkddhhhhddwwNk",
+    "kkvkdddhhdddwwkk",
+    ".kvvdddhhdddwwk.",
+    ".kkqqddhhddcckk.",
+    "..kcc,ddddvwwk..",
+    "..kkccqkkcwwkk..",
+    "...kkccfvwwkk...",
+    ".....kcvNwk.....",
+    ".....kkvNkk.....",
+    "......khkk......",
+    ".....khhckk.....",
+    ".....khhcck.....",
+    ".....kkcNkk.....",
+    "......kNNk......",
+    ".......kk......."
+  ]] };
+  var WORN_ART = { pal: GP, sword: [[
+    "............ZiZ.........................",
+    "...........ZllZZ........................",
+    "...........ZZRR.........................",
+    "...........RiFi.........................",
+    "...........ii9iii.Z.i..<.<hh<h.<....i...",
+    "..........ii9999i<ZZiiiiiiiii<iii<<iii..",
+    ".Z<<.....ii99<<<9diZZiiiiiiiiiiiii<<<<i.",
+    "RZiiiXXEEEi99<<99iiiiiiiiiiiiiiii<i<<iiZ",
+    "FlRZM,X,Mii9<<<<ddZFmmmmmmmmmmmmmmmmmmm.",
+    "FFRm.....mm9=xxxxlFFmmmmmmmmmmmmmmmmmm..",
+    "..........mmZxxxlXFmmmmmmmmmmmmmmmmmm...",
+    "............Zlxl........................",
+    "............mmE.........................",
+    "............mllZ........................",
+    "............mmlm........................",
+    ".............mm........................."
+  ], [
+    "............bbb.........................",
+    "...........bbbbb........................",
+    "...........nbnn.........................",
+    "...........nbpb.........................",
+    "...........bbxb9+.b.b..a.a.aaa.b..a.b...",
+    "..........bbx9999abbbbbababbbbb+aaaa+b..",
+    ".bbb.....bbxxaaa99+bbbbbbbbbbbbbbaaa++b.",
+    "nnbbbxS121bxxaaxxbbbbbbbbbbbbbbba+aaabbb",
+    "0bgb22S22bbxaaaaxxbppggggggggppgggggggg.",
+    ".0p0...2.ppIaxxxxnppgggggggggggggggggg..",
+    "..........ppnxxxgApgggggggggggggggggg...",
+    "............ngng........................",
+    "............nnG/........................",
+    "............nnbb........................",
+    "............ggbp........................",
+    ".............gp........................."
+  ], [
+    "............aaa.........................",
+    "...........aaaaa........................",
+    "...........eeee.........................",
+    "...........eaIa.........................",
+    "...........aa9s9a.a.a..a.a.aaa.a..a.a...",
+    "..........aax9999aasaaaaaaaaaaaaaaaaaa..",
+    ".aaa.....aaxxaaaxxassaaaaaaaaaaaaaaaaaa.",
+    "saaaa3x3HHexxaaxxaaaaaaaaaaaaaaaaaaaaaaa",
+    "3seay2x2xaaxaaaaxxsIHHHHyyeHHHHHyyyyyyy.",
+    ".3eH.2.2.HHxaSSSxeIIHHHyyseHHHHyyyyyyy..",
+    "..........HssSSSexIHHyyyeseyHHyyyyyyy...",
+    "............ssSe........................",
+    "............esxa........................",
+    "............eaaa........................",
+    "............eeay........................",
+    ".............ey........................."
+  ], [
+    "............aaa.........................",
+    "...........sssa.........................",
+    "...........sHse.........................",
+    "...........eaIs.........................",
+    "...........aads9a.O.s..a.a.a.a.s..a.s...",
+    "..........aaddd99aOBssOsOaaaaaOsOssOss..",
+    ".saa.....aaxxaaa9aaBjOOOOsaaasBBsOsOOss.",
+    "BBaaa1212IsxxaaxxaaaOOsOssaaOsOBasssOsss",
+    "4OtO22222aaxaaaaxxs555554TBTTTTT44444tt.",
+    "44t4...V.Hs9aSSxxe55T55t4OOTTT444444jj..",
+    "..........HasxxSeS54tt4tBOOtTtjjjjjjj...",
+    "............ssSe........................",
+    "............yexa........................",
+    "............yaaa........................",
+    "............eeay........................",
+    ".............eyy........................"
+  ], [
+    "............fff.........................",
+    "...........qfLf.........................",
+    "...........q8[7.........................",
+    "...........cfKf.........................",
+    "...........ff9f9f......C.u.+.+....a.a...",
+    "..........ff99999fU6o6DCUCCCC+C++uauaa..",
+    ".+aa.....ff99hhh9ff!K6D6UoC>CoCCuuauuaa.",
+    "CCaaaEXEMF$99hh99hh<LLDL?J>>?oC++aaa++au",
+    "JC]uVMXMMwf9hhhh9dZVVVVV!K!!6!66JJJJJoo.",
+    ".J]J.....w_d<ddddq!VVVVV!CC!!!6JJJJJoo..",
+    "..........__qxxdc!!DVD!6JCCo!JCCCCoCo...",
+    ".............qxc........................",
+    ".............7Kf........................",
+    "............^8%f........................",
+    "............77L7........................",
+    ".............77........................."
+  ], [
+    "............ffh.........................",
+    "...........cccf.........................",
+    "...........7fvv.........................",
+    "...........cf&f.........................",
+    "...........ffdf9h.q.f..f.haaaa.aa.a.h...",
+    "..........ffd9999hqcffqfqhhahhhaaaahhh..",
+    ".fhh.....ffddhhhddhccffqqfhhhhhhaaahhhh.",
+    "ccahhEXFXFfddhhddffhfffqffhhffhhaaaahhhf",
+    "_qvqMMXMXwfdhhxhxxqN&wNNwwqwwNwwccccccc.",
+    ".www...M.wwxfxxxxcNNwwNwwccwwvwccccccc..",
+    "..........__qxxxvYNwwwwwcccvvvccccccc...",
+    "............Zcxv........................",
+    "............ccYf........................",
+    "............cqqf........................",
+    "............cqqv........................",
+    ".............vw........................."
+  ], [
+    "...............qP...........................",
+    "..............vvvP..........................",
+    "...........vaasav...........................",
+    "...........vaa+aqP..........................",
+    "............++yarq..........................",
+    "..........vay+yarP..........................",
+    "..........vs+++Pr.....a.a.a.a.a.a.a.aaaaa...",
+    "...........v+yNPPPPaaaaaaaaaaaaaaaaaaaaaaa..",
+    "....P......rvNPQdQdPaaaaaaaaaaaaaaaaraaraaa.",
+    ".vNqPP....vNPPQhdhdPrrrrrrrrrrrrrrraaPPaaaaa",
+    "v&Bj(PSdddSNPddhhhdPraaaaaaaaaaaaaaaaPraaOO.",
+    "v()a(PQzzzzNPQQhhhdPPaaaaaaaaaaaaaaaaaaaOO..",
+    "vv**YP.z....PQhhQaQrjjjjjjjjjjjjjjjjjjjOO...",
+    ".vvrv......rPQQQQQv.jjjjjjjjjjjjjjjjjjjj....",
+    "...........rPPccvvv.........................",
+    "............rNyNsNqrq.......................",
+    ".............ry+yaarf.......................",
+    ".............veay+y+ff......................",
+    "..............aayyaysfvq....................",
+    "..............vv.vevyvv.....................",
+    ".................vvv........................"
+  ]], helm: [[
+    "........................",
+    "........iiiiii..........",
+    ".......iiiiiihh<........",
+    ".....ZZiiiiii<hh<<......",
+    "....lZdddddiiihhhhi.....",
+    "....lSddhdddiihhhhil....",
+    "...llShhhhhSiihhhhil....",
+    "..RRR2SShSSSllliiiill...",
+    "..RRRlSShxxlllllllllll..",
+    ".RRmmmRRRRlllZZlllllll..",
+    ".mmmmmRRRRRlZZZllllllR..",
+    ".mm...........ElZlllRR..",
+    ".mm.............RlRmmll.",
+    ".mm.............llFEFF..",
+    "..m.............llFEE...",
+    "..mm............llRX....",
+    "..Emm..........llRRX....",
+    "...mm..........llRRR....",
+    "...mm..........llRR.....",
+    "...............llR......",
+    "........................"
+  ], [
+    "........................",
+    "........bbbbbb..........",
+    ".......bbbb++aaa........",
+    ".....bbbbb+++aaaab......",
+    "....nbddd9db++aaaab.....",
+    "....nxddadddbbaaaabb....",
+    "...gnSaaaaaxbbaaaabb....",
+    "..gggSSSaxxSnnnbbbbnn...",
+    "..ggggSSaxxnnnnnnnnnnn..",
+    ".gggnnnnxnbbbbbnnnnnnn..",
+    ".gggnggnnnbbbbbbbnnnng..",
+    ".pp...........pbbbnngn..",
+    ".pp.............bbpgbbn.",
+    ".pp.............bbpAAp..",
+    "..g.............bbpAA...",
+    "..pp............bbnA....",
+    "..00g..........bbnnA....",
+    "...0g..........bbnnA....",
+    "...gg..........bnng.....",
+    "...............nbn......",
+    "........................"
+  ], [
+    "........................",
+    "........aaaaaa..........",
+    ".......aaaaaaaaa........",
+    ".....saaaaaaaaaaaa......",
+    "....ssd9dddaaaaaaaa.....",
+    "...esdddadddaaaaaaae....",
+    "...esSaaaaaxsaaaaaae....",
+    "..yyySSxaxxSeesaaaaee...",
+    "..yyyyxSaxxeeeeeeeeeee..",
+    ".eeeeeessssaaaaeeeeeee..",
+    ".yyeeeesssaaaaaaaeeeee..",
+    ".yy...........yaaeeees..",
+    ".yy.............aaHysss.",
+    ".ye.............aaH3HH..",
+    "..e.............aaHI3...",
+    "..ee............aayI....",
+    "..Hee..........aaeyI....",
+    "..HHe..........aeeeI....",
+    "...ee..........aeey.....",
+    "...............ase......",
+    "........................"
+  ], [
+    "........................",
+    "........Osssss..........",
+    ".......Osssssaas........",
+    ".....OOOssssssaass......",
+    "....BOdddddsssaaaas.....",
+    "....BdddadddssaaaasB....",
+    "...tBSaaaaadOsaaaasB....",
+    "..tttSSxaxSSjjBssssBB...",
+    "..ttttSSaxSjjjjjjjjjjB..",
+    ".ttttttjBBBOOOsjjjjjjB..",
+    ".t444tjjBBOOOOsOOjjjjj..",
+    ".W4...........4OOjjjjj..",
+    ".W4.............BB4tBBB.",
+    ".W4.............BBT5W4..",
+    "..4.............BBW59...",
+    "..44...........BBBt5....",
+    "..TTt..........BBttd....",
+    "...T4..........BBttd....",
+    "...44..........BBtt.....",
+    "...............BBt......",
+    "........................"
+  ], [
+    "........................",
+    "........>uuuuu..........",
+    ".......>uuuuu+++........",
+    ".....C>dduuuu+++++......",
+    "....oCddddduuua+++u.....",
+    "...ooSddhddduuaaa+uC....",
+    "...ooShhhhhS>uaaa+uC....",
+    "..UUUSSShSSSooCuuuuCC...",
+    "..UJUUSShSS?oooooooooo..",
+    ".UUccccccccqffoooooooo..",
+    ".7vccvccccqqffffoooooo..",
+    ".{v...........wffooooC..",
+    ".{v.............PPDUCCC.",
+    ".8c.............cc!!DD..",
+    "..c.............cc6!!...",
+    "..Z7...........qq7U!....",
+    "..D77..........PUUUK....",
+    "...6c..........cUUUK....",
+    "...cc..........cUUU.....",
+    "...............cUU......",
+    "........................"
+  ], [
+    "........................",
+    "........ffffff..........",
+    ".......qfffffhhh........",
+    ".....qqqdffffhhhhf......",
+    "....cqdddddfffhhhhf.....",
+    "....cSxdhdddffhhhhfc....",
+    "...vcShhhhhdqfhhhhfc....",
+    "..vvv2SShxSSccqffffcc...",
+    "..vvvvvShxxccccccccccc..",
+    ".vvvvvccSqqqqqqccccccc..",
+    ".vvvvvcccPqqqqqqqccccc..",
+    ".wv............qqcccvc..",
+    ".wv.............qqwwccc.",
+    ".wv.............PPN&ww..",
+    "..v.............PPN&N...",
+    "..vv............qPv&....",
+    "..wwv..........qPvvN....",
+    "..wNv..........ccvvN....",
+    "...vv..........ccvv.....",
+    "...............ccv......",
+    "........................"
+  ]], armor: [[
+    "...............",
+    "...hi.....hl...",
+    "..hi<<...<<iZl.",
+    ".<ZZR<<i<iMZZm.",
+    ".iZmii9ddZEmZm.",
+    "....i99hddZ....",
+    "...ii9hhddmm...",
+    "...<ZZ9hdlmm...",
+    "....ZZZZmmm....",
+    "......f77......",
+    "...FEEqX-EXX...",
+    "..............."
+  ], [
+    "...............",
+    "...ab.....an...",
+    "..abpb...bbbbg.",
+    ".abbVbabbbbbbp.",
+    ".bb0bb999bVpnp.",
+    "....b99adxb....",
+    "...bb9aaaxgp...",
+    "...bbb9axnpp...",
+    "....bbbdppp....",
+    "......ff7......",
+    "...FFEqE-E/X...",
+    "..............."
+  ], [
+    "...............",
+    "...aa.....as...",
+    ".aaaaa...aaaas.",
+    ".aaaeaaaaaaaaH.",
+    ".aaHaaa9daaysH.",
+    "....a99adxa....",
+    "...aa9aaxxay...",
+    "...aaa9axsyy...",
+    "....aaaasyy....",
+    "......f77......",
+    "...FEEqX-EXX...",
+    "..............."
+  ], [
+    "...............",
+    "...aB.....a4...",
+    ".aasss...ssOOj.",
+    ".sBBSsassOSBOW.",
+    ".sjTSO99dBSWBW.",
+    "....O9daddBt...",
+    "...OO99adxWW...",
+    "...sBO9axjWW...",
+    "....BBB9WWW....",
+    "......f77......",
+    "...FFEqX71XX...",
+    "..............."
+  ], [
+    "...............",
+    "...au.....hC...",
+    ".aaufh...b$CCJ.",
+    ".uCCVbffqq!CCC.",
+    ".hqvCC99dCCcfc.",
+    "....C99hdxC....",
+    "...CC99hxxUD...",
+    "...uCC9hxDDD...",
+    "....CCCdDDD....",
+    "......fqc......",
+    "...77Fq/cEF-...",
+    "..............."
+  ], [
+    "...............",
+    "...hf.....hq...",
+    "..afwh...hhqqc.",
+    ".hqqYhhhhffqqw.",
+    ".hqwfffddqqwqw.",
+    "...qq99hddcw...",
+    "...qq9hhddww...",
+    "...fqf9hdcww...",
+    "....qqqqwww....",
+    "......fqc......",
+    "...FEEqX-EXX...",
+    "..............."
+  ]] };
+
   // src/gear.js
-  var GEMS = [[3115602, 7329418], [3498168, 6464756], [6965432, 11832054], [12083244, 16756812], [2069648, 6745824], [11545680, 16737412], [3835592, 10149119]];
-  var CLOTH = [3425151, 4413608, 6453452, 9413864];
-  var LEATHER = [4860976, 7094838, 9723978, 12091996];
-  var trimOf = (t) => t === 0 ? LEATHER : t === 1 ? CLOTH : t === 5 ? [HOLY[0], HOLY[1], HOLY[2], 16777215] : [GOLD[0], GOLD[1], GOLD[2], GOLD[4]];
-  var H = Math.hypot;
-  var A = Math.abs;
-  var disc = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 < r * r;
-  var inPoly = (p, x, y) => {
-    let c = false;
-    for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
-    return c;
-  };
-  var capsule = (x, y, ax, ay, bx, by, r0, r1) => {
-    const dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-    return H(x - ax - dx * k, y - ay - dy * k) < r0 + (r1 - r0) * k;
-  };
-  var gem = (x, y, cx, cy, r, t) => !disc(x, y, cx, cy, r) ? -1 : disc(x, y, cx - r * 0.35, cy - r * 0.35, r * 0.42) ? 16777215 : disc(x, y, cx - r * 0.2, cy - r * 0.2, r * 0.85) ? GEMS[t][1] : GEMS[t][0];
-  var LEN2 = [27, 26.6, 28, 29, 30, 31, 33];
-  var WID = [1.9, 2.4, 2.1, 2.3, 2.5, 2.8, 2.7];
-  var bladeW = (t, l) => {
-    const L = LEN2[t], u = (l - 10.6) / (L - 10.6), tip = Math.min(1, (L - l) / (t === 1 ? 3 : 4.6)), w = WID[t];
-    const s = t === 2 ? 0.78 + 0.42 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.86) : t === 3 ? u < 0.16 ? 1.45 - u * 3 : 0.96 : t === 4 ? 0.86 + 0.36 * (1 - l * 0.27 % 1) : t === 5 ? u < 0.2 ? 0.72 : 1.12 - u * 0.24 : t === 6 ? u < 0.12 ? 1.5 - u * 4 : 1 : 1;
-    return w * s * tip;
-  };
-  var sword = (t) => {
-    const R6 = trimOf(t), gw = [3.4, 4.4, 5, 5.4, 5.6, 6.2, 7][t], bend = [0, 0, 0.05, 0.075, -0.05, 0.085, 0.1][t], gl = (k) => 10 + k * k * bend;
-    return {
-      metal(l, k) {
-        const a = A(k);
-        if (a < gw && A(l - gl(k)) < (t < 2 ? 0.95 : 1.15 - a * 0.06 + (t > 2 && a > gw - 1.6 ? 0.45 : 0))) return k < 0 ? 3 : 2;
-        if (l < 10.4 || l > LEN2[t]) return -1;
-        const w = bladeW(t, l);
-        if (a > w) return -1;
-        if (t !== 0 && l > 12.5 && l < LEN2[t] - 6 && a < 0.5) return t > 4 ? 4 : 1;
-        return k < -w * 0.52 ? 4 : k < 0 ? 3 : k > w * 0.62 ? 1 : 2;
-      },
-      trim(l, k) {
-        const g = t ? gem(l, k, 10, 0, t > 3 ? 1.75 : 1.4, t) : -1;
-        if (g >= 0) return g;
-        if (t === 6 && l > 13 && l < 27 && A(k) < 0.45) return 10149119;
-        if (t === 5 && l > 13.5 && l < 20 && A(k) < 0.45 && (l * 2 | 0) % 3) return GEMS[5][1];
-        if (t > 1) {
-          const p = gem(l, k, 2, 0, 1.75, t);
-          if (p >= 0) return p;
-        } else if (disc(l, k, 2.2, 0, 1.6)) return R6[k < 0 ? 3 : 1];
-        if (l > 3.2 && l < 9.2 && A(k) < 1.1) return (l + k * 0.7) % 2 < 0.9 ? R6[1] : t < 2 ? R6[2] : WOOD[1];
-        return -1;
-      }
-    };
-  };
-  var helm = (t) => {
-    const R6 = trimOf(t), W3 = [0, 0, 0.72, 0.9, 1, 1.22][t] ?? 1, F = [HOLY[1], HOLY[2], 16777215];
-    const feather = (x, y, bx, by, d) => {
-      for (let i = 0; i < 3; i++) {
-        const ex = bx + d * (4.6 + i * 1.5) * W3, ey = by - (9.6 - i * 3.1) * W3;
-        if (capsule(x, y, bx + d * i * 0.4, by + i * 1.1, ex, ey, 1.35, 0.75)) return F[2 - i];
-      }
-      return -1;
-    };
-    return {
-      metal(x, y) {
-        const dome = ((x - 17) / 11.8) ** 2 + ((y - 13.2) / 10.6) ** 2 < 1 && y < 13.4, back = t > 0 && x > 22 && x < 27.4 - Math.max(0, y - 16) * 0.5 && y >= 13 && y < (t > 2 ? 20 : 18), front = t > 2 && x > 5.6 && x < 8.2 && y >= 13 && y < 17.5 - (8.2 - x) * 0.4;
-        if (!dome && !back && !front) return -1;
-        if (back || front) return x < 24 ? 3 : 1;
-        if (t > 0 && A(x - 17 - (y - 13) * 0.05) < 0.8) return 4;
-        if (t > 0 && x > 17.8 && x < 18.9) return 1;
-        if (t > 3 && (x < 14 || x > 20) && A(H(x - 17, y - 13.2) - 7.4) < 0.5) return 1;
-        return disc(x, y, 12.4, 7.6, 2.6) ? 4 : x < 19 ? 3 : x < 25 ? 2 : 1;
-      },
-      trim(x, y) {
-        if (t > 1) {
-          const g = gem(x, y, 14.6, 12, t > 3 ? 2.1 : 1.7, t);
-          if (g >= 0) return g;
-          const f = feather(x, y, 23.4, 12.4, 1);
-          if (f >= 0) return f;
-          if (t > 3) {
-            const q = feather(x, y, 9.2, 12.2, -0.75);
-            if (q >= 0 && x < 9.6) return q;
-          }
-        }
-        const inside = ((x - 17) / 12.2) ** 2 + ((y - 13.2) / 11) ** 2 < 1;
-        if (y > 11 && y < 13.4 && inside) return y < 12 ? R6[3] : R6[(x * 1 | 0) % 4 === 0 && t < 2 ? 3 : 1];
-        if (t > 3) {
-          for (const [cx, h] of [[9.4, 3], [14.6, 5], [19.8, 3.6]]) if (y <= 11 && y > 11 - h && A(x - cx) < (y - 11 + h) * 0.42) return y < 11 - h * 0.45 ? R6[3] : R6[2];
-        }
-        return -1;
-      }
-    };
-  };
-  var armor = (t) => {
-    const R6 = trimOf(t), px2 = 5 - t * 0.16, rx = 2.9 + t * 0.34, ry = 3 + t * 0.22, body = [[12, 5.4], [9.8, 4.8], [8.2, 2.2], [5.4, 2.4], [4, 6], [4.4, 12.5], [5.6, 16], [t > 1 ? 4 : 5.6, 20.5], [8.6, 22.6], [12, t > 2 ? 23.6 : 22.4], [12.1, 5.4]];
-    const paul = (u, y) => t > 0 && (((u - px2) / rx) ** 2 + ((y - 5.6) / ry) ** 2 < 1 && y < 8.6 || t > 2 && inPoly([[px2 + 1.6, 4.4], [px2 - rx + 0.4, 6.6], [px2 - rx - (t > 4 ? 0.8 : 0.2), 0.2 + (t === 3 ? 1.4 : 0)]], u, y));
-    return {
-      metal(x, y) {
-        const u = x > 12 ? 24 - x : x;
-        if (paul(u, y)) return y > 6.6 && y < 7.5 ? 1 : y < 4.4 && x < 12 ? 4 : x < 12 ? 3 : 2;
-        if (!inPoly(body, u, y)) return -1;
-        if (y > 16 && y < 17) return 1;
-        if (y > 17) return A(u - 8.2) < 0.45 ? 1 : x < 12 ? 3 : 2;
-        if (t > 1 && A(y - 12 - (12 - u) * 0.34) < 0.5) return 1;
-        if (A(x - 12) < 0.5) return 1;
-        return x < 12 && x - y > 0.2 && x - y < 2.2 ? 4 : x < 12 ? 3 : 2;
-      },
-      trim(x, y) {
-        const u = x > 12 ? 24 - x : x, on = inPoly(body, u, y) && !paul(u, y);
-        if (t > 1) {
-          const g = gem(x, y, 12, 9.2, t > 3 ? 2.2 : 1.8, t);
-          if (g >= 0) return g;
-        }
-        if (t > 3 && on && (disc(x, y, 12, 9.2, 3.1) || A(y - 9.2 + (12 - u) * 0.42) < 0.7 && u > 5.6)) return R6[y < 9 ? 3 : 1];
-        if (t === 0 && on && A(x - y - 1.5) < 0.95) return R6[2];
-        if (t === 1 && on && A(x - 12) < 1.6 && y < 15.4) return R6[A(x - 12) < 0.8 ? 2 : 1];
-        if (on && y > 14.6 && y < 16.6) return A(x - 12) < 1.4 ? t < 2 ? IRON[4] : R6[3] : R6[y < 15.4 ? 2 : 1];
-        if (t > 1 && u > 7.6 && y < 6.4 + (12 - u) * -0.05 && on && !inPoly(body, u + 0.1, y - 1.2)) return R6[3];
-        if (t > 2 && paul(u, y) && !paul(u, y + 1.1) && y > 5) return R6[2];
-        return -1;
-      }
-    };
-  };
-  var charm = (t) => {
-    const cy = 14.4, gx = t === 2 ? 15 : 12, gr = [2.9, 2.6, 2.5, 2.7, 2.6, 3][t], shape = (x, y) => {
-      const dx = x - 12, dy = y - cy, r = H(dx, dy), a = Math.atan2(dy, dx);
-      if (t === 0) return r < 7.4;
-      if (t === 1) return A(dx) < 6.4 && dy > -7.2 && dy < 7.8 - dx * dx * 0.17;
-      if (t === 2) return r < 8.4 && !disc(x, y, 16, 14.2, 6.3);
-      if (t === 3) return A(dx) / 6.4 + A(dy) / 8.8 < 1;
-      if (t === 4) {
-        const s2 = A(((a + Math.PI / 2) / (Math.PI * 2 / 5) % 1 + 1.5) % 1 - 0.5) * 2;
-        return r < 4.6 + (1 - s2) * 4.6 - (1 - s2) * s2 * 2;
-      }
-      const s = A(((a + Math.PI / 2) / (Math.PI / 4) % 1 + 1.5) % 1 - 0.5) * 2;
-      return r < 5.9 || r < 9.2 - s * 5;
-    };
-    return {
-      metal(x, y) {
-        const q = H(x - 12, y - 4.4);
-        if (q < 2.5 && q > 1) return x < 12 ? 4 : 2;
-        if (!shape(x, y)) return -1;
-        const r = H(x - gx, y - cy);
-        return r > gr + 0.6 && r < gr + 1.5 ? 1 : x + y < 24.6 ? x + y < 21 ? 4 : 3 : 2;
-      },
-      trim(x, y) {
-        const g = gem(x, y, gx, cy, gr, t);
-        if (g >= 0) return g;
-        const R6 = trimOf(t), c = x > 12 ? 24 - x : x;
-        if (y < 4 && A(y - 3.2 + (12 - c) * 0.42) < 0.62 && c < 11) return R6[(c * 1 | 0) % 2 ? 3 : 1];
-        return -1;
-      }
-    };
-  };
-  var MAKE = { sword, helm, armor, charm };
-  var cut = (slot, t) => slot === "sword" ? t : Math.min(5, t);
-  var R22 = Math.SQRT1_2;
-  var VIEW = { sword: (x, y) => [(x - 0.6 + (23.4 - y)) * R22, (x - 0.6 - (23.4 - y)) * R22], helm: (x, y) => [4.4 + x * 1.1, -1.6 + y * 1.1], armor: (x, y) => [x, y], charm: (x, y) => [x, y] };
-  var icons = /* @__PURE__ */ new Map();
+  var GEMS = [[11823176, 15771768], [7630984, 12894416], [8425664, 14740735], [3832544, 8708351], [8008888, 14189820], [14190624, 16766052], [3835592, 10149119]];
+  var GN = 28;
+  var lum = (c) => ((c >> 16) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11) / 255;
+  var pick = (list, t) => list[Math.max(0, Math.min(list.length - 1, t))];
+  var cache = /* @__PURE__ */ new Map();
   function gearDots(slot, tier, ramp = null) {
-    const t = cut(slot, Math.max(0, tier)), key = `${slot}${tier}${ramp ? ramp.join() : ""}`;
-    const old = icons.get(key);
+    const key = `${slot}${tier}${ramp ? ramp.join() : ""}`, old = cache.get(key);
     if (old) return old;
-    const g = MAKE[slot](t), V4 = VIEW[slot], m = ramp ?? METAL[t], N2 = 24, px2 = new Int32Array(N2 * N2).fill(-1);
-    for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
-      const [u, v] = V4(x + 0.5, y + 0.5), c = ramp ? -1 : g.trim(u, v), k = c < 0 ? g.metal(u, v) : 0;
-      px2[y * N2 + x] = c >= 0 ? c : k >= 0 ? m[Math.min(m.length - 1, k)] : -1;
-    }
-    const o = px2.slice();
-    for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
-      const i = y * N2 + x;
-      if (px2[i] < 0 && (x && px2[i - 1] >= 0 || x < N2 - 1 && px2[i + 1] >= 0 || y && px2[i - N2] >= 0 || y < N2 - 1 && px2[i + N2] >= 0)) o[i] = INK;
-    }
-    if (icons.size > 90) icons.clear();
-    icons.set(key, o);
+    const rows = pick(GEAR_ART[slot], tier), P = GEAR_ART.pal, w = rows[0].length, h = rows.length, X = GN - w >> 1, Y = GN - h >> 1, o = new Int32Array(GN * GN).fill(-1);
+    rows.forEach((r, j) => {
+      for (let i = 0; i < w; i++) {
+        const c = P[r[i]];
+        if (c === void 0) continue;
+        o[(Y + j) * GN + X + i] = ramp && c !== INK ? ramp[Math.max(0, Math.min(ramp.length - 1, Math.round((lum(c) - 0.2) / 0.7 * (ramp.length - 1))))] : c;
+      }
+    });
+    cache.set(key, o);
     return o;
   }
-  var part = (x, y, w, h, at) => {
-    const px2 = new Int32Array(w * h).fill(-1);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px2[j * w + i] = at(x + i + 0.5, y + j + 0.5, i, j);
-    let a = w, b = h, c = 0, d = 0;
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (px2[j * w + i] >= 0) {
-      a = Math.min(a, i);
-      b = Math.min(b, j);
-      c = Math.max(c, i + 1);
-      d = Math.max(d, j + 1);
-    }
-    const W3 = c - a, q = new Int32Array(W3 * (d - b));
-    for (let j = b; j < d; j++) for (let i = a; i < c; i++) q[(j - b) * W3 + i - a] = px2[j * w + i];
-    return { x: x + a, y: y + b, w: W3, h: d - b, px: q };
+  var worn = (list, t, x, y) => {
+    const rows = pick(list, t), P = WORN_ART.pal, w = rows[0].length, h = rows.length, px2 = new Int32Array(w * h).fill(-1);
+    rows.forEach((r, j) => {
+      for (let i = 0; i < w; i++) px2[j * w + i] = P[r[i]] ?? -1;
+    });
+    return { x, y, w, h, px: px2 };
   };
   function wornHelm(t) {
-    const g = helm(t), m = METAL[t];
-    return part(1, 0, 33, 22, (x, y) => {
-      const c = g.trim(x, y);
-      if (c >= 0) return c;
-      const k = g.metal(x, y);
-      return k < 0 ? -1 : m[k];
-    });
+    const s = worn(WORN_ART.helm, t, 6, 3), { w, h, px: px2 } = s, W3 = w + 2, q = new Int32Array(W3 * h).fill(-1);
+    for (let j = 0; j < h; j++) {
+      const row = px2.subarray(j * w, j * w + w);
+      let l = -1, r = w;
+      if (j > 10) {
+        for (let i = 0; i < 9; i++) if (row[i] >= 0) l = i;
+        for (let i = w - 1; i > 8; i--) if (row[i] >= 0) r = i;
+      }
+      const dl = l > 2 ? 2 - l : 0, dr = r < w ? Math.max(0, 17 - r) : 0;
+      for (let i = 0; i < w; i++) {
+        const x = i + (j > 10 ? i < 9 ? dl : dr : 0);
+        if (row[i] >= 0 && x >= 0 && x < W3) q[j * W3 + x] = row[i];
+      }
+    }
+    return { ...s, w: W3, px: q };
   }
-  function wornArmor(t, BODY6, BOOT2, HC2) {
-    const m = METAL[t], R6 = trimOf(t), K2 = { W: m[3], w: m[2], v: m[1] }, of = (s, f) => part(s.x, s.y, s.w, s.h, (x, y, i, j) => {
-      const ch = s.rows[j][i];
-      return !ch || ch === " " ? -1 : f(ch, i, j) ?? HC2[ch];
-    });
-    const body = of(BODY6, (ch, i, j) => j === 5 ? ch === "P" ? R6[1] : R6[3] : j < 5 ? j === 3 && i === 3 && t > 1 ? GEMS[t][1] : ch === "P" ? R6[1] : K2[ch] : t > 1 && j < 9 && (i < 2 || i > 4) ? m[i < 2 ? 3 : 1] : j === 9 && t > 0 && ch !== " " ? R6[2] : void 0);
-    const boot2 = of(BOOT2, (ch) => K2[ch]), rr = 1.7 + t * 0.24, pad = (cx, cy, dim) => part(Math.floor(cx - 5), Math.floor(cy - 6), 11, 11, (x, y) => {
-      const d = H(x - cx, (y - cy) * 1.05);
-      if (t > 2 && !dim && inPoly([[cx - 1.6, cy - 1], [cx + 1, cy - 1.6], [cx - 2.6, cy - 3.2 - t * 0.35]], x, y)) return R6[3];
-      if (d > rr) return -1;
-      return t > 1 && y - cy > rr - 1.1 ? R6[2] : x - cx + (y - cy) < -0.9 ? m[dim ? 3 : 4] : x - cx + (y - cy) < 1.2 ? m[dim ? 2 : 3] : m[1];
-    });
-    const G2 = GEMS[t], cape = t < 3 ? null : part(19, 23, 18, 14, (x, y, i, j) => i > 5 + j * 0.92 || i < j * 0.12 ? -1 : j === 13 || i > 4 + j * 0.92 || j > 11 && i % 3 === 0 ? R6[2] : i % 3 === 2 ? G2[0] : G2[1]);
-    return { body, boot: boot2, near: pad(12.4, 25, false), far: pad(21, 25, true), cape };
+  function wornArmor(t, BOOT2) {
+    const m = METAL[t], G2 = GEMS[t], K = { W: m[3], w: m[2], v: m[1] }, put = (x, y, w, h, at) => {
+      const px2 = new Int32Array(w * h);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px2[j * w + i] = at(i, j);
+      return { x, y, w, h, px: px2 };
+    };
+    const cape = t < 3 ? null : put(19, 23, 18, 14, (i, j) => i > 5 + j * 0.92 || i < j * 0.12 ? -1 : j === 13 || i > 4 + j * 0.92 || j > 11 && i % 3 === 0 ? m[4] : i % 3 === 2 ? G2[0] : G2[1]);
+    return { plate: worn(WORN_ART.armor, t, 9, 22), boot: put(BOOT2.x, BOOT2.y, BOOT2.w, BOOT2.h, (i, j) => K[BOOT2.rows[j][i]] ?? -1), cape };
   }
   function wornSword(t) {
-    const g = sword(t), m = METAL[t], len = 13 + t * 0.85, half = 2.15 + t * 0.15, KL = (LEN2[t] - 9) / len, KW = WID[t] / half;
-    const reach2 = 6, F = 4, NL = Math.ceil((len + 1) * F), NK = reach2 * 2 * F, tab = new Int32Array(NL * NK), dot = (l, k) => {
-      const u = 9 + l * KL, v = -k * KW, c = l < 0.2 ? -1 : g.trim(u, v);
-      if (c >= 0) return c;
-      if (l < 0.2) return -1;
-      const q = g.metal(u, v);
-      return q < 0 ? -1 : m[q];
-    };
-    for (let i = 0; i < NL; i++) for (let j = 0; j < NK; j++) tab[i * NK + j] = dot((i + 0.5) / F, (j + 0.5) / F - reach2);
-    return { len, reach: reach2, at(l, k) {
-      const i = Math.floor(l * F), j = Math.floor((k + reach2) * F);
-      return i < 0 || j < 0 || i >= NL || j >= NK ? -1 : tab[i * NK + j];
+    const s = worn(WORN_ART.sword, t, 0, 0), len = 14.5 + t * 0.6, GRIP = t > 5 ? 9 : 7, F = (s.w - GRIP) / len;
+    return { len, reach: 6, at(l, k) {
+      const i = Math.floor(l * F + GRIP), j = Math.floor(s.h / 2 - k * F);
+      return i < 0 || j < 0 || i >= s.w || j >= s.h ? -1 : s.px[j * s.w + i];
     } };
   }
   var ribbonOf = (t) => ({ B: GEMS[t][1], D: GEMS[t][0] });
@@ -15173,10 +16135,10 @@ void main() {
   var PAULDRON_F = S2(20, 23, ["WW", "Ww", "wv"]);
   var PAULDRON = S2(11, 23, [" vW", "vwW", "wWw", " vv"]);
   var BOOT = S2(13, 34, [" WW ", "vvvw", "WWvv"]);
-  var CLOTH2 = S2(29, 31, ["   B", "  BBB", "  BBBB", " BBBBB", "BBBBBB", " BBBB"]);
+  var CLOTH = S2(29, 31, ["   B", "  BBB", "  BBBB", " BBBBB", "BBBBBB", " BBBB"]);
   var SHIELD = S2(22, 23, ["    HHH", "  hHBBhh", "hhhBBBBBhh", "HBBBBHhBBH", "hBBBBHhBBh", "hBBHHHHHBh", "hBBBBHhBBh", " hBBBHhBBh", " hhBBHhBhh", "  hHBHhBh", "   hHHHh", "    hhh"]);
   var W2 = 96;
-  var H2 = 92;
+  var H = 92;
   var RX = 48;
   var RY = 70;
   var sin = Math.sin;
@@ -15185,13 +16147,13 @@ void main() {
   var out = (k) => 1 - (1 - k) ** 3;
   var TAU26 = Math.PI * 2;
   function grid() {
-    const px2 = new Int32Array(W2 * H2).fill(-1), own = new Uint8Array(W2 * H2);
-    let M = [1, 0, 0, 1, 0, 0], bb = [W2, H2, 0, 0];
+    const px2 = new Int32Array(W2 * H).fill(-1), own = new Uint8Array(W2 * H);
+    let M = [1, 0, 0, 1, 0, 0], bb = [W2, H, 0, 0];
     const mark = (x0, y0, x1, y1, at) => {
       x0 = Math.max(1, Math.floor(x0) - 1);
       y0 = Math.max(1, Math.floor(y0) - 1);
       x1 = Math.min(W2 - 2, Math.ceil(x1) + 1);
-      y1 = Math.min(H2 - 2, Math.ceil(y1) + 1);
+      y1 = Math.min(H - 2, Math.ceil(y1) + 1);
       const D2 = M[0] * M[3] - M[1] * M[2], ia = M[3] / D2, ib = -M[1] / D2, ic = -M[2] / D2, id = M[0] / D2;
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const dx = x + 0.5 - M[4], dy = y + 0.5 - M[5], c = at(dx * ia + dy * ic, dx * ib + dy * id);
@@ -15205,7 +16167,7 @@ void main() {
       for (let y = y0 - 1; y <= y1 + 1; y++) own.fill(0, y * W2 + x0 - 1, y * W2 + x1 + 2);
       bb = [Math.min(bb[0], x0), Math.min(bb[1], y0), Math.max(bb[2], x1), Math.max(bb[3], y1)];
     };
-    const box3 = (pts) => {
+    const box2 = (pts) => {
       let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
       for (const [u, v] of pts) {
         const x = M[0] * u + M[2] * v + M[4], y = M[1] * u + M[3] * v + M[5];
@@ -15219,7 +16181,7 @@ void main() {
     return {
       begin(p) {
         px2.fill(-1);
-        bb = [W2, H2, 0, 0];
+        bb = [W2, H, 0, 0];
         const c = cos(p.rot), s = sin(p.rot), t = p.turn;
         M = [t * p.sx * c, -p.sx * s, t * (p.shear * c - p.sy * s), -(p.shear * s + p.sy * c), RX, RY];
       },
@@ -15227,7 +16189,7 @@ void main() {
       sprite(s, du = 0, dv = 0, a = 0, pu = 0, pv = 0, wave = null) {
         const u0 = OX - s.x - s.w, u1 = OX - s.x, v1 = OY - s.y, v0 = v1 - s.h, c = cos(a), n = sin(a), m = wave ? s.px ? 3 : 7 : 0;
         const fw = (u, v) => [pu + (u - pu) * c - (v - pv) * n + du, pv + (u - pu) * n + (v - pv) * c + dv];
-        const [x0, y0, x1, y1] = box3([fw(u0 - m, v0 - m), fw(u1 + m, v0 - m), fw(u0 - m, v1 + m), fw(u1 + m, v1 + m)]);
+        const [x0, y0, x1, y1] = box2([fw(u0 - m, v0 - m), fw(u1 + m, v0 - m), fw(u0 - m, v1 + m), fw(u1 + m, v1 + m)]);
         mark(x0, y0, x1, y1, (u, v) => {
           const p = u - du - pu, q = v - dv - pv;
           let lu = pu + p * c + q * n, lv = pv - p * n + q * c;
@@ -15244,7 +16206,7 @@ void main() {
       },
       /** 넓적한 검 */
       blade(u, v, a, len, half, c) {
-        const cu = cos(a), sv = sin(a), [x0, y0, x1, y1] = box3([[u - 7, v - 7], [u + 7, v + 7], [u + cu * len - 5, v + sv * len - 5], [u + cu * len + 5, v + sv * len + 5]]);
+        const cu = cos(a), sv = sin(a), [x0, y0, x1, y1] = box2([[u - 7, v - 7], [u + 7, v + 7], [u + cu * len - 5, v + sv * len - 5], [u + cu * len + 5, v + sv * len + 5]]);
         mark(x0, y0, x1, y1, (p, q) => {
           const l = (p - u) * cu + (q - v) * sv, k = -(p - u) * sv + (q - v) * cu;
           if (l < 1.6 || l > len) return -1;
@@ -15258,11 +16220,11 @@ void main() {
       },
       /** 하사받은 검: 도안 그대로 */
       sword(u, v, a, w) {
-        const cu = cos(a), sv = sin(a), r = w.reach, L = w.len + 1, [x0, y0, x1, y1] = box3([[u - r, v - r], [u + r, v + r], [u + cu * L - r, v + sv * L - r], [u + cu * L + r, v + sv * L + r]]);
+        const cu = cos(a), sv = sin(a), r = w.reach, L = w.len + 1, [x0, y0, x1, y1] = box2([[u - r, v - r], [u + r, v + r], [u + cu * L - r, v + sv * L - r], [u + cu * L + r, v + sv * L + r]]);
         mark(x0, y0, x1, y1, (p, q) => w.at((p - u) * cu + (q - v) * sv, -(p - u) * sv + (q - v) * cu));
       },
       dot(u, v, r, c) {
-        const [x0, y0, x1, y1] = box3([[u - r, v - r], [u + r, v + r]]);
+        const [x0, y0, x1, y1] = box2([[u - r, v - r], [u + r, v + r]]);
         mark(x0, y0, x1, y1, (p, q) => (p - u) ** 2 + (q - v) ** 2 <= r * r ? c : -1);
       },
       at(u, v) {
@@ -15284,8 +16246,8 @@ void main() {
     };
   }
   function createHeroFig(gear) {
-    const f = grid(), own = (k) => gear[k] ? gear[k].tier : -1, edge = gear.sword ? wornSword(own("sword")) : null, hat = gear.helm ? wornHelm(own("helm")) : null, suit = gear.armor ? wornArmor(own("armor"), BODY3, BOOT, HC) : null, ribbon = gear.charm ? { ...RIBBON, pal: ribbonOf(own("charm")) } : RIBBON;
-    const body = suit?.body ?? BODY3, boot2 = suit?.boot ?? BOOT, padN = suit?.near ?? PAULDRON, padF = suit?.far ?? PAULDRON_F, plain = [HC.v, HC.w, HC.W], blade = (u, v, a) => edge ? f.sword(u, v, a, edge) : f.blade(u, v, a, 12.5, 2, plain);
+    const f = grid(), own = (k) => gear[k] ? gear[k].tier : -1, edge = gear.sword ? wornSword(own("sword")) : null, hat = gear.helm ? wornHelm(own("helm")) : null, suit = gear.armor ? wornArmor(own("armor"), BOOT) : null, ribbon = gear.charm ? { ...RIBBON, pal: ribbonOf(own("charm")) } : RIBBON;
+    const boot2 = suit?.boot ?? BOOT, plain = [HC.v, HC.w, HC.W], blade = (u, v, a) => edge ? f.sword(u, v, a, edge) : f.blade(u, v, a, 12.5, 2, plain);
     const pose = { sy: 1, sx: 1, shear: 0, rot: 0, turn: 1 };
     function build(h, time, sq, trail) {
       const k = h.k ?? 0, a = h.act;
@@ -15431,28 +16393,29 @@ void main() {
       pose.rot = rot;
       pose.turn = Math.abs(turn) < 0.16 ? 0.16 * (turn < 0 ? -1 : 1) : turn;
       f.begin(pose);
-      const T = trail, w = time * 9, near2 = (r) => Math.max(0, r) * 0.16;
-      if (!suit?.cape) f.sprite(CLOTH2, -T * 3, bob + drop + T * 3, -T * 0.9, -9, 8, (u, v) => [sin(w - v * 0.5) * 0.8, 0]);
-      if (suit?.cape) f.sprite(suit.cape, -T * 2, bob + T * 2, -T * 0.75, -3, 13, (u, v) => [sin(w * 0.9 - v * 0.45) * near2(13 - v) * 0.9, 0]);
+      const T = trail, w = time * 9, near = (r) => Math.max(0, r) * 0.16;
+      if (!suit?.cape) f.sprite(CLOTH, -T * 3, bob + drop + T * 3, -T * 0.9, -9, 8, (u, v) => [sin(w - v * 0.5) * 0.8, 0]);
+      if (suit?.cape) f.sprite(suit.cape, -T * 2, bob + T * 2, -T * 0.75, -3, 13, (u, v) => [sin(w * 0.9 - v * 0.45) * near(13 - v) * 0.9, 0]);
       f.sprite(PONY, hu, bob + hv, -T * 0.95, -6, 30, (u, v) => {
-        const r = near2(30 - v);
+        const r = near(30 - v);
         return [sin(w * 0.8 + v * 0.3) * r * (0.5 + T), sin(w * 0.6 + u * 0.4) * r * 0.3];
       });
       f.sprite(boot2, fu - 7.5, fv);
       f.sprite(boot2, nu, nv);
-      f.sprite(padF, 0, bob);
-      f.sprite(body, 0, bob);
+      if (!suit) f.sprite(PAULDRON_F, 0, bob);
+      f.sprite(BODY3, 0, bob);
+      if (suit) f.sprite(suit.plate, 0, bob);
       const up = Math.max(0, sin(arm)), L = 4.5 + up * 9, au = 6 + cos(arm) * L + up * 4, av = 12 + bob + sin(arm) * L, swing2 = arm > 0.2 || Math.abs(arm) < 0.6;
       if (!swing2) {
         blade(au, av, bl);
-        f.sprite(padN, 0, bob);
+        if (!suit) f.sprite(PAULDRON, 0, bob);
         f.dot(au, av, 1.6, HC.w);
       }
       f.sprite(HEAD3, hu, bob + hv);
       if (hat) f.sprite(hat, hu, bob + hv);
       if (!hat || gear.helm.tier < 2) f.sprite(ribbon, hu, bob + hv);
       if (swing2) {
-        f.sprite(padN, 1, bob);
+        if (!suit) f.sprite(PAULDRON, 1, bob);
         blade(au + 1.5, av, bl);
         f.dot(au + 1.5, av, 1.7, HC.w);
       }
@@ -15499,14 +16462,14 @@ void main() {
   };
   function chibi(f, P, t, o, w, h, body, head, weapon, tilt = 0.9) {
     const c = t * 8, step3 = sin2(c) * 2.6 * o.walk, bob = Math.abs(cos2(c)) * 1.2 * o.walk, sh = h + 3 + bob;
-    const A3 = o.wind ? 2.1 : o.lunge ? mix2(2.1, -0.6, out2(o.lunge)) : -0.8 + sin2(t * 3) * 0.12, L = w * 0.55 + 2 + Math.max(0, sin2(A3)) * 6;
+    const A2 = o.wind ? 2.1 : o.lunge ? mix2(2.1, -0.6, out2(o.lunge)) : -0.8 + sin2(t * 3) * 0.12, L = w * 0.55 + 2 + Math.max(0, sin2(A2)) * 6;
     f.capsule(-w * 0.9, sh - 2, -w * 1.15 - cos2(c) * o.walk, sh - 6, 2.2, 2.4, P.far);
     f.ellipse(-w * 0.45 - step3, 2 + Math.max(0, -cos2(c)) * 1.6 * o.walk, 3.4, 2.4, P.far);
     f.ellipse(w * 0.5 + step3, 2 + Math.max(0, cos2(c)) * 1.6 * o.walk, 3.6, 2.5, P.near);
     body(sh, bob);
     head(sh, bob);
-    const hx = w * 0.75 + cos2(A3) * L, hy = sh - 3 + sin2(A3) * L;
-    weapon?.(hx, hy, A3 + tilt);
+    const hx = w * 0.75 + cos2(A2) * L, hy = sh - 3 + sin2(A2) * L;
+    weapon?.(hx, hy, A2 + tilt);
     f.capsule(w * 0.75, sh - 3, hx, hy, 2.2, 2.7, P.near);
   }
   var DEF = {
@@ -15564,22 +16527,22 @@ void main() {
       /** @type {any} */
       null
     );
-    const CX2 = 33, H3 = DEMON.rows.length, w = DEMON.rows[0].length, fw = DEMON_FLAME.rows[0].length;
+    const CX2 = 33, H2 = DEMON.rows.length, w = DEMON.rows[0].length, fw = DEMON_FLAME.rows[0].length;
     const draw2 = (b, x, y) => {
-      const { t, f, sq } = s, flip = f.face > 0, dir = flip ? 1 : -1, X = x - (flip ? w - 1 - CX2 : CX2), Y = y - H3 + 1;
+      const { t, f, sq } = s, flip = f.face > 0, dir = flip ? 1 : -1, X = x - (flip ? w - 1 - CX2 : CX2), Y = y - H2 + 1;
       if (s.portrait) {
         stamp(b, DEMON, X, Y, { flip, keep: (i, j) => j < 36 && i > 7 && i < 58 && !(i < 15 && j > 18) });
         return;
       }
       const wind = f.act === "wind" ? out2(Math.min(1, f.t / 0.3)) : 0, lunge = f.act === "lunge" ? out2(Math.min(1, f.t / 0.2)) : 0, lean = (lunge * 8 - wind * 4) * dir;
-      const breath = Math.max(0, Math.min(3, Math.round(0.5 + sin2(t * 2.4) * 0.5 + Math.max(0, -sq) * 8 + wind * 1.5))), dx = (j) => Math.round(lean * (1 - j / H3) ** 1.3);
+      const breath = Math.max(0, Math.min(3, Math.round(0.5 + sin2(t * 2.4) * 0.5 + Math.max(0, -sq) * 8 + wind * 1.5))), dx = (j) => Math.round(lean * (1 - j / H2) ** 1.3);
       const wing = (i, j) => {
         const d = i < 17 && j > 41 ? 17 - i : i > 53 && j > 33 ? i - 53 : 0;
         return Math.round(sin2(t * 3.2 - d * 0.22) * d * 0.13 - wind * d * 0.25 + lunge * d * 0.15);
       };
-      const keep2 = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part3 = (a, c, v) => stamp(b, { pal: DEMON.pal, rows: DEMON.rows.slice(a, c) }, X, Y + a + v, { flip, dx: (j) => dx(j + a), dy: (i, j) => wing(i, j + a), keep: keep2 && ((i, j) => keep2(i, j + a)) });
-      part3(46, H3, 0);
-      part3(0, 47, breath);
+      const keep2 = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part2 = (a, c, v) => stamp(b, { pal: DEMON.pal, rows: DEMON.rows.slice(a, c) }, X, Y + a + v, { flip, dx: (j) => dx(j + a), dy: (i, j) => wing(i, j + a), keep: keep2 && ((i, j) => keep2(i, j + a)) });
+      part2(46, H2, 0);
+      part2(0, 47, breath);
       if (f.act === "die") return;
       const k = 1 + wind * 0.55, fly = lunge * 34, W3 = Math.round(fw * k), fx = x + dir * (CX2 - 7 + fly) - (W3 >> 1) + dx(28), fy = Y + 36 - Math.round(DEMON_FLAME.rows.length * k) + breath + Math.round(sin2(t * 3) * 1.4) + Math.round(lunge * 14);
       if (lunge < 0.96) stamp(b, DEMON_FLAME, fx, fy, { flip, k: k > 1.04 ? k : 1, dx: (j) => Math.round(sin2(t * 10 + j * 0.6) * (1 - j / 17) * 1.6) });
@@ -15614,44 +16577,44 @@ void main() {
     yeti: { r: 14, cut: 22, slow: 0.7, move: (i, j, s) => j > 23 ? step(s, i < 14 ? 0 : Math.PI) : 0 }
   };
   function createMob(id) {
-    const art = MOBS[id], A3 = ACT[id], H3 = art.rows.length, w = art.rows[0].length, s = { t: 0, walk: 0, wind: 0, lunge: 0 };
+    const art = MOBS[id], A2 = ACT[id], H2 = art.rows.length, w = art.rows[0].length, s = { t: 0, walk: 0, wind: 0, lunge: 0 };
     let f = (
       /** @type {any} */
       null
     ), sq = 0;
     const draw2 = (b, x, y) => {
-      const flip = f.face > 0, dir = flip ? 1 : -1, X = x - (w >> 1), Y = y - H3 + 1;
+      const flip = f.face > 0, dir = flip ? 1 : -1, X = x - (w >> 1), Y = y - H2 + 1;
       if (f.portrait) {
         stamp(b, art, X, Y, { flip });
         return;
       }
       let rows = art.rows, at = rows.map((_, j) => j);
-      if (A3.jelly) {
+      if (A2.jelly) {
         const n = Math.max(-2, Math.min(2, Math.round((s.walk ? sin2(s.t * 7) * 1.3 : 0) + sq * 6 - s.wind * 2 + s.lunge)));
-        if (n) at = at.flatMap((j) => A3.jelly.slice(0, Math.abs(n)).includes(j) ? n > 0 ? [j, j] : [] : [j]);
+        if (n) at = at.flatMap((j) => A2.jelly.slice(0, Math.abs(n)).includes(j) ? n > 0 ? [j, j] : [] : [j]);
         rows = at.map((j) => art.rows[j]);
       }
-      const T = y - rows.length + 1, lean = (s.lunge * 6 - s.wind * 3) * dir, dx = (j) => Math.round(lean * (A3.stiff ? 0.6 : 1 - j / H3) + (A3.sway ? A3.sway(j, s) : 0)), v = A3.cut ? (sin2(s.t * (s.walk ? 9 : 4)) > 0.3 ? 1 : 0) + Math.round(s.wind + Math.max(0, -sq) * 5) : 0;
-      const keep2 = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part3 = (a, c, d) => stamp(b, { pal: art.pal, rows: rows.slice(a, c) }, X, T + a + d, { flip, dx: (j) => dx(at[j + a]), dy: (i, j) => A3.move(i, at[j + a], s), keep: keep2 && ((i, j) => keep2(i, j + a)) });
-      if (A3.cut) {
-        part3(A3.cut, H3, 0);
-        part3(0, A3.cut, Math.min(2, v));
-      } else part3(0, rows.length, 0);
+      const T = y - rows.length + 1, lean = (s.lunge * 6 - s.wind * 3) * dir, dx = (j) => Math.round(lean * (A2.stiff ? 0.6 : 1 - j / H2) + (A2.sway ? A2.sway(j, s) : 0)), v = A2.cut ? (sin2(s.t * (s.walk ? 9 : 4)) > 0.3 ? 1 : 0) + Math.round(s.wind + Math.max(0, -sq) * 5) : 0;
+      const keep2 = f.act === "die" ? (i, j) => noise3(i, j) > f.gone * 1.1 : void 0, part2 = (a, c, d) => stamp(b, { pal: art.pal, rows: rows.slice(a, c) }, X, T + a + d, { flip, dx: (j) => dx(at[j + a]), dy: (i, j) => A2.move(i, at[j + a], s), keep: keep2 && ((i, j) => keep2(i, j + a)) });
+      if (A2.cut) {
+        part2(A2.cut, H2, 0);
+        part2(0, A2.cut, Math.min(2, v));
+      } else part2(0, rows.length, 0);
     };
     return {
       fig: { draw: draw2 },
-      r: A3.r,
-      fly: A3.fly ?? 0,
-      hop: A3.hop ?? 0,
+      r: A2.r,
+      fly: A2.fly ?? 0,
+      hop: A2.hop ?? 0,
       build(g, t, q) {
         f = g;
         sq = q;
-        s.t = (t + g.seed) * (A3.slow ?? 1);
+        s.t = (t + g.seed) * (A2.slow ?? 1);
         s.walk = g.act === "idle" || g.act === "enter" ? 1 : 0;
         s.wind = g.act === "wind" ? out2(Math.min(1, g.t / 0.3)) : 0;
         s.lunge = g.act === "lunge" ? out2(Math.min(1, g.t / 0.16)) : 0;
       },
-      lift: (g, t) => (A3.fly ? A3.fly + sin2((t + g.seed) * 4) * 2.5 : 0) + (A3.hop && (g.act === "idle" || g.act === "enter") ? Math.max(0, sin2((t + g.seed) * 7 - 0.7)) * 7 * A3.hop : 0)
+      lift: (g, t) => (A2.fly ? A2.fly + sin2((t + g.seed) * 4) * 2.5 : 0) + (A2.hop && (g.act === "idle" || g.act === "enter") ? Math.max(0, sin2((t + g.seed) * 7 - 0.7)) * 7 * A2.hop : 0)
     };
   }
   var tints = /* @__PURE__ */ new Map();
@@ -15746,32 +16709,6 @@ void main() {
       /** 떠 있거나 뛰는 높이 */
       lift(f, t) {
         return (d.fly ? d.fly + sin2((t + f.seed) * 4) * 3 : 0) + (d.hop && (f.act === "idle" || f.act === "enter") ? Math.max(0, sin2((t + f.seed) * 7 - 0.7)) * 7 * d.hop : 0);
-      }
-    };
-  }
-  var K = 0.74;
-  function createForge() {
-    const f = make([96, 60], { foot: { ramp: IRON, base: 2 }, body: { ramp: IRON, finish: "metal", base: 3 } }, [48, 54]), P = f.part, h = make([120, 120], { haft: { ramp: WOOD }, head: { ramp: IRON, finish: "metal", base: 4 }, band: { ramp: GOLD, flat: true }, cuff: { ramp: GOLD }, hand: { ramp: HOLY } }, [60, 60]), Q5 = h.part;
-    return {
-      anvil: f,
-      hammer: h,
-      buildAnvil(sq) {
-        f.begin({ sy: K * (1 + sq), sx: K * (1 - sq * 0.5) });
-        f.poly([[-14, 0], [14, 0], [9, 5], [-9, 5]], P.foot);
-        f.poly([[-7, 4], [7, 4], [9, 12], [-9, 12]], P.body);
-        f.poly([[-20, 11], [19, 11], [34, 19], [20, 20], [-20, 20]], P.body);
-        f.finish();
-      },
-      buildHammer(rot) {
-        h.begin({ rot, sx: K, sy: K });
-        h.capsule(0, -4, 0, 30, 2.2, 2.2, Q5.haft);
-        h.poly([[-13, 28], [11, 28], [11, 42], [-13, 42]], Q5.head);
-        h.line(-9, 28, -9, 41, Q5.band);
-        h.line(7, 28, 7, 41, Q5.band);
-        h.capsule(6, -6, 13, -13, 5, 6, Q5.cuff);
-        h.ellipse(1, -1, 6, 6, Q5.hand);
-        for (let i = 0; i < 3; i++) h.capsule(-3, 3 - i * 3.4, 3, 4 - i * 3.4, 1.9, 1.9, Q5.hand);
-        h.finish();
       }
     };
   }
@@ -16420,7 +17357,7 @@ void main() {
   }
 
   // src/icons.js
-  var A2 = {
+  var A = {
     ore: ["....###....", "..##233##..", ".#2234432#.", "#122344322#", "#112#4##21#", "#11#343#21#", "#12#232#11#", "#122#2#111#", ".#1122111#.", "..#######.."],
     ingot: ["...........", "...#######.", "..#4444433#", ".#444443322", "#3333332211", "#222222211#", "#22222221#.", "#1111111#..", ".#######..."],
     stone: [".....#.....", "....#4#....", "...#443#...", "..#44332#..", ".#4433322#.", "#443332221#", ".#3322211#.", "..#32211#..", "...#211#...", "....#1#....", ".....#....."],
@@ -16430,7 +17367,6 @@ void main() {
     pillar: ["..#444#....", "..#444#....", "..#444#....", "..#444#....", "..#444#....", "..#444#....", ".##444##...", "#2#444#2#..", "#33444332#.", ".#2333322#.", "..#######.."],
     meteor: [".......##.#", ".....##11#.", "...##112#..", "..#22221##.", ".#333322#1#", "#3444332##.", "#4##4432#..", "#4#3#432#..", "#44##43#...", ".#4443#....", "..####....."],
     pick: ["..#####....", ".#44433##..", "..###3332#.", ".....#322#.", "....#1#332#", "...#1#.#32#", "..#1#..#32#", ".#1#....#2#", "#1#.....#2#", "#1#......#.", ".#........."],
-    dwarf: ["...#####...", "..#44332#..", ".#4433322#.", ".#########.", ".#1#444#1#.", ".#14#4#41#.", ".#1134311#.", ".#1111111#.", "..#11111#..", "...#111#...", "....###...."],
     hammer: [".########..", "#44333222#.", "#43333221#.", "#43332221#.", ".###22###..", "...#22#....", "...#22#....", "...#22#....", "...#21#....", "....##....."],
     eye: ["...........", "...#####...", ".##44433##.", "#443###332#", "#43##4##32#", "#43#####32#", ".##3###22#.", "...#####..."],
     flame: [".....#.....", "....#3#....", "...#33#.#..", "..#334##3#.", ".#3344#33#.", ".#3444433#.", "#23444432#.", "#2344432#..", ".#22332#...", "..#####...."],
@@ -16463,8 +17399,8 @@ void main() {
     demon: ["........##.", ".......#4#.", "......#43#.", ".....#443#.", "....#443#..", "..##4332#..", ".#443322#..", "#4433221#..", "#3322211#..", "#222111#...", ".######...."]
   };
   var R5 = (r) => r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]);
-  var NEW = { dice: [9209012, 12367064, 13156572, 15788276, 16777215], rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, pillar: GOLD, meteor: FIRE, pick: IRON, dwarf: [12074040, 6315136, 11973071, 14867946, 16042144], nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
-  var cache = /* @__PURE__ */ new Map();
+  var NEW = { dice: [9209012, 12367064, 13156572, 15788276, 16777215], rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, pillar: GOLD, meteor: FIRE, pick: IRON, nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
+  var cache2 = /* @__PURE__ */ new Map();
   var hex = (c) => `#${c.toString(16).padStart(6, "0")}`;
   function rampOf(kind, tier) {
     if (NEW[kind]) return NEW[kind];
@@ -16479,25 +17415,41 @@ void main() {
     return tier === -1 ? kind === "sword" ? WOOD : IRON : METAL[tier ?? 0];
   }
   function icon(kind, tier, size = 22) {
-    const worn = kind === "sword" || kind === "helm" || kind === "armor" || kind === "charm";
-    if (worn) size = size > 50 ? 72 : size > 40 ? 48 : size > 30 ? 36 : 24;
+    const worn2 = kind === "sword" || kind === "helm" || kind === "armor" || kind === "charm";
+    if (worn2) size = size > 50 ? GN * 3 : size > 40 ? GN * 2 : size > 30 ? GN * 1.5 : GN;
     const key = `${kind}:${tier ?? ""}`;
-    let url = cache.get(key);
-    if (!url && worn) {
+    let url = cache2.get(key);
+    if (!url && worn2) {
       const c = document.createElement("canvas");
-      c.width = c.height = 24;
+      c.width = c.height = GN;
       const g = c.getContext("2d");
       gearDots(kind, tier, tier < 0 ? IRON : null).forEach((v, i) => {
         if (v >= 0) {
           g.fillStyle = hex(v);
-          g.fillRect(i % 24, i / 24 | 0, 1, 1);
+          g.fillRect(i % GN, i / GN | 0, 1, 1);
         }
       });
       url = c.toDataURL();
-      cache.set(key, url);
+      cache2.set(key, url);
+    }
+    if (!url && kind === "dwarf") {
+      const c = document.createElement("canvas");
+      c.width = c.height = 16;
+      const g = c.getContext("2d");
+      DWARF_ART.body.slice(0, 16).forEach((r, y) => {
+        for (let x = 4; x < r.length; x++) {
+          const v = DWARF_ART.pal[r[x]];
+          if (v !== void 0) {
+            g.fillStyle = hex(v);
+            g.fillRect(x - 4, y, 1, 1);
+          }
+        }
+      });
+      url = c.toDataURL();
+      cache2.set(key, url);
     }
     if (!url) {
-      const m = A2[kind], r = R5(rampOf(kind, tier)), c = document.createElement("canvas");
+      const m = A[kind], r = R5(rampOf(kind, tier)), c = document.createElement("canvas");
       c.width = 11;
       c.height = 11;
       const g = c.getContext("2d"), oy = Math.floor((11 - m.length) / 2);
@@ -16507,7 +17459,7 @@ void main() {
         g.fillRect(x, y + oy, 1, 1);
       }));
       url = c.toDataURL();
-      cache.set(key, url);
+      cache2.set(key, url);
     }
     return `<img class="ic" alt="" width="${size}" height="${size}" src="${url}">`;
   }
@@ -16520,7 +17472,7 @@ void main() {
   var U = 88;
   var HALF = 28;
   function createTree(G2, D2) {
-    const S4 = G2.S, box3 = $("#tree"), map = $("#map"), world = $("#world"), card = $("#card"), els = /* @__PURE__ */ new Map(), lines = /* @__PURE__ */ new Map(), f = D2.fmt;
+    const S4 = G2.S, box2 = $("#tree"), map = $("#map"), world = $("#world"), card = $("#card"), els = /* @__PURE__ */ new Map(), lines = /* @__PURE__ */ new Map(), f = D2.fmt;
     const color = Object.fromEntries(D2.BRANCHES.map((b) => [b.id, b.color]));
     let x = 0, y = 0, k = 1, sel = (
       /** @type {any} */
@@ -16648,7 +17600,7 @@ void main() {
       show(v) {
         if (v === open2) return;
         open2 = v;
-        box3.hidden = !v;
+        box2.hidden = !v;
         $("#app").classList.toggle("treeing", v);
         pts.clear();
         if (v) {
@@ -16859,9 +17811,9 @@ void main() {
     ART[id]({ rect: (x, y) => {
       top = Math.min(top, y);
     } });
-    const cut2 = GY - Math.round((GY - top) * k);
+    const cut = GY - Math.round((GY - top) * k);
     ART[id]({ rect: (x, y, w, h, c) => {
-      const y0 = Math.max(y, cut2);
+      const y0 = Math.max(y, cut);
       if (y0 < y + h) b.rect(x, y0, w, y + h - y0, c);
     } });
   }
@@ -17393,9 +18345,9 @@ void main() {
         follow();
       },
       pop(text, x, y, cls = "") {
-        const box3 = $2("#pops");
-        if (box3.children.length > 5) box3.firstElementChild.remove();
-        for (const o of box3.children) if (
+        const box2 = $2("#pops");
+        if (box2.children.length > 5) box2.firstElementChild.remove();
+        for (const o of box2.children) if (
           /** @type {any} */
           o.dataset.y === String(y)
         ) o.remove();
@@ -17404,7 +18356,7 @@ void main() {
         e.dataset.y = String(y);
         e.textContent = text;
         e.style.top = `${y}%`;
-        box3.append(e);
+        box2.append(e);
         setTimeout(() => e.remove(), calm2 ? 1500 : 1300);
         void x;
       },
@@ -17519,42 +18471,42 @@ void main() {
       const now2 = ac.currentTime;
       if (now2 - (last[n] ?? -1) < 0.035) return;
       last[n] = now2;
-      const T = this.tone.bind(this), H3 = this.hiss.bind(this), up = 2 ** (Math.min(12, a) / 12), v = 0.94 + Math.random() * 0.12;
+      const T = this.tone.bind(this), H2 = this.hiss.bind(this), up = 2 ** (Math.min(12, a) / 12), v = 0.94 + Math.random() * 0.12;
       if (n === "mine") {
         T(520 * up, 190, 0.09, "triangle", 0.3);
-        H3(2600, 0.07, 0.25, 2);
+        H2(2600, 0.07, 0.25, 2);
       } else if (n === "perfect") {
         T(880 * up, 440, 0.12, "square", 0.1);
         T(1760 * up, 1700, 0.22, "sine", 0.13, 0.02);
-        H3(3400, 0.1, 0.25, 2);
+        H2(3400, 0.1, 0.25, 2);
       } else if (n === "crack") {
-        H3(1900 * v, 0.06, 0.3, 1.2);
+        H2(1900 * v, 0.06, 0.3, 1.2);
         T(230 * v, 80, 0.09, "triangle", 0.3);
       } else if (n === "shatter") {
         T(150, 45, 0.16, "triangle", 0.42);
-        H3(5200, 0.16, 0.32, 0.8);
-        H3(3100, 0.09, 0.3, 1.5);
+        H2(5200, 0.16, 0.32, 0.8);
+        H2(3100, 0.09, 0.3, 1.5);
         [2637, 3520, 4186, 3136].forEach((f, i) => T(f * v, f * 0.96, 0.13, "sine", 0.06, 0.03 + i * 0.035));
       } else if (n === "quench") {
-        H3(5200, 0.9, 0.4, 0.5);
-        H3(2600, 1.3, 0.25, 0.6, 0.08);
+        H2(5200, 0.9, 0.4, 0.5);
+        H2(2600, 1.3, 0.25, 0.6, 0.08);
         T(220, 70, 0.2, "triangle", 0.2);
       } else if (n === "miss") {
         T(170, 90, 0.14, "sawtooth", 0.1);
       } else if (n === "break") {
-        H3(700, 0.32, 0.45, 0.7);
+        H2(700, 0.32, 0.45, 0.7);
         T(160, 50, 0.25, "triangle", 0.35);
         [0, 4, 7, 12].forEach((s, i) => T(660 * 2 ** (s / 12), 640 * 2 ** (s / 12), 0.12, "square", 0.05, 0.06 + i * 0.05));
       } else if (n === "store") {
         T(784 * up, 1175 * up, 0.09, "triangle", 0.16);
         T(1568 * up, 1568 * up, 0.12, "sine", 0.07, 0.04);
       } else if (n === "poke") {
-        H3(1700 * v, 0.05, 0.3, 1.2);
+        H2(1700 * v, 0.05, 0.3, 1.2);
         T(260 * v, 90, 0.07, "triangle", 0.26);
         T(1240 * up, 1100 * up, 0.08, "sine", 0.05);
       } else if (n === "zap") {
-        H3(5200, 0.05, 0.3, 0.8);
-        H3(1300 * v, 0.14, 0.24, 0.7, 0.02);
+        H2(5200, 0.05, 0.3, 0.8);
+        H2(1300 * v, 0.14, 0.24, 0.7, 0.02);
         T(900 * v, 60, 0.13, "sawtooth", 0.05);
         T(140, 45, 0.14, "triangle", 0.28, 0.02);
       } else if (n === "gem") {
@@ -17562,49 +18514,49 @@ void main() {
         T(p, p * 0.98, 0.14, "sine", 0.06, 0.02);
       } else if (n === "boom") {
         T(130 * v, 28, 0.42, "triangle", 0.5);
-        H3(260, 0.4, 0.5, 0.6);
-        H3(2400, 0.12, 0.2, 0.8);
+        H2(260, 0.4, 0.5, 0.6);
+        H2(2400, 0.12, 0.2, 0.8);
       } else if (n === "rumble") {
-        H3(180, 0.4, 0.4, 0.6);
+        H2(180, 0.4, 0.4, 0.6);
         T(90, 40, 0.3, "triangle", 0.2);
       } else if (n === "crash") {
-        H3(150, 1, 0.6, 0.5);
-        H3(900, 0.7, 0.25, 0.5, 0.05);
+        H2(150, 1, 0.6, 0.5);
+        H2(900, 0.7, 0.25, 0.5, 0.05);
         T(110, 30, 0.8, "triangle", 0.4);
         [0, 4, 7, 12, 16].forEach((q, i) => T(523 * 2 ** (q / 12), 523 * 2 ** (q / 12), 0.25, "sine", 0.08, 0.35 + i * 0.07));
       } else if (n === "clang") {
         const k = v * (0.9 + a * 0.02);
         [1180, 1870, 2790, 3960].forEach((q, i) => T(q * k, q * k * 0.985, 0.3 - i * 0.05, i ? "sine" : "triangle", 0.1 - i * 0.018));
-        H3(6200, 0.05, 0.3, 0.7);
-        H3(3400, 0.16, 0.08, 0.6, 0.03);
+        H2(6200, 0.05, 0.3, 0.7);
+        H2(3400, 0.16, 0.08, 0.6, 0.03);
       } else if (n === "big") {
         T(180 * v, 32, 0.34, "triangle", 0.55);
-        H3(420, 0.26, 0.5, 0.6);
-        H3(3600, 0.09, 0.32, 0.8);
+        H2(420, 0.26, 0.5, 0.6);
+        H2(3600, 0.09, 0.32, 0.8);
         T(1568, 1175, 0.16, "square", 0.05, 0.01);
       } else if (n === "jackpot") {
-        H3(4200, 0.5, 0.3, 0.6);
+        H2(4200, 0.5, 0.3, 0.6);
         T(150, 40, 0.3, "triangle", 0.45);
         [0, 4, 7, 12, 16, 19, 24].forEach((q, i) => T(659 * 2 ** (q / 12), 659 * 2 ** (q / 12), 0.26, i % 2 ? "sine" : "triangle", 0.12, 0.04 + i * 0.055));
       } else if (n === "pick") T(1900 * v, 1500, 0.04, "triangle", 0.045);
-      else if (n === "bellows") H3(420, 0.25, 0.3, 0.8);
+      else if (n === "bellows") H2(420, 0.25, 0.3, 0.8);
       else if (n === "pour") {
-        H3(1200, 0.6, 0.25, 0.5);
+        H2(1200, 0.6, 0.25, 0.5);
         T(300, 700, 0.5, "sine", 0.12);
       } else if (n === "hammer") {
         T(1400 * up, 900, 0.25, "triangle", 0.22);
         T(2210 * up, 2100, 0.3, "sine", 0.08);
-        H3(3e3, 0.05, 0.3, 2);
-      } else if (n === "slash") H3(2800 * v, 0.06, 0.05, 1.5);
+        H2(3e3, 0.05, 0.3, 2);
+      } else if (n === "slash") H2(2800 * v, 0.06, 0.05, 1.5);
       else if (n === "hit") {
         T(260 * v, 90, 0.06, "square", 0.045);
-        H3(1500, 0.05, 0.07, 1);
+        H2(1500, 0.05, 0.07, 1);
       } else if (n === "crit") {
         T(420 * v, 90, 0.1, "square", 0.08);
-        H3(2200, 0.09, 0.13, 1);
+        H2(2200, 0.09, 0.13, 1);
       } else if (n === "slam") {
         T(120, 40, 0.2, "triangle", 0.25);
-        H3(300, 0.15, 0.2, 0.7);
+        H2(300, 0.15, 0.2, 0.7);
       } else if (n === "kill") T(500 * v, 1100, 0.09, "square", 0.04);
       else if (n === "hurt") T(200, 110, 0.1, "sawtooth", 0.07);
       else if (n === "buy") {
@@ -17930,7 +18882,7 @@ void main() {
       jx = x / l * q;
       jy = y / l * q - 20;
     };
-    const post = (i) => HOLE.x + (i % 2 ? 1 : -1) * (20 + i * 5);
+    const post = (i) => HOLE.x + (i % 2 ? 1 : -1) * (24 + (i >> 1) * 21);
     const open2 = (x, y) => x > 0 && !kind[y * GW + x - 1] || x < GW - 1 && !kind[y * GW + x + 1] || y > 0 && !kind[(y - 1) * GW + x] || y < GH - 1 && !kind[(y + 1) * GW + x];
     function look(cx, cy, r) {
       for (let y = Math.max(0, Math.ceil(cy - r)); y <= Math.min(GH - 1, cy + r); y++) for (let x = Math.max(0, Math.ceil(cx - r)); x <= Math.min(GW - 1, cx + r); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) seen[y * GW + x] = 1;
@@ -18179,15 +19131,15 @@ void main() {
   var hole = new Uint32Array(HW * HH);
   var DISK = [METAL[4][1], METAL[4][2], METAL[4][3], GOLD[2], GOLD[3], GOLD[4], HOLY[3]];
   function drawHole(b, fx, X, t, puff, lv, skip) {
-    const cx = X + OX2 + HOLE.x, cy = OY2 + HOLE.y, R6 = HOLE.r + lv * 0.5 + puff * 2, A3 = R6 * 2.6, B2 = R6 * 0.95, ink2 = b.color(INK), black = b.color(328458), c = DISK.map((v) => b.color(v)), far = (R6 + 3.6) ** 2;
+    const cx = X + OX2 + HOLE.x, cy = OY2 + HOLE.y, R6 = HOLE.r + lv * 0.5 + puff * 2, A2 = R6 * 2.6, B2 = R6 * 0.95, ink2 = b.color(INK), black = b.color(328458), c = DISK.map((v) => b.color(v)), far = (R6 + 3.6) ** 2;
     if (!skip) {
       hole.fill(0);
       for (let j = 0, i = 0; j < HH; j++) for (let k = 0; k < HW; k++, i++) {
-        const x = k - 47, y = j - 23, dd = x * x + y * y, u = x / A3, v = (y - x * 0.12) / B2, qq = u * u + v * v;
+        const x = k - 47, y = j - 23, dd = x * x + y * y, u = x / A2, v = (y - x * 0.12) / B2, qq = u * u + v * v;
         if (dd > far && qq > 1.26) continue;
         const d = Math.sqrt(dd), q = Math.sqrt(qq), front = y - x * 0.12 > 0;
         if (q > 0.5 && q <= 1 && (front || d > R6)) {
-          const w = Math.sin(Math.atan2(y / B2, x / A3) * 3 + q * 13 + t * 7), h = Math.max(0, Math.min(6, Math.floor((1 - q) * 11 + w * 1.3 + 0.6)));
+          const w = Math.sin(Math.atan2(y / B2, x / A2) * 3 + q * 13 + t * 7), h = Math.max(0, Math.min(6, Math.floor((1 - q) * 11 + w * 1.3 + 0.6)));
           hole[i] = c[h];
         } else if (d <= R6) hole[i] = black;
         else if (d <= R6 + 1.2) hole[i] = c[6];
@@ -18220,41 +19172,10 @@ void main() {
     if (n) fx.ring(x, y, 17, 3, 16762954, 0.12 + n / g.max * 0.4);
   }
   var oreColor = (m, gold) => (gold ? GOLD : METAL[m])[3];
-  var BODY4 = ["..44433..", ".4433322.", ".3333332.", ".hsssshh.", ".hsesesh.", ".aaanaaa.", ".baaaaab.", "tbaaaaabt", ".tbaaabt."];
-  var LEGS = [[".kk..kk.."], ["..kk.kk.."]];
-  var COAT = [WOOD, METAL[4], METAL[1], FIRE, METAL[3], HOLY, GOLD, METAL[2]];
-  var BEARD = [[12074040, 15494204], [13668412, 16038992], [9209012, 15262450], [6043192, 9066052]];
-  function drawDwarf(b, x, y, face, id, walk, swing2, t) {
-    x = Math.round(x);
-    y = Math.round(y) - 5;
-    const c = COAT[id % 8], h = BEARD[id % 4], step3 = walk && Math.floor(t * 9 + id) % 2 ? 1 : 0, rows = [...BODY4, ...LEGS[step3]], P = { h: h[0], a: h[1], b: h[0], n: 16293e3, s: 16042144, e: INK, t: c[2], k: WOOD[0], 2: IRON[1], 3: IRON[2], 4: IRON[4] }, F = (i, w = 1) => face > 0 ? x - 4 + i : x + 5 - i - w, Y = y - step3;
-    for (const ink2 of [true, false]) rows.forEach((l, j) => {
-      for (let i = 0; i < 9; ) {
-        const ch = l[i];
-        if (ch === ".") {
-          i++;
-          continue;
-        }
-        let n = i + 1;
-        while (n < 9 && (ink2 ? l[n] !== "." : l[n] === ch)) n++;
-        if (ink2) b.rect(F(i, n - i) - 1, Y + j - 1, n - i + 2, 3, INK);
-        else b.rect(F(i, n - i), Y + j, n - i, 1, P[ch]);
-        i = n;
-      }
-    });
-    const u = Math.min(1, swing2 / 0.24), a = u < 0.35 ? -1.9 + u / 0.35 * 2.3 : 0.4 - (u - 0.35) / 0.65 * 1.5, px2 = x + face * 3, py = Y + 7, co = Math.cos(a) * face, si = Math.sin(a);
-    for (const ink2 of [true, false]) {
-      for (let i = 0; i < 8; i++) {
-        const X = Math.round(px2 + co * i), Z2 = Math.round(py + si * i);
-        if (ink2) b.rect(X - 1, Z2 - 1, 3, 3, INK);
-        else b.rect(X, Z2, 1, 1, WOOD[3]);
-      }
-      for (let i = -4; i <= 4; i++) {
-        const r = 8 - Math.abs(i) * 0.3, X = Math.round(px2 + co * r - Math.sin(a) * i * face), Z2 = Math.round(py + si * r + Math.cos(a) * i);
-        if (ink2) b.rect(X - 1, Z2 - 1, 3, 3, INK);
-        else b.rect(X, Z2, 1, 1, Math.abs(i) > 2 ? IRON[5] : IRON[3]);
-      }
-    }
+  function drawDwarf(b, x, y, face, id, walk, busy2, swing2, t) {
+    const { pal: pal3, body, ham, at } = DWARF_ART, W3 = body[0].length, step3 = walk ? Math.floor(t * 9 + id) % 2 : -1, breath = !walk && Math.floor(t * 1.6 + id * 0.7) % 2 ? 1 : 0, flip = face > 0, X = Math.round(x) - (W3 >> 1), Y = Math.round(y) - body.length + (walk ? 0 : 1), q = swing2 < 0.13 ? 2 : busy2 && !walk ? 1 : 0, h = ham[q], hx = at[q][0];
+    stamp(b, { pal: pal3, rows: body }, X, Y, { flip, dy: (i, j) => j < 17 ? breath : walk && i < 11 === (step3 === 0) ? 1 : 0 });
+    stamp(b, { pal: pal3, rows: h }, flip ? X + W3 - hx - h[0].length : X + hx, Y + at[q][1] + breath, { flip });
   }
   function drawBolt(fx, x0, y0, x1, y1, seed, a, w = 1, lean = false, c = VOLT[0], c2 = 15005951) {
     const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9));
@@ -18295,9 +19216,12 @@ void main() {
   var PW2 = 240;
   var PT2 = 28;
   var PH = 150;
-  var CHIM = { x: 132, y: 9 };
-  var ANVIL = 82;
-  var SMITH = 106;
+  var HOUSE = { x: 38, y: GY - 72 };
+  var CHIM = { x: HOUSE.x + 102, y: HOUSE.y };
+  var FIRE_AT = { x: HOUSE.x + 64, y: HOUSE.y + 55 };
+  var ANVIL = FIRE_AT.x;
+  var TOP2 = HOUSE.y + 56;
+  var SMITH = ANVIL + 22;
   function makePlate(layers, x) {
     const p = new Int32Array(PW2 * PH).fill(-1), all = [...layers].sort((a, b) => b.z - a.z);
     for (const l of all) {
@@ -18310,164 +19234,25 @@ void main() {
         }
       }
     }
-    house({ rect(X, Y, w, h, c) {
+    stamp({ rect(X, Y, w, h, c) {
       X = Math.round(X);
       Y = Math.round(Y) + PT2;
       for (let j = Math.max(0, Y); j < Math.min(PH, Y + Math.round(h)); j++) for (let i = Math.max(0, X); i < Math.min(PW2, X + Math.round(w)); i++) p[j * PW2 + i] = c;
-    } });
+    } }, FORGE_ART, HOUSE.x, HOUSE.y);
     return p;
   }
-  var box2 = (b, x, y, w, h, r, m = 2) => {
-    b.rect(x - 1, y - 1, w + 2, h + 2, INK);
-    b.rect(x, y, w, h, r[m]);
-    b.rect(x, y, w, 1, r[m + 1]);
-    b.rect(x, y, 1, h, r[m + 1]);
-    b.rect(x + 1, y + h - 1, w - 1, 1, r[m - 1]);
-    b.rect(x + w - 1, y + 1, 1, h - 1, r[m - 1]);
-  };
-  var bricks = (b, x, y, w, h, m, shade = 0) => {
-    b.rect(x - 1, y - 1, w + 2, h + 2, INK);
-    for (let j = 0; j < h; j++) {
-      const r = Math.floor((y + j) / 4), o = (r & 1) * 4;
-      for (let i = 0; i < w; i++) {
-        const u = x + i + o, k = (Math.floor(u / 8) * 7 + r * 5) % 6, line = (y + j) % 4 === 3 || u % 8 === 0;
-        b.rect(x + i, y + j, 1, 1, BRICK[Math.max(0, (line ? m - 1 : k === 0 ? m + 1 : m) - (i > w * 0.72 ? 1 : 0) - shade)]);
-      }
-    }
-  };
-  function house(b) {
-    b.rect(64, 44, 146, GY - 44, INK);
-    for (let j = 0; j < GY - 46; j++) {
-      const y = 46 + j, r = Math.floor(y / 7), o = (r & 1) * 9;
-      for (let x = 66; x < 208; x++) b.rect(x, y, 1, 1, y % 7 === 6 || (x + o) % 18 === 0 ? CAVE[0] : (Math.floor((x + o) / 18) * 5 + r * 3) % 7 === 0 ? CAVE[2] : CAVE[1]);
-    }
-    b.rect(60, GY - 3, 154, 3, INK);
-    b.rect(61, GY - 2, 152, 2, STONE[1]);
-    for (let x = 61; x < 213; x += 13) b.rect(x, GY - 2, 1, 2, STONE[0]);
-    for (const [x, l] of [[172, 15], [182, 19], [192, 13]]) {
-      b.rect(x - 1, 55, 5, l + 1, INK);
-      b.rect(x + 1, 55 + l, 1, 2, INK);
-      b.rect(x, 55, 1, l, IRON[5]);
-      b.rect(x + 1, 55, 2, l, IRON[3]);
-      b.rect(x - 3, 52, 9, 3, INK);
-      b.rect(x - 2, 53, 7, 1, GOLD[2]);
-      b.rect(x, 49, 3, 3, WOOD[1]);
-    }
-    b.rect(168, 48, 31, 1, WOOD[3]);
-    box2(b, 164, 77, 40, 3, WOOD, 2);
-    b.rect(168, 81, 2, 12, WOOD[0]);
-    b.rect(198, 81, 2, 12, WOOD[0]);
-    for (let j = 0; j < 14; j++) bricks(b, 114 + Math.round(-j * 0.5), 46 + j, 36 + j, 1, 1);
-    bricks(b, 105, 60, 54, GY - 63, 2);
-    b.rect(104, 64, 56, 4, INK);
-    b.rect(105, 65, 54, 2, IRON[3]);
-    b.rect(105, 65, 54, 1, IRON[5]);
-    for (let x = 109; x < 158; x += 8) b.rect(x, 65, 1, 2, IRON[1]);
-    for (let j = 0; j < 22; j++) {
-      const w = Math.round(14 * Math.sqrt(Math.max(0, 1 - Math.max(0, (9 - j) / 9.5) ** 2)));
-      b.rect(132 - w - 2, 71 + j, w * 2 + 4, 1, INK);
-      b.rect(132 - w - 1, 71 + j, w * 2 + 2, 1, (j & 3) === 3 ? STONE[1] : STONE[3]);
-    }
-    for (let j = 0; j < 19; j++) {
-      const w = Math.round(11 * Math.sqrt(Math.max(0, 1 - Math.max(0, (8 - j) / 8.5) ** 2)));
-      b.rect(132 - w - 1, 74 + j, w * 2 + 2, 1, INK);
-      b.rect(132 - w, 74 + j, w * 2, 1, 1837600);
-    }
-    for (let j = 0; j < 20; j++) {
-      const x0 = Math.round(74 - j * 0.9), w = Math.round(126 + j * 1.8), y = 27 + j, r = Math.floor(j / 4), l = j % 4;
-      b.rect(x0 - 1, y, w + 2, 1, INK);
-      for (let x = x0; x < x0 + w; x++) {
-        const u = (x + (r & 1) * 5) % 10;
-        b.rect(x, y, 1, 1, l === 3 || u === 0 ? BRICK[0] : l === 0 ? BRICK[2] : BRICK[1]);
-      }
-    }
-    b.rect(74, 26, 126, 1, INK);
-    b.rect(74, 27, 126, 1, BRICK[3]);
-    b.rect(55, 47, 163, 2, INK);
-    b.rect(56, 47, 161, 1, WOOD[2]);
-    bricks(b, CHIM.x - 11, CHIM.y + 4, 22, 25, 2);
-    box2(b, CHIM.x - 14, CHIM.y, 28, 4, STONE, 2);
-    b.rect(CHIM.x - 9, CHIM.y, 18, 2, INK);
-    for (const x of [64, 204]) {
-      box2(b, x, 49, 5, GY - 51, WOOD, 2);
-      b.rect(x + 2, 56, 1, 14, WOOD[1]);
-      b.rect(x + 2, 76, 1, 9, WOOD[1]);
-    }
-    b.rect(46, 52, 19, 3, INK);
-    b.rect(47, 53, 17, 1, WOOD[2]);
-    b.rect(50, 55, 1, 3, INK);
-    b.rect(60, 55, 1, 3, INK);
-    box2(b, 47, 58, 17, 13, WOOD, 2);
-    b.rect(52, 60, 8, 4, INK);
-    b.rect(53, 61, 6, 2, IRON[4]);
-    b.rect(55, 64, 2, 5, INK);
-    b.rect(55, 64, 1, 5, GOLD[3]);
-    box2(b, 217, GY - 12, 16, 11, WOOD, 2);
-    b.rect(218, GY - 8, 14, 1, WOOD[1]);
-    b.rect(219, GY - 11, 1, 9, WOOD[1]);
-    b.rect(230, GY - 11, 1, 9, WOOD[1]);
-    box2(b, 220, GY - 22, 11, 8, WOOD, 2);
-    b.rect(221, GY - 18, 9, 1, WOOD[1]);
-    b.rect(74, 49, 1, 5, INK);
-    b.rect(71, 54, 7, 8, INK);
-    b.rect(72, 55, 5, 6, FIRE[3]);
-    b.rect(73, 56, 3, 3, FIRE[4]);
-  }
-  var BODY5 = [
-    "......kkkkkkkk......",
-    "....kksssssssskk....",
-    "...ksLLsssssssssk...",
-    "..kssLssssssssssSk..",
-    "..krrrrrrrrrrrrrrk..",
-    "..kRRrrrrrrrrrrrrkkk",
-    "..ksssssssssssSSSkrk",
-    "..khhhssshhhssSSSkRk",
-    "..ksesssseessSssSk.k",
-    ".kksesssseesssSsSk..",
-    ".kNnsssssssssssSSk..",
-    ".kknhhhhhhsssshSk...",
-    "..khhhhhhhhhhhhhk...",
-    "..kHhhhhhhhhhhhhk...",
-    "..kHHhhhhhhhhhhgk...",
-    "...kHhhhhhhhhhgkk..."
-  ];
-  var LOW = ["..kkkHhhhhhhhgktk...", ".ktTkkHhhhhhgkttsk..", ".ktTkakhhhhhkattssk.", "..kkkaaakhhkaaatksk.", "...kaaaaakkaaaatksk.", "...kbbbbbggbbbbbkk..", "...kaaaaaaaaaaAk....", "...kaaaaaaaaaaAk....", "...kAaaaaaaaaAAk....", "....kppkkkkkppk.....", "....kppk...kppk.....", "...kbbbk..kbbbk.....", "...kkkkk..kkkkk....."];
-  var PAL = { k: INK, s: 16042144, S: 14195320, L: 16770764, r: 12074064, R: 14703712, h: 12082224, H: 14715464, g: 9060392, e: INK, N: 16293e3, n: 14712944, t: 6123429, T: 9414364, a: 9066052, A: 6043192, b: 6043192, p: 4933224 };
-  PAL.G = GOLD[2];
-  function drawSmith(b, x, y, arm, bob, blink, hold = false) {
-    const X = x - 10, H3 = BODY5.length, Y = y - H3 - LOW.length + 1;
-    const put = (rows, y0) => rows.forEach((l, j) => {
-      for (let i = 0; i < l.length; ) {
-        const ch = l[i];
-        if (ch === ".") {
-          i++;
-          continue;
-        }
-        let n = i + 1;
-        while (n < l.length && l[n] === ch) n++;
-        b.rect(X + i, y0 + j, n - i, 1, blink && ch === "e" ? PAL.S : PAL[ch]);
-        i = n;
-      }
-    });
-    put(LOW, Y + H3);
-    put(BODY5, Y + bob);
-    const sx = X + 4, sy = Y + H3 + 3 + Math.min(1, bob), co = -Math.cos(arm), si = -Math.sin(arm), L = 9, hx = sx + co * L, hy = sy + si * L, dot = (u, v, r, c) => b.rect(Math.round(u - r / 2), Math.round(v - r / 2), r, r, c);
-    if (!hold) {
-      const a2 = arm * 1.3, hc = -Math.cos(a2), hs = -Math.sin(a2);
-      for (const ink2 of [1, 0]) {
-        for (let i = -2; i < 13; i++) dot(hx + hc * i, hy + hs * i, ink2 ? 4 : 2, ink2 ? INK : WOOD[2]);
-        for (let i = -5; i <= 5; i++) for (let k = 0; k < 6; k++) dot(hx + hc * (11 + k) - hs * i, hy + hs * (11 + k) + hc * i, ink2 ? 3 : 2, ink2 ? INK : i < -2 ? IRON[5] : i > 3 ? IRON[2] : IRON[4]);
-      }
-    }
-    for (const ink2 of [1, 0]) {
-      for (let i = 0; i <= L; i++) dot(sx + co * i, sy + si * i, ink2 ? 7 : 5, ink2 ? INK : i < 4 ? PAL.T : PAL.s);
-      dot(hx, hy, ink2 ? 7 : 5, ink2 ? INK : PAL.s);
+  function drawSmith(b, x, y, pose, bob = 0) {
+    const { pal: pal3, rest: rest2, up, down } = SMITH_ART, X = Math.round(x) - 10, Y = Math.round(y) - 29, dy = (i, j) => j < 23 ? bob : 0;
+    if (pose === 1) stamp(b, { pal: pal3, rows: up }, X - 4, Y - 2);
+    else {
+      stamp(b, { pal: pal3, rows: rest2 }, X, Y, { dy });
+      if (pose === 2) stamp(b, { pal: pal3, rows: down }, X + 5 - down[0].length, Y + 11 + bob);
     }
   }
   function drawIngots(b, X, m, n) {
     const c = METAL[m];
     for (let i = 0; i < Math.min(9, n); i++) {
-      const r = i < 4 ? 0 : i < 7 ? 1 : 2, k = r ? i - (r === 1 ? 4 : 7) : i, x = X + r * 4 + k * 8, y = 76 - (r + 1) * 4;
+      const r = i < 4 ? 0 : i < 7 ? 1 : 2, k = r ? i - (r === 1 ? 4 : 7) : i, x = X + r * 4 + k * 8, y = GY + 2 - (r + 1) * 4;
       b.rect(x - 1, y - 1, 9, 5, INK);
       b.rect(x, y, 7, 3, c[2]);
       b.rect(x + 1, y, 5, 1, c[4]);
@@ -18475,22 +19260,25 @@ void main() {
     }
   }
   function drawFire(b, X, on, t) {
-    for (let i = 0; i < 6; i++) {
-      const a = Math.max(2, (6 + Math.sin(t * 9 + i * 2.1) * 3 + i * 7 % 4) * on), x = X + CHIM.x - 8 + i * 3.2;
-      b.tri(x - 3, 93, x + 3, 93, x + Math.sin(t * 7 + i) * 2, 93 - a * 1.4, FIRE[1]);
-      b.tri(x - 2, 93, x + 2, 93, x, 93 - a * 0.8, FIRE[3]);
+    const { x: cx, y } = FIRE_AT;
+    for (let i = 0; i < 5; i++) {
+      const a = Math.max(2, (5 + Math.sin(t * 9 + i * 2.1) * 2.5 + i * 7 % 3) * on), x = X + cx - 6 + i * 3;
+      b.tri(x - 3, y, x + 3, y, x + Math.sin(t * 7 + i) * 2, y - a * 1.2, FIRE[2]);
+      b.tri(x - 2, y, x + 2, y, x, y - a * 0.75, FIRE[4]);
     }
   }
   function drawSmoke(b, X, on, t, puff = 0) {
     const n = 3 + Math.round(puff * 5);
     for (let i = 0; i < n; i++) {
-      const u = (t * (0.3 + puff * 0.4) + i / n) % 1, s = Math.round((u < 0.2 ? 2 : u < 0.7 ? 4 : 3) + puff * 3), x = Math.round(X + CHIM.x + Math.sin(u * 5 + i) * 3 + u * 9), y = Math.round(CHIM.y - 2 - u * (22 + puff * 14));
+      const u = (t * (0.3 + puff * 0.4) + i / n) % 1, s = Math.round((u < 0.2 ? 3 : u < 0.7 ? 5 : 3) + puff * 3), x = Math.round(X + CHIM.x + Math.sin(u * 5 + i) * 3 + u * 9), y = Math.round(CHIM.y - 2 - u * (22 + puff * 14));
       if (!on && !puff) continue;
-      b.rect(x - (s >> 1), y - (s >> 1), s, s, u < 0.4 ? HOLY[2] : HOLY[1]);
-      b.rect(x - (s >> 1), y - (s >> 1), Math.max(1, s - 2), 1, HOLY[3]);
+      const h = s >> 1, c = u < 0.5 ? HOLY[3] : HOLY[2];
+      b.rect(x - h, y - h + 1, s + 1, Math.max(1, s - 1), c);
+      if (s > 2) b.rect(x - h + 1, y - h, s - 1, s + 1, c);
+      b.rect(x - h + 1, y + h, Math.max(1, s - 1), 1, HOLY[1]);
     }
   }
-  var SMITH_COLORS = Object.values(PAL);
+  var SMITH_COLORS = [...Object.values(SMITH_ART.pal), ...Object.values(FORGE_ART.pal)];
 
   // src/wheel.js
   var WW2 = 196;
@@ -18499,7 +19287,7 @@ void main() {
   var CY = 92;
   var R3 = 86;
   var R1 = 76;
-  var R23 = 32;
+  var R22 = 32;
   var GATE = 20;
   var FLAT4 = 0.54;
   var TILT = -0.11;
@@ -18572,7 +19360,7 @@ void main() {
       }
       ang[i] = (Math.atan2(v, u) + TAU28) % TAU28;
     }
-    const K2 = abgr2(INK), VOID = abgr2(328458), G2 = abgr2(GOLD[2]), G3 = abgr2(GOLD[3]), W0 = abgr2(WOOD[0]), I2 = abgr2(IRON[2]), I3 = abgr2(IRON[3]), I5 = abgr2(IRON[5]), FIRED = [G3, abgr2(GOLD[1])], list = (
+    const K = abgr2(INK), VOID = abgr2(328458), G2 = abgr2(GOLD[2]), G3 = abgr2(GOLD[3]), W0 = abgr2(WOOD[0]), I2 = abgr2(IRON[2]), I3 = abgr2(IRON[3]), I5 = abgr2(IRON[5]), FIRED = [G3, abgr2(GOLD[1])], list = (
       /** @type {any[]} */
       []
     );
@@ -18590,10 +19378,10 @@ void main() {
         c = d > R3 - 1.8 ? WOOD[4] ?? WOOD[3] : d < R1 + 3.4 ? WOOD[0] : WOOD[2];
         kind = d <= R3 - 1.8 && d >= R1 + 3.4 ? 2 : 0;
       } else if (d > R1) c = INK;
-      else if (d > R23) kind = 3;
+      else if (d > R22) kind = 3;
       else if (d > GATE + 2) {
-        c = d > R23 - 2 ? GOLD[2] : d < GATE + 4 ? INK : WOOD[d > (R23 + GATE) / 2 ? 2 : 1];
-        kind = d <= R23 - 2 && d >= GATE + 4 ? 3 : 0;
+        c = d > R22 - 2 ? GOLD[2] : d < GATE + 4 ? INK : WOOD[d > (R22 + GATE) / 2 ? 2 : 1];
+        kind = d <= R22 - 2 && d >= GATE + 4 ? 3 : 0;
       } else if (d <= GATE + 0.4) kind = 4;
       list.push([i, kind, abgr2(c), d, ang[i] / TAU28, (ang[i] + d * 0.07) / TAU28 * 6]);
     }
@@ -18642,14 +19430,14 @@ void main() {
           }
           let p = SWIRL[q] + open2 * 1.5 / TAU28 * 6;
           p -= Math.floor(p);
-          out4[at] = p < 0.08 ? K2 : p < 0.2 ? I5 : p > 0.8 ? I2 : I3;
+          out4[at] = p < 0.08 ? K : p < 0.2 ? I5 : p > 0.8 ? I2 : I3;
           continue;
         }
         let f = TURN2[q] + w1;
         if (f >= 1) f -= 1;
         if (kind === 3) {
           const a = f * n, s = a | 0, r2 = a - s, e = (r2 < 0.5 ? r2 : 1 - r2) * DIST[q] * k;
-          out4[at] = DIST[q] <= R23 ? e < 1 ? W0 : BASE[q] : e < 1.1 ? G2 : C2[s * 3 + (hot2 && run.wheel[s] > 1 ? 2 : DIST[q] > R1 - 3.5 ? 0 : 1)];
+          out4[at] = DIST[q] <= R22 ? e < 1 ? W0 : BASE[q] : e < 1.1 ? G2 : C2[s * 3 + (hot2 && run.wheel[s] > 1 ? 2 : DIST[q] > R1 - 3.5 ? 0 : 1)];
           continue;
         }
         const r = f * 24;
@@ -18736,7 +19524,7 @@ void main() {
         dy += PT2;
         const X = -CUT, hot2 = clamp6((t - AT3.fall - 0.35) / 0.3);
         drawFire(brush, X, 0.6 + hot2 * 1.1, t);
-        drawSmith(brush, X + SMITH, GY - 2, 1.35 + Math.sin(t * 9) * 0.12, Math.floor(t * 5) & 1, false, true);
+        drawSmith(brush, X + SMITH, GY - 2, 1, 0);
         let n = 0;
         for (const b of run.drop) {
           const u = (t - AT3.fall - b.wait) / 0.42;
@@ -18777,7 +19565,7 @@ void main() {
       /** r은 spin()의 결과, plate는 대장간 그림. cue(이름)는 창의 글을 바꿀 때 */
       start(r, plate, speed, cue) {
         const n = r.balls.length;
-        const balls = r.balls.map((b, i) => ({ ...b, id: i, t0: AT3.pour + i / n * 0.95, off: (Math.random() - 0.5) * 0.6, r: R23 + 7 + Math.random() * 14, r0: R23 + 6 + Math.random() * 34, a0: Math.random() * TAU28, dx: (Math.random() - 0.5) * 26, wait: Math.random() * 0.2 })), more = (
+        const balls = r.balls.map((b, i) => ({ ...b, id: i, t0: AT3.pour + i / n * 0.95, off: (Math.random() - 0.5) * 0.6, r: R22 + 7 + Math.random() * 14, r0: R22 + 6 + Math.random() * 34, a0: Math.random() * TAU28, dx: (Math.random() - 0.5) * 26, wait: Math.random() * 0.2 })), more = (
           /** @type {any[]} */
           []
         ), drop = (
@@ -18881,7 +19669,7 @@ void main() {
       return S3.tab === "forge" ? 1 : 0;
     }
   };
-  var part2 = (id) => S3.parts[id] ?? 0;
+  var part = (id) => S3.parts[id] ?? 0;
   var sound = (n, a = 0) => {
     if (S3.tab === "mine") sfx.play(n, a);
   };
@@ -19037,7 +19825,7 @@ void main() {
       V3.fire = 1;
       if (here()) {
         sfx.play("pour");
-        sparks(forgeX + CHIM.x, 88, 8, FIRE);
+        sparks(forgeX + FIRE_AT.x, FIRE_AT.y - 4, 8, FIRE);
         G.ui.pop(`${MINES[e.m].ore} 주괴 +${fmt(e.n)}`, 50, 74, "good");
       }
     } else if (type === "load") V3.fire = Math.max(V3.fire, 0.5);
@@ -19045,17 +19833,17 @@ void main() {
       V3.anvil.v -= 9;
       if (here()) {
         sfx.play("perfect", e.n);
-        num(forgeX + ANVIL, 56, `+${e.n}`, 16768876, true);
-        ring(forgeX + ANVIL, 72, 22, 16768876);
-        weld(forgeX + ANVIL, 76, 14, 230);
+        num(forgeX + ANVIL, TOP2 - 26, `+${e.n}`, 16768876, true);
+        ring(forgeX + ANVIL, TOP2 - 6, 22, 16768876);
+        weld(forgeX + ANVIL, TOP2 - 3, 14, 230);
       }
     } else if (type === "done") {
       V3.quench = 0.9;
       if (here()) {
         sfx.play("quench");
         const c = METAL[Math.min(5, e.tier)];
-        ring(forgeX + SMITH - 12, 60, 40, c[4]);
-        burst(forgeX + SMITH - 12, 60, 16, c.slice(2), 140);
+        ring(forgeX + ANVIL, 48, 40, c[4]);
+        burst(forgeX + ANVIL, 48, 16, c.slice(2), 140);
         G.ui.pop(`${QUALITY[e.q].name} ${fullName(e)}`, 50, 16, e.q > 2 ? "gold" : "good");
       }
       save();
@@ -19174,7 +19962,7 @@ void main() {
     ) };
     for (const h of [S3.hunt, ...S3.asks]) if (h && h.id !== "demon") {
       const n = Math.max(h.got, h.want);
-      S3.parts[h.id] = part2(h.id) + n;
+      S3.parts[h.id] = part(h.id) + n;
       S3.total += h.want - h.got > 0 ? h.want - h.got : 0;
       S3.kills[h.id] = (S3.kills[h.id] ?? 0) + 1;
       a.got.push([h.id, n]);
@@ -19214,7 +20002,7 @@ void main() {
     const r = recipe(S3, p.slot, p.tier), name = itemName(p.slot, p.tier);
     for (const [k, n] of Object.entries(r.parts)) {
       const m = monOf(Math.min(p.tier, 6), k);
-      if (part2(m.id) < n) return `${name}에 쓸 ${josa(m.part, "을", "를")} 용사가 구하러 갑니다.`;
+      if (part(m.id) < n) return `${name}에 쓸 ${josa(m.part, "을", "를")} 용사가 구하러 갑니다.`;
     }
     return S3.ore[r.metal] >= ORE_PER_INGOT || S3.furnace.n ? `${name}에 쓸 주괴를 녹이고 있습니다.` : `${name}에 쓸 ${MINES[r.metal].ore} 광석이 모자랍니다. 땅을 무너뜨려 룰렛을 돌리세요.`;
   };
@@ -19264,7 +20052,6 @@ void main() {
       []
     ),
     trail: 0,
-    forge: createForge(),
     monFig: (
       /** @type {any} */
       null
@@ -19561,7 +20348,7 @@ void main() {
     const colors = buildPalette({ colors: [...loose, ...b.wall ?? [], ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(MIX).map((x) => x.color), ...guardColors(GUARDS.find((m) => m.region === region))], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
     const baked = bakeScene({ layers: stack.layers, stages: stages(V3.biome, deep), size: [WW, VH2], view: [app.width, VH2], seed: 3 });
     if (!G.plate) G.plate = makePlate((V3.biome ? bakeScene({ layers: stack.layers, stages: stages(0, 0), size: [WW, VH2], view: [app.width, VH2], seed: 3 }) : baked).layers, VW2);
-    app.setScene(baked.layers, [...colors, ...SMITH_COLORS, ...biomeColors(BIOMES[0]).flat()]);
+    app.setScene(baked.layers, [...colors, ...SMITH_COLORS, ...Object.values(DWARF_ART.pal), ...Object.values(GEAR_ART.pal), ...biomeColors(BIOMES[0]).flat()]);
   }
   function rebuild(then, sky = false, home = false) {
     if (busy) {
@@ -19613,8 +20400,8 @@ void main() {
         V3.anvil.v -= 7;
         if (here()) {
           sfx.play("hammer", Math.floor(S3.forging.t / S3.forging.dur * 12));
-          weld(forgeX + ANVIL, 76, 9, 190);
-          sparks(forgeX + ANVIL, 76, 4, FIRE);
+          weld(forgeX + ANVIL, TOP2 - 3, 9, 190);
+          sparks(forgeX + ANVIL, TOP2 - 3, 4, FIRE);
           shake(0.8);
         }
       }
@@ -19782,7 +20569,7 @@ void main() {
       for (let i = 0; i < a.length; i += 5) b.rect(x + a[i], y + a[i + 1], a[i + 2], a[i + 3], a[i + 4]);
     } };
   };
-  var ink = { town: stamp2(), hero: stamp2(), anvil: stamp2(), foe: /* @__PURE__ */ new Map() };
+  var ink = { town: stamp2(), hero: stamp2(), foe: /* @__PURE__ */ new Map() };
   var foeInk = (id) => {
     let m = ink.foe.get(id);
     if (!m) {
@@ -19797,7 +20584,6 @@ void main() {
     else if (pace.half && pace.ms < 3) pace.half = false;
   } };
   var beat = (n = 0) => pace.half ? Math.floor((V3.time * 60 + n + 0.5) / 2) : V3.time;
-  var near = (v, q = 50) => Math.round(v * q) / q;
   var over = (r, c, a) => ({ rect: (x, y, w, h) => r.fx.rect(x, y, w, h, c, a) });
   var quant = (a, n = 5) => Math.ceil(a * n) / n;
   function crescent(fx, x, y, a0, a1, R6, th, f, k, c, al) {
@@ -19822,7 +20608,7 @@ void main() {
     r.batch.rect(Math.round(x) - 1, Math.round(y) - 1, 1, 1, c[n - 1]);
   };
   function render(r) {
-    const cx = cam.x, t = V3.time, vx = Math.round(cx), bx = 0, H3 = B.hero, blade = bladeRamp(), { batch, fx } = r;
+    const cx = cam.x, t = V3.time, vx = Math.round(cx), bx = 0, H2 = B.hero, blade = bladeRamp(), { batch, fx } = r;
     const seen = (i) => Math.abs(roomX2(i) - cx) < VW2, halo = (x, y, r0, c, a) => {
       fx.style(FL2.back);
       fx.circle(x, y, r0, c, a);
@@ -19851,7 +20637,7 @@ void main() {
         fx.rect(vx - 8, -40, VW2 + 16, VH2 + 80, 16773328, quant(V3.flash, 12));
       }
       batch.style(ST2.tool);
-      for (const d of F.dwarves) drawDwarf(batch, gx + d.x, OY2 + d.y, d.face, d.id, d.walk, d.swing, t);
+      for (const d of F.dwarves) drawDwarf(batch, gx + d.x, OY2 + d.y + 5, d.face, d.id, d.walk, d.goal >= 0, d.swing, t);
       if (S3.tab === "mine" && !F.ending) {
         const h = F.hand, R6 = Math.round(reach(S3) + 1.5), x = Math.floor(gx + h.x), y = Math.floor(OY2 + h.y), c = h.idle < 1 ? 16768876 : 16777215;
         batch.style(ST2.bit);
@@ -19929,11 +20715,11 @@ void main() {
         it.draw(over(r, 16777215, M.aura ? 0.25 : 0.55), bx + Math.round(f.x), Math.round(y));
       }
     }
-    if (H3.x < 246 || B.errand) {
-      const hy = H3.y, y = GY2 - Math.round(hy), x = bx + Math.round(H3.x);
+    if (H2.x < 246 || B.errand) {
+      const hy = H2.y, y = GY2 - Math.round(hy), x = bx + Math.round(H2.x);
       batch.style(ST2.shadow);
       batch.ellipse(x, GY2 + 1, 11 * (1 - Math.min(0.5, hy / 80)), 1.6, 0, INK);
-      const him = ink.hero.shape(beat(), V3.heroFig.fig, () => V3.heroFig.build(H3, t, V3.hero.x, V3.trail));
+      const him = ink.hero.shape(beat(), V3.heroFig.fig, () => V3.heroFig.build(H2, t, V3.hero.x, V3.trail));
       for (const g of V3.ghosts) {
         fx.style(FL2.alpha);
         const k = g.t / 0.24;
@@ -19944,7 +20730,7 @@ void main() {
       }
       batch.style(ST2.hero);
       him.draw(batch, x, y);
-      if (H3.hurt > 0.3) {
+      if (H2.hurt > 0.3) {
         fx.style(FL2.alpha);
         him.draw(over(r, 15755870, 0.6), x, y);
       }
@@ -20014,10 +20800,10 @@ void main() {
       }
       smallIcon(r, l.kind, l.tier, Math.round(x), Math.round(y), k);
     }
-    if (S3.gear.sword?.mix && !calm && Math.random() < (/slash|dash|spin|slam/.test(H3.act) ? 0.7 : 0.16)) bit(H3.x + H3.face * rand(6, 20), GY2 - H3.y - rand(3, 20), 0, rand(-26, -8), MIX[S3.gear.sword.mix].color, { g: 0, life: rand(0.25, 0.5), scr: 1, s: Math.random() < 0.3 ? 2 : 1 });
-    if (S3.gear.charm && !calm && Math.random() < 0.05 + S3.gear.charm.tier * 0.012) bit(H3.x + rand(-13, 13), GY2 - H3.y - rand(4, 34), 0, -14, GEMS[Math.min(5, S3.gear.charm.tier)][1], { g: 0, life: rand(0.4, 0.8), scr: 1, s: 1 });
+    if (S3.gear.sword?.mix && !calm && Math.random() < (/slash|dash|spin|slam/.test(H2.act) ? 0.7 : 0.16)) bit(H2.x + H2.face * rand(6, 20), GY2 - H2.y - rand(3, 20), 0, rand(-26, -8), MIX[S3.gear.sword.mix].color, { g: 0, life: rand(0.25, 0.5), scr: 1, s: Math.random() < 0.3 ? 2 : 1 });
+    if (S3.gear.charm && !calm && Math.random() < 0.05 + S3.gear.charm.tier * 0.012) bit(H2.x + rand(-13, 13), GY2 - H2.y - rand(4, 34), 0, -14, GEMS[Math.min(5, S3.gear.charm.tier)][1], { g: 0, life: rand(0.4, 0.8), scr: 1, s: 1 });
     if (V3.gift) {
-      const u = Math.min(1, V3.gift.t / 0.7), e = u * u * (3 - 2 * u), x0 = forgeX + SMITH - 14, x = x0 + (H3.x - x0) * e, y = 48 + (GY2 - 20 - 48) * e - Math.sin(u * Math.PI) * 16, m = METAL[V3.gift.tier];
+      const u = Math.min(1, V3.gift.t / 0.7), e = u * u * (3 - 2 * u), x0 = forgeX + ANVIL, x = x0 + (H2.x - x0) * e, y = 48 + (GY2 - 20 - 48) * e - Math.sin(u * Math.PI) * 16, m = METAL[V3.gift.tier];
       fx.style(FL2.add);
       fx.glow(x, y, 24, m[3], 0.6);
       batch.style(ST2.bit);
@@ -20050,43 +20836,33 @@ void main() {
     b.style(ST2.shop);
     fx.style({ ...FL2.add, z: 0.36 });
     drawFire(b, X, on, t);
-    fx.circle(X + CHIM.x, 76, 14 + Math.round(on * 4 + Math.sin(t * 9) * 1.5), 16742954, 0.05 + on * 0.04);
-    fx.circle(X + CHIM.x, 82, 11, 16757850, 0.05 + on * 0.05);
+    fx.circle(X + FIRE_AT.x, FIRE_AT.y - 8, 14 + Math.round(on * 4 + Math.sin(t * 9) * 1.5), 16742954, 0.05 + on * 0.04);
+    fx.circle(X + FIRE_AT.x, FIRE_AT.y - 3, 11, 16757850, 0.05 + on * 0.05);
     drawSmoke(b, X, F.n ? 1 : 0, calm ? 0 : t, V3.puff ?? 0);
     if (F.n) {
-      const m = METAL[F.metal], y = 84;
-      b.rect(X + CHIM.x - 8, y - 1, 16, 5, INK);
-      b.rect(X + CHIM.x - 7, y, 14, 3, m[1]);
-      b.rect(X + CHIM.x - 7, y, Math.max(1, Math.round(14 * Math.min(1, F.heat))), 2, FIRE[F.heat > 0.7 ? 4 : 3]);
+      const m = METAL[F.metal], y = TOP2 - 4;
+      b.rect(X + FIRE_AT.x - 8, y - 1, 16, 5, INK);
+      b.rect(X + FIRE_AT.x - 7, y, 14, 3, m[1]);
+      b.rect(X + FIRE_AT.x - 7, y, Math.max(1, Math.round(14 * Math.min(1, F.heat))), 2, FIRE[F.heat > 0.7 ? 4 : 3]);
     }
     {
       const q = plan(S3), m = q ? recipe(S3, q.slot, q.tier).metal : S3.mineOpen - 1, n = S3.ingot[m];
-      if (n) drawIngots(b, X + 166, m, Math.ceil(Math.min(9, n / 6)));
+      if (n) drawIngots(b, X + 176, m, Math.ceil(Math.min(9, n / 6)));
     }
     for (const q of V3.rain) if (q.t > 0) {
       const u2 = q.t / 0.4, y = -PT2 + (CHIM.y + PT2) * u2 * u2;
       smallIcon(r, "ore", q.m, X + CHIM.x + q.x * (1 - u2 * 0.5), y, 0.8);
     }
-    {
-      const a = near(V3.anvil.x * 0.5, 80);
-      ink.anvil.shape(a, V3.forge.anvil, () => V3.forge.buildAnvil(a));
-    }
-    b.style(ST2.shop);
-    b.rect(X + ANVIL - 11, GY2 - 11, 22, 10, INK);
-    b.rect(X + ANVIL - 10, GY2 - 10, 20, 8, WOOD[1]);
-    b.rect(X + ANVIL - 10, GY2 - 10, 20, 1, WOOD[3]);
-    b.rect(X + ANVIL - 10, GY2 - 6, 20, 1, WOOD[0]);
-    ink.anvil.draw(b, X + ANVIL, GY2 - 10);
-    const u = V3.blow ?? -1, arm = g ? 1.35 : u < 0 ? 0.5 + Math.sin(t * 2) * 0.05 : u < 0.12 ? 0.22 : u < 0.6 ? 0.22 + 1.5 * Math.sin((u - 0.12) / 0.48 * Math.PI / 2) : 1.72 - 1.5 * ((u - 0.6) / 0.4) ** 3, bob = u >= 0 ? u < 0.15 ? 1 : 0 : Math.sin(t * 2.4) > 0.4 ? 1 : 0;
+    const u = V3.blow ?? -1, pose = g || u < 0 ? 0 : u < 0.22 || u > 0.94 ? 2 : 1;
     b.style(ST2.smith);
-    drawSmith(b, X + SMITH, GY2 - 2, arm, bob, t % 3.4 < 0.12, !!g);
+    drawSmith(b, X + SMITH, GY2 - 2, pose, u >= 0 ? 0 : Math.sin(t * 2.4) > 0.4 ? 1 : 0);
     if (J) {
       const k = Math.min(1, J.t / J.dur / 0.55);
       b.style(ST2.smith);
-      product(b, J.slot, J.tier, X + ANVIL - 2, 71 + Math.round(V3.anvil.x * 5), k, k < 1 || Math.sin(t * 9) > 0.6 ? FIRE : null);
+      product(b, J.slot, J.tier, X + ANVIL, TOP2 - 9 + Math.round(V3.anvil.x * 3), k, k < 1 || Math.sin(t * 9) > 0.6 ? FIRE : null);
     }
     if (g && p) {
-      const y = 44 + Math.round(Math.sin(t * 3) * 2), m = METAL[Math.min(6, g.tier)], c = X + SMITH - 14;
+      const y = 44 + Math.round(Math.sin(t * 3) * 2), m = METAL[Math.min(6, g.tier)], c = X + ANVIL;
       fx.style({ ...FL2.add, z: 0.36 });
       for (let i = 0; i < 8; i++) {
         const a = t * 0.5 + i * TAU29 / 8;
@@ -20137,15 +20913,15 @@ void main() {
     return wrap3;
   };
   function product(b, slot, tier, x, y, k = 1, ramp = null) {
-    const d = gearDots(slot, tier, ramp), X = Math.round(x) - 12, Y = Math.round(y) - 12, R6 = 5 + k * 14;
-    for (let j = 0; j < 24; j++) for (let i = 0; i < 24; ) {
-      const c = d[j * 24 + i], on = k >= 1 || (i - 11.5) ** 2 + (j - 11.5) ** 2 < R6 * R6;
+    const d = gearDots(slot, tier, ramp), H2 = GN / 2, X = Math.round(x) - H2, Y = Math.round(y) - H2, R6 = 5 + k * 16;
+    for (let j = 0; j < GN; j++) for (let i = 0; i < GN; ) {
+      const c = d[j * GN + i], on = k >= 1 || (i - (H2 - 0.5)) ** 2 + (j - (H2 - 0.5)) ** 2 < R6 * R6;
       if (c < 0 || !on) {
         i++;
         continue;
       }
       let n = i + 1;
-      while (n < 24 && d[j * 24 + n] === c && (k >= 1 || (n - 11.5) ** 2 + (j - 11.5) ** 2 < R6 * R6)) n++;
+      while (n < GN && d[j * GN + n] === c && (k >= 1 || (n - (H2 - 0.5)) ** 2 + (j - (H2 - 0.5)) ** 2 < R6 * R6)) n++;
       b.rect(X + i, Y + j, n - i, 1, c);
       i = n;
     }

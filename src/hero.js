@@ -63,8 +63,8 @@ function grid() {
 }
 
 export function createHeroFig(gear) {
-  const f = grid(), own = (k) => (gear[k] ? gear[k].tier : -1), edge = gear.sword ? wornSword(own('sword')) : null, hat = gear.helm ? wornHelm(own('helm')) : null, suit = gear.armor ? wornArmor(own('armor'), BODY, BOOT, HC) : null, ribbon = gear.charm ? { ...RIBBON, pal: ribbonOf(own('charm')) } : RIBBON;
-  const body = suit?.body ?? BODY, boot = suit?.boot ?? BOOT, padN = suit?.near ?? PAULDRON, padF = suit?.far ?? PAULDRON_F, plain = [HC.v, HC.w, HC.W], blade = (u, v, a) => (edge ? f.sword(u, v, a, edge) : f.blade(u, v, a, 12.5, 2, plain));
+  const f = grid(), own = (k) => (gear[k] ? gear[k].tier : -1), edge = gear.sword ? wornSword(own('sword')) : null, hat = gear.helm ? wornHelm(own('helm')) : null, suit = gear.armor ? wornArmor(own('armor'), BOOT) : null, ribbon = gear.charm ? { ...RIBBON, pal: ribbonOf(own('charm')) } : RIBBON;
+  const boot = suit?.boot ?? BOOT, plain = [HC.v, HC.w, HC.W], blade = (u, v, a) => (edge ? f.sword(u, v, a, edge) : f.blade(u, v, a, 12.5, 2, plain));
   const pose = { sy: 1, sx: 1, shear: 0, rot: 0, turn: 1 };
   /** @param {any} h battle.hero @param {number} time @param {number} sq 탄력 @param {number} trail 머리칼이 뒤로 날리는 정도 */
   function build(h, time, sq, trail) {
@@ -91,11 +91,11 @@ export function createHeroFig(gear) {
     if (suit?.cape) f.sprite(suit.cape, -T * 2, bob + T * 2, -T * 0.75, -3, 13, (u, v) => [sin(w * 0.9 - v * 0.45) * near(13 - v) * 0.9, 0]);
     f.sprite(PONY, hu, bob + hv, -T * 0.95, -6, 30, (u, v) => { const r = near(30 - v); return [sin(w * 0.8 + v * 0.3) * r * (0.5 + T), sin(w * 0.6 + u * 0.4) * r * 0.3]; });
     f.sprite(boot, fu - 7.5, fv); f.sprite(boot, nu, nv);
-    f.sprite(padF, 0, bob); f.sprite(body, 0, bob);
+    if (!suit) f.sprite(PAULDRON_F, 0, bob); f.sprite(BODY, 0, bob); if (suit) f.sprite(suit.plate, 0, bob);
     const up = Math.max(0, sin(arm)), L = 4.5 + up * 9, au = 6 + cos(arm) * L + up * 4, av = 12 + bob + sin(arm) * L, swing = arm > 0.2 || Math.abs(arm) < 0.6;
-    if (!swing) { blade(au, av, bl); f.sprite(padN, 0, bob); f.dot(au, av, 1.6, HC.w); }
+    if (!swing) { blade(au, av, bl); if (!suit) f.sprite(PAULDRON, 0, bob); f.dot(au, av, 1.6, HC.w); }
     f.sprite(HEAD, hu, bob + hv); if (hat) f.sprite(hat, hu, bob + hv); if (!hat || gear.helm.tier < 2) f.sprite(ribbon, hu, bob + hv);
-    if (swing) { f.sprite(padN, 1, bob); blade(au + 1.5, av, bl); f.dot(au + 1.5, av, 1.7, HC.w); }
+    if (swing) { if (!suit) f.sprite(PAULDRON, 1, bob); blade(au + 1.5, av, bl); f.dot(au + 1.5, av, 1.7, HC.w); }
     f.sprite(SHIELD, su, bob + sv, sa, -8, 8);
   }
   return { fig: f, build };
