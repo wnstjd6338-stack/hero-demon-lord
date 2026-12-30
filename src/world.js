@@ -2,9 +2,10 @@
 // 화면은 240 x 200 도트. 용사(36도트)와 같은 크기의 도트, 한 도트 외곽선, 서너 단계의 평평한 색만 씁니다.
 import { rampFrom, skyGradient, starField, Plate, hash2, paintLobes, mottled, Z } from './px.js';
 
-export const VW = 240, VH = 200, ROOMS = 4, WW = VW * ROOMS;
+/** SHOW는 꼭 보여야 하는 높이, VH는 긴 화면에서 드러나는 암반까지 */
+export const VW = 240, VH = 420, SHOW = 232, ROOMS = 4, WW = VW * ROOMS;
 export const GY = 96;                          // 지상의 땅 높이
-export const TOP = 114, FY = 190;              // 지하 방의 천장과 바닥
+export const TOP = 114, FY = 190, FY0 = 226;   // 지하 방의 천장과 바닥. 파는 땅은 더 깊습니다
 export const roomX = (i) => i * VW;
 
 // ---- 공통 색 ----
@@ -49,7 +50,7 @@ export const biomeColors = (b) => [b.sky, b.cloud, b.far, b.mid, b.near, b.groun
 const noise1 = (x, seed, s) => { const i = Math.floor(x / s), f = x / s - i, k = f * f * (3 - 2 * f); return hash2(i, seed, 1) * (1 - k) + hash2(i + 1, seed, 1) * k; };
 /** 방의 안쪽인가 */
 export function inRoom(x, y) {
-  const i = Math.floor(x / VW), u = x - i * VW, side = 14; if (y >= FY || i < 0 || i >= ROOMS) return false;
+  const i = Math.floor(x / VW), u = x - i * VW, side = 14; if (y >= (i === 0 ? FY0 : FY) || i < 0 || i >= ROOMS) return false;
   if (i === 0) return y >= TOP && u >= 14 && u < 226; if (u < side || u >= VW - side) return false;   // 첫 방은 천벌로 파는 땅이 꽉 차는 네모
   const d = Math.abs(u + 0.5 - 120) / (120 - side), arch = d ** 4 * 16;
   return y > TOP + arch - 4;
@@ -120,10 +121,10 @@ export function stages(biome, mineTier, seed = 3) {
       const [e, id, vx, vy] = stone(x, y, 16, 11, seed); P.put(x, y, e < 0.13 ? ROCK[0] : vx + vy < -0.34 ? ROCK[id > 0.6 ? 3 : 2] : id > 0.72 ? ROCK[2] : ROCK[1]);
     }
     for (let x = 0; x < WW; x++) { const h = k === 'tower' ? 4 : 3 + Math.round(noise1(x, 77, 3) * 3); P.brush({ z: Z.SURFACE - 0.01 }); for (let y = 0; y < h; y++) P.put(x, GY + y, b.top[y === 0 ? 4 : y < h - 1 ? 3 : 2]); P.put(x, GY + h, INK); }
-    for (let i = 0; i < 30; i++) { const x = Math.round(hash2(i, seed, 8) * 228 + 6), y = Math.round(GY + 22 + hash2(i, seed, 9) * 80); if (!solid(x - 4, y) || !solid(x + 4, y) || !solid(x, y - 4) || y > VH - 5) continue; P.poly([[x - 3, y + 0.5], [x + 0.5, y - 3], [x + 4, y + 0.5], [x + 0.5, y + 4]], INK); P.poly([[x - 2, y + 0.5], [x + 0.5, y - 2], [x + 3, y + 0.5], [x + 0.5, y + 3]], ore[2]); P.put(x, y - 1, ore[4]); P.put(x - 1, y, ore[3]); }
+    for (let i = 0; i < 74; i++) { const x = Math.round(hash2(i, seed, 8) * 228 + 6), y = i < 30 ? Math.round(GY + 22 + hash2(i, seed, 9) * 80) : Math.round(FY0 + 10 + hash2(i, seed, 9) * 180); if (!solid(x - 4, y) || !solid(x + 4, y) || !solid(x, y - 4) || y > VH - 5) continue; P.poly([[x - 3, y + 0.5], [x + 0.5, y - 3], [x + 4, y + 0.5], [x + 0.5, y + 4]], INK); P.poly([[x - 2, y + 0.5], [x + 0.5, y - 2], [x + 3, y + 0.5], [x + 0.5, y + 3]], ore[2]); P.put(x, y - 1, ore[4]); P.put(x - 1, y, ore[3]); }
     // 방의 뒷벽: 평평한 벽에 드문드문 벽돌
     tones(P, Z.WALL);
-    for (let y = TOP - 6; y <= FY; y++) for (let x = 0; x < WW; x++) { if (!inRoom(x, y)) { if (inRoom(x - 1, y) || inRoom(x + 1, y) || inRoom(x, y + 1) || inRoom(x, y - 1)) { P.brush({ z: Z.SURFACE - 0.01 }); P.put(x, y, INK); P.brush({ z: Z.WALL }); } continue; }
+    for (let y = TOP - 6; y <= FY0; y++) for (let x = 0; x < WW; x++) { if (!inRoom(x, y)) { if (inRoom(x - 1, y) || inRoom(x + 1, y) || inRoom(x, y + 1) || inRoom(x, y - 1)) { P.brush({ z: Z.SURFACE - 0.01 }); P.put(x, y, INK); P.brush({ z: Z.WALL }); } continue; }
       const i = Math.floor(x / VW), t = i === 3 ? [STONE[0], 0x4c4868, 0x6c688c] : [CAVE[1], CAVE[0], CAVE[2]]; let c = t[0];
       if (i === 0) { const n = noise1(x + y * 0.6, 91, 23) + noise1(y * 1.4 - x * 0.3, 17, 11) * 0.6, h = hash2(x, y, seed + 9); c = n < 0.62 ? NIGHT[0] : n < 1 ? NIGHT[1] : CAVE[0]; if (h < 0.004) c = HOLY[0]; else if (h < 0.014) c = CAVE[2]; } else { const r = Math.floor(y / 7), u = x + (r & 1) * 8, q = Math.floor(u / 16), h = hash2(q, r, seed + i); if (h < 0.3) c = y % 7 === 6 || u % 16 === 0 ? t[1] : y % 7 === 0 ? t[2] : h < 0.12 ? t[2] : t[0]; }
       if (!inRoom(x, y - 3) || !inRoom(x - 3, y) || !inRoom(x + 3, y)) c = i ? t[1] : NIGHT[0]; P.put(x, y, c); }

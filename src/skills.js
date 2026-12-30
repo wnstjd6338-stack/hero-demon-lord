@@ -38,11 +38,13 @@ for (let k = 0; k < 6; k++) {
   add('mine', `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ['orb', k + 1], RANKS[k + 1], `신의 격이 오릅니다. 천벌의 위력이 ${PICK[k]}배가 됩니다`, { dmg: PICK[k], pick: 1 });
   for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add('mine', n[0], x, y, from, mineCost(k, m), [n[1], n[1] === 'ore' ? k : 0], n[2], n[3], n[4]);
 }
+// 새 광석은 신의 격을 올린 다음 신성석으로 엽니다
+[['철', 1], ['은', 1.6], ['미스릴', 2], ['아다만트', 2], ['오리하르콘', 1.2]].forEach(([ore, m], i) => { const k = i + 1; const r = k < 5 ? k : 6; add('mine', `vein${k}`, -1, -2 * r, `pick${r}${i ? ` vein${i}` : ''}`, mineCost(k, m), ['ore', k], `${ore} 광맥`, `새로운 땅에 ${ore} 광맥이 묻힙니다. 땅도 그만큼 단단해집니다`, { open: 1 }); });
 add('mine', 'quick2', 4, -1, 'quick1', mineCost(0, 2.4), ['hourglass', 0], '불같은 성미', '천벌이 15% 더 빨라집니다', { quick: 0.15 });
 add('mine', 'stone1', 4, -3, 'quick2', mineCost(1, 2.4), ['stone', 0], '신성석 감별', '신성석을 40% 더 얻습니다', { stone: 0.4 });
-add('mine', 'self1', 4, -5, 'stone1', mineCost(2, 2.4), ['eye', 0], '저절로 내리는 천벌', '누르지 않아도 광맥을 찾아 천벌이 떨어집니다', { self: 1 });
+add('mine', 'self1', 4, -5, 'stone1', mineCost(2, 2.4), ['eye', 0], '스스로 겨누는 천벌', '손을 놓고 있으면 천벌이 스스로 광맥을 찾아갑니다', { self: 1 });
 add('mine', 'quick3', 4, -7, 'self1', mineCost(3, 2.4), ['hourglass', 0], '찰나의 심판', '천벌이 20% 더 빨라집니다', { quick: 0.2 });
-add('mine', 'genesis', 0, -13, 'pick6 reach4', mineCost(6, 1.6), ['orb', 6], '천지개벽', '천벌을 내릴 때마다 운석이 쏟아지고, 광석을 2배로 얻습니다', { dmg: 20, doom: 1, ore: 1, pick: 1 });
+add('mine', 'genesis', 0, -13, 'pick6 reach4', mineCost(6, 1.1), ['orb', 6], '천지개벽', '천벌을 내릴 때마다 운석이 쏟아지고, 광석을 2배로 얻습니다', { dmg: 20, doom: 1, ore: 1, pick: 1 });
 
 /** 없앤 능력(채광, 맨손, 피버, 젓가락)의 값: 예전 기록에 신성석으로 돌려줍니다 */
 export const REFUND = Object.fromEntries(Object.entries({ eye2: [0, 3], combo1: [0, 1.8], calm1: [0, 3], twin1: [1, 1.8], twin2: [1, 3], crush1: [2, 1.8], crush2: [2, 3], triple: [3, 1.8], combo2: [3, 3], keep: [3, 3], quake1: [4, 1.8], quake2: [4, 3], smash1: [5, 1.8], smash2: [5, 3], short1: [0, 2.4], short2: [1, 2.4], short3: [2, 2.4], short4: [3, 2.4], fspirit: [4, 3], hand1: [0, 1.8], hand2: [0, 3], chop1: [1, 1], fgain1: [0, 3], flen1: [1, 1.8], fpow1: [1, 3], fgain2: [2, 2], fore: [2, 3], flen2: [3, 2], fpow2: [3, 3], fleft: [3, 2.4], fgain3: [4, 2], fgold: [4, 3], grip1: [0, 1.8], grip2: [0, 3], room1: [0, 1.8], chain1: [1, 1.8], chop2: [1, 3], many1: [1, 1.8], pull1: [2, 1.8], pull2: [2, 3], spirit1: [2, 1.8], spirit2: [2, 3], chop3: [3, 1.8], room2: [3, 1.8], many2: [3, 3], pull3: [4, 1.8], press: [4, 3], spirit3: [4, 1.8], pull4: [5, 1.8], many3: [5, 3], spirit4: [5, 3] }).map(([id, [k, m]]) => [id, round(mineCost(k, m))]));

@@ -7,7 +7,7 @@ export function createTree(G, D) {
   let x = 0, y = 0, k = 1, sel = /** @type {any} */ (null), open = false, seen = '', placed = false;
   // 선과 마디를 한 번만 만들고, 뒤로는 상태만 바꿉니다
   const mid = (a, b) => (a.x === b.x || a.y === b.y ? `M${a.x * U} ${a.y * U}L${b.x * U} ${b.y * U}` : `M${a.x * U} ${a.y * U}V${(a.y + b.y) / 2 * U}H${b.x * U}V${b.y * U}`);
-  let svg = ''; for (const n of D.NODES) for (const p of n.from.length ? n.from : ['root']) svg += `<path data-l="${p}>${n.id}" d="${mid(p === 'root' ? { x: 0, y: 0 } : D.NODE[p], n)}" stroke="${color[n.branch]}"/>`;
+  let svg = ''; for (const n of D.NODES) for (const p of n.from.length ? n.from.filter((p) => !p.startsWith('vein')) : ['root']) svg += `<path data-l="${p}>${n.id}" d="${mid(p === 'root' ? { x: 0, y: 0 } : D.NODE[p], n)}" stroke="${color[n.branch]}"/>`;
   world.innerHTML = `<svg width="1" height="1" aria-hidden="true">${svg}</svg><div class="node root" style="left:${-HALF}px;top:${-HALF}px">${icon('faith', 0, 33)}</div>` + D.NODES.map((n) => `<button class="node" data-act="node:${n.id}" data-key="node:${n.id}" style="left:${n.x * U - HALF}px;top:${n.y * U - HALF}px;--c:${color[n.branch]}"></button>`).join('');
   for (const e of world.querySelectorAll('button')) els.set(/** @type {any} */ (e).dataset.key.slice(5), e);
   for (const e of world.querySelectorAll('path')) lines.set(e.dataset.l, e);
@@ -22,7 +22,7 @@ export function createTree(G, D) {
   function draw() {
     if (!open) return; const sts = D.NODES.map(state), sig = `${sts.join()}|${sel?.id}|${f(S.stone)}`; if (sig === seen) return; seen = sig;
     D.NODES.forEach((n, i) => { const e = els.get(n.id), st = sts[i], key = `${st}${sel === n}`; if (e.dataset.st !== key) { e.dataset.st = key; e.className = `node ${st}${sel === n ? ' sel' : ''}`; e.disabled = st === 'off'; e.setAttribute('aria-label', st === 'dark' ? '아직 모르는 능력' : `${n.name}, ${{ own: '해금함', buy: '해금 가능', next: '재화 부족' }[st] ?? ''}`); e.innerHTML = st === 'dark' ? '<b>?</b>' : `${icon(n.icon[0], n.icon[1], 33)}${st === 'own' ? '' : `<span>${f(n.cost)}</span>`}`; }
-      for (const p of n.from.length ? n.from : ['root']) lines.get(`${p}>${n.id}`).setAttribute('class', st === 'own' ? 'on' : st === 'off' ? 'off' : have(p) ? 'half' : 'dim'); });
+      for (const p of n.from.length ? n.from : ['root']) lines.get(`${p}>${n.id}`)?.setAttribute('class', st === 'own' ? 'on' : st === 'off' ? 'off' : have(p) ? 'half' : 'dim'); });
     $('#t-coins').innerHTML = `<span>${icon('stone', 0, 22)}<em>신성석</em> <b>${f(S.stone)}</b></span>`;
     $('#t-jump').innerHTML = D.BRANCHES.map((b) => { const l = D.NODES.filter((n) => n.branch === b.id), can = l.some((n) => D.canUnlock(S, n)); return `<button data-act="branch:${b.id}" data-key="branch:${b.id}" style="--c:${b.color}" class="${can ? 'can' : ''}">${b.name}<small>${l.filter((n) => S.tree[n.id]).length}/${l.length}</small></button>`; }).join('');
     if (!sel) { card.innerHTML = '<p>능력을 누르면 설명이 나옵니다. 앞 능력을 해금하면 다음 능력이 드러납니다.</p>'; return; }
@@ -46,6 +46,8 @@ export function createTree(G, D) {
   return {
     show(v) { if (v === open) return; open = v; box.hidden = !v; $('#app').classList.toggle('treeing', v); pts.clear(); if (v) { seen = ''; if (!placed) { placed = true; if (innerWidth < 640) k = 0.85; } put(); draw(); } },
     draw, pick(id) { sel = sel?.id === id && !D.canUnlock(S, sel) ? null : D.NODE[id]; draw(); },
+    /** 그 능력을 바로 보여 줍니다 */
+    reveal(id) { sel = D.NODE[id]; look(sel); draw(); },
     jump(id) { sel = front(id); look(sel); draw(); }, zoom: (d) => zoom(k * (d > 0 ? 1.25 : 0.8)),
     unlock() { if (!sel || !G.unlock(sel.id)) return; const e = els.get(sel.id); draw(); e.classList.add('pop1'); setTimeout(() => e.classList.remove('pop1'), 450); },
   };

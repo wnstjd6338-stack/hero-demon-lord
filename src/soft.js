@@ -9,11 +9,12 @@ const abgr = (c) => (0xff000000 | (c & 255) << 16 | (c & 0xff00) | c >> 16 & 255
 const lab = (r, g, b) => { const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b); return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]; };
 const RECT = 0, TRI = 1, DISC = 2, RING = 3, GLOW = 4, LINE = 5, REC = 12;
 
-export function createSoft(canvas, W, H) {
+/** top: 위로 더 보여 줄 하늘의 줄 수 */
+export function createSoft(canvas, W, H, top = 0) {
   const g2 = canvas.getContext('2d', { alpha: false }), img = g2.createImageData(W, H), out = new Uint32Array(img.data.buffer), N = W * H;
   const col = new Uint32Array(N), zb = new Uint8Array(N), bgC = new Uint32Array(N), bgZ = new Uint8Array(N);
   const lr = new Float32Array(N), lg = new Float32Array(N), lb = new Float32Array(N), hit = new Uint8Array(N), touched = new Int32Array(N); let nt = 0;
-  let layers = [], bgKey = '', ox = 0;
+  let layers = [], bgKey = '', ox = 0; const oy = -top;
   // ---- 팔레트 ----
   let pal = [], palLab = new Float32Array(0), exact = new Map(); const lut = new Uint32Array(SIDE ** 3);
   const nearest = (r, g, b) => { const [L, A, B] = lab(r, g, b); let best = 0, d = 1e9; for (let i = 0; i < pal.length; i++) { const x = L - palLab[i * 3], y = A - palLab[i * 3 + 1], z = B - palLab[i * 3 + 2], e = x * x + y * y + z * z; if (e < d) { d = e; best = i; } } return pal[best]; };
@@ -37,17 +38,17 @@ export function createSoft(canvas, W, H) {
   const batch = {
     /** 미리 팔레트에 맞춘 색으로 된 그림을 통째로 찍습니다 (0은 투명). stamp는 팔레트가 바뀌었는지 보는 표 */
     color: (c) => snap(c), stamp: () => exact,
-    image(p, w, h, x, y) { x = Math.round(x - ox); const a = Math.max(0, -x), b = Math.min(w, W - x); for (let j = Math.max(0, -y); j < h && y + j < H; j++) for (let i = a, q = j * w + a, k = (y + j) * W + x + a; i < b; i++, q++, k++) if (p[q] && Z <= zb[k]) { zb[k] = Z; col[k] = p[q]; } return batch; },
+    image(p, w, h, x, y) { x = Math.round(x - ox); y -= oy; const a = Math.max(0, -x), b = Math.min(w, W - x); for (let j = Math.max(0, -y); j < h && y + j < H; j++) for (let i = a, q = j * w + a, k = (y + j) * W + x + a; i < b; i++, q++, k++) if (p[q] && Z <= zb[k]) { zb[k] = Z; col[k] = p[q]; } return batch; },
     style(s) { if (s !== style) { style = s; Z = s._zb; } return batch; },
-    rect(x, y, w, h, c) { if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; } x -= ox; const x0 = Math.ceil(x - 0.5), x1 = Math.ceil(x + w - 0.5), y1 = Math.ceil(y + h - 0.5), k = snap(c); for (let j = Math.ceil(y - 0.5); j < y1; j++) span(j, x0, x1, k); return batch; },
-    tri(ax, ay, bx, by, cx, cy, c) { P[0] = ax - ox; P[1] = ay; P[2] = bx - ox; P[3] = by; P[4] = cx - ox; P[5] = cy; fill(3, span, snap(c)); return batch; },
-    poly(p, c) { const n = p.length >> 1; for (let i = 0; i < n; i++) { P[i * 2] = p[i * 2] - ox; P[i * 2 + 1] = p[i * 2 + 1]; } fill(n, span, snap(c)); return batch; },
-    ellipse(x, y, rx, ry, rot, c) { rx = Math.max(0.5, rx); ry = Math.max(0.5, ry); x -= ox; const k = snap(c), y1 = Math.floor(y + ry - 0.5); for (let j = Math.ceil(y - ry - 0.5); j <= y1; j++) { const v = (j + 0.5 - y) / ry, h = rx * Math.sqrt(Math.max(0, 1 - v * v)); span(j, Math.ceil(x - h - 0.5), Math.floor(x + h - 0.5) + 1, k); } return batch; },
+    rect(x, y, w, h, c) { if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; } x -= ox; y -= oy; const x0 = Math.ceil(x - 0.5), x1 = Math.ceil(x + w - 0.5), y1 = Math.ceil(y + h - 0.5), k = snap(c); for (let j = Math.ceil(y - 0.5); j < y1; j++) span(j, x0, x1, k); return batch; },
+    tri(ax, ay, bx, by, cx, cy, c) { P[0] = ax - ox; P[1] = ay - oy; P[2] = bx - ox; P[3] = by - oy; P[4] = cx - ox; P[5] = cy - oy; fill(3, span, snap(c)); return batch; },
+    poly(p, c) { const n = p.length >> 1; for (let i = 0; i < n; i++) { P[i * 2] = p[i * 2] - ox; P[i * 2 + 1] = p[i * 2 + 1] - oy; } fill(n, span, snap(c)); return batch; },
+    ellipse(x, y, rx, ry, rot, c) { rx = Math.max(0.5, rx); ry = Math.max(0.5, ry); x -= ox; y -= oy; const k = snap(c), y1 = Math.floor(y + ry - 0.5); for (let j = Math.ceil(y - ry - 0.5); j <= y1; j++) { const v = (j + 0.5 - y) / ry, h = rx * Math.sqrt(Math.max(0, 1 - v * v)); span(j, Math.ceil(x - h - 0.5), Math.floor(x + h - 0.5) + 1, k); } return batch; },
   };
 
   // ---- 반투명한 붓: 적어 두었다가 불투명한 것이 다 놓인 뒤 그립니다 ----
   let rec = new Float64Array(REC * 2048), nr = 0, fz = 0, fadd = 0;
-  const put = (t, a, b, c, d, e, f, color, al) => { if (!(al > 0)) return fx; if ((nr + 1) * REC > rec.length) { const n = new Float64Array(rec.length * 2); n.set(rec); rec = n; } const i = nr++ * REC; rec[i] = t; rec[i + 1] = a; rec[i + 2] = b; rec[i + 3] = c; rec[i + 4] = d; rec[i + 5] = e; rec[i + 6] = f; rec[i + 7] = color; rec[i + 8] = al; rec[i + 9] = fz; rec[i + 10] = fadd; return fx; };
+  const put = (t, a, b, c, d, e, f, color, al) => { if (!(al > 0)) return fx; b -= oy; if (t === RECT || t === LINE || t === TRI) d -= oy; if (t === TRI) f -= oy; if ((nr + 1) * REC > rec.length) { const n = new Float64Array(rec.length * 2); n.set(rec); rec = n; } const i = nr++ * REC; rec[i] = t; rec[i + 1] = a; rec[i + 2] = b; rec[i + 3] = c; rec[i + 4] = d; rec[i + 5] = e; rec[i + 6] = f; rec[i + 7] = color; rec[i + 8] = al; rec[i + 9] = fz; rec[i + 10] = fadd; return fx; };
   const fx = {
     style(s) { fz = Math.max(1, Math.round(s.z * 255)); fadd = s.blend === 'add' ? 1 : 0; return fx; },
     rect(x, y, w, h, c, a = 1) { return w > 0 && h > 0 ? put(RECT, x - ox, y, x - ox + w, y + h, 0, 0, c, a) : fx; },
@@ -88,10 +89,10 @@ export function createSoft(canvas, W, H) {
 
   function background(cam) {
     const at = layers.map((l) => Math.max(0, Math.min(l.w - W, Math.floor(cam * l.par)))), key = at.join(); if (key === bgKey) return; bgKey = key; bgC.fill(0xff000000); bgZ.fill(255);
-    layers.forEach((l, q) => { const s = at[q], all = l.solid; for (let y = 0; y < Math.min(H, l.h); y++) { const a = y * l.w + s, b = y * W; if (all) { bgC.set(l.c.subarray(a, a + W), b); bgZ.set(l.z.subarray(a, a + W), b); } else for (let x = 0; x < W; x++) { const c = l.c[a + x]; if (c) { bgC[b + x] = c; bgZ[b + x] = l.z[a + x]; } } } });
+    layers.forEach((l, q) => { const s = at[q], all = l.solid; for (let y = 0; y < Math.min(H, l.h - oy); y++) { const v = y + oy, a = (v < 0 ? -v & 1 : v) * l.w + s, b = y * W; if (all) { bgC.set(l.c.subarray(a, a + W), b); bgZ.set(l.z.subarray(a, a + W), b); } else for (let x = 0; x < W; x++) { const c = l.c[a + x]; if (c) { bgC[b + x] = c; bgZ[b + x] = l.z[a + x]; } } } });
   }
   return {
-    width: W, height: H, batch, fx, ui,
+    width: W, height: H, top, batch, fx, ui,
     /** 배경과 그 팔레트: 층마다 색을 미리 팔레트에 맞춰 둡니다 (뒤에서 앞으로) */
     setScene(baked, colors) {
       pal = [...new Set(colors)].map(abgr); palLab = new Float32Array(pal.length * 3); pal.forEach((c, i) => palLab.set(lab(LIN[c & 255], LIN[c >> 8 & 255], LIN[c >> 16 & 255]), i * 3)); exact = new Map(); lut.fill(0); bgKey = '';

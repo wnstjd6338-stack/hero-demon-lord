@@ -1,17 +1,17 @@
 // 천벌 채굴의 규칙: 땅은 도트 하나하나가 흙, 돌, 광석 알갱이입니다. 신이 내리쳐 부수면 알갱이가 흘러내려 바닥의 주머니로 모입니다.
 // 화면을 모르므로 게임(main.js)과 밸런스 점검(tools/balance.mjs)이 같은 것을 씁니다. 좌표는 땅 안의 칸.
 import * as D from './data.js';
-export const GW = 212, GH = 76, OX = 14, OY = 114;          // 땅의 크기와, 방 안에서의 자리(도트)
+export const GW = 212, GH = 112, OX = 14, OY = 114;          // 땅의 크기와, 방 안에서의 자리(도트)
 export const DIRT = 1, STONE = 2, ORE = 3, GOLDEN = 16;     // 칸의 종류. 광석은 ORE + 종류, 황금 광석은 GOLDEN을 더합니다
 const CAVE = { x: GW / 2, rx: 36, ry: 34 }, N = GW * GH, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const isOre = (k) => (k & 15) >= ORE;
 
 export function createGround(S, on, rnd = Math.random) {
   const kind = new Uint8Array(N), loose = new Uint8Array(N), tone = new Uint8Array(N), seen = new Uint8Array(N), hurt = new Float32Array(N), mark = new Uint8Array(N), queue = new Int32Array(N);
-  let solid = 0, total = 1, grains = 0, cd = 0, sand = 0, dirty = false, checkT = 0, end = 0, flip = false, blows = 0, want = false;
+  let solid = 0, total = 1, grains = 0, cd = 0, sand = 0, dirty = false, checkT = 0, end = 0, flip = false, blows = 0;
   const bank = new Float64Array(12);                        // 이번 틱에 바닥에 닿은 알갱이: 광석마다, 뒤의 여섯은 황금
   const F = {
-    kind, loose, tone, seen, hurt, meteors: /** @type {any[]} */ ([]), dwarves: /** @type {any[]} */ ([]), hand: { on: false, x: GW / 2, y: 30 }, flow: 120, age: 0,
+    kind, loose, tone, seen, hurt, meteors: /** @type {any[]} */ ([]), dwarves: /** @type {any[]} */ ([]), hand: { x: GW / 2, y: GH - 42, vx: 0, vy: 0, idle: 0, goal: /** @type {any} */ (null) }, flow: 120, age: 0,
     /** 이번 지층에서 부순 정도 0~1 */ get done() { return clamp((1 - solid / total) / (1 - D.LEFT), 0, 1); },
     get ending() { return end > 0; },
     /** 새 지층을 만듭니다 */
@@ -20,7 +20,7 @@ export function createGround(S, on, rnd = Math.random) {
       for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) tone[y * GW + x] = clamp(Math.floor((Math.sin((y + Math.sin(x * 0.045 + a) * 5 + Math.sin(x * 0.11 + b) * 2) * 0.33) + 1) * 1.1 + rnd() * 1.6), 0, 3);
       const blob = (x, y, r, k) => { const p = rnd() * 6; for (let j = -r - 2; j <= r + 2; j++) for (let i = -r - 2; i <= r + 2; i++) { const X = Math.round(x + i), Y = Math.round(y + j); if (X < 0 || Y < 0 || X >= GW || Y >= GH) continue; const t = Math.atan2(j, i); if (Math.hypot(i, j) <= r * (0.86 + 0.18 * Math.sin(t * 3 + p) + 0.1 * Math.sin(t * 5 + p))) kind[Y * GW + X] = k; } };
       for (let i = 0; i < 17; i++) blob(rnd() * GW, rnd() * GH, 3 + Math.floor(rnd() * 6), STONE);
-      const goal = N * 0.075 * (1 + D.stats(S).vein); let n = 0;
+      const goal = N * 0.085 * (1 + D.stats(S).vein); let n = 0;
       for (let guard = 0; n < goal && guard < 200; guard++) {   // 광맥: 구불구불 이어지는 한 줄기
         const m = D.oreAt(S, rnd), k = ORE + m + (rnd() < D.stats(S).gold ? GOLDEN : 0); let x = rnd() * GW, y = rnd() * GH, t = rnd() * 6.3; for (let q = 8 + rnd() * 20; q > 0; q--) { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = Math.round(x) + i, Y = Math.round(y) + j; if (X < 0 || Y < 0 || X >= GW || Y >= GH || (i && j && rnd() < 0.55)) continue; const c = Y * GW + X; if (!isOre(kind[c])) n++; kind[c] = k; } t += (rnd() - 0.5) * 1.3; x += Math.cos(t) * 1.6; y += Math.sin(t) * 1.2; }
       }
@@ -42,13 +42,16 @@ export function createGround(S, on, rnd = Math.random) {
       on('strike', { pts, n, ores, r });
     },
     /** 점검용: 칸 하나를 놓습니다 */ put(x, y, k, free = false) { const i = y * GW + x; if (loose[i]) grains--; else if (kind[i]) solid--; kind[i] = k; loose[i] = free && k ? 1 : 0; if (free && k) grains++; else if (k) solid++; },
-    down(x, y) { F.hand.on = want = true; F.move(x, y); }, move(x, y) { F.hand.x = clamp(x, 0, GW - 1); F.hand.y = clamp(y, 0, GH - 1); }, up() { F.hand.on = false; },
+    /** 조준점: 바로 옮기거나, 조이스틱과 키보드로 밉니다(길이 0~1) */ move(x, y) { const h = F.hand; h.x = clamp(x, 0, GW - 1); h.y = clamp(y, 0, GH - 1); h.idle = 0; }, push(x, y) { F.hand.vx = x; F.hand.vy = y; },
     /** 스스로 고른 자리: 보이는 광석 가운데 가깝고 아래가 트인 곳(그래야 흘러내립니다), 없으면 빈 곳과 맞닿은 땅 */
     aim(from = F.hand) { let c = -1, low = 1e9; for (let x = 0; x < GW; x++) for (let y = GH - 1, n = 0, foot = 0; y >= 0; y--) { const i = y * GW + x, k = kind[i]; if (!k || (loose[i] && !n)) continue; if (seen[i] && (k & 15) >= ORE) { const s = Math.hypot(x - from.x, y - from.y) + n * 2.5; if (s < low) { low = s; c = n && n < 14 ? foot : loose[i] ? c : i; } } if (!loose[i]) { if (!n) foot = i; n++; } } if (c >= 0) return [c % GW, Math.floor(c / GW)]; let b = null, best = 1e9; for (let k = 0; k < 400; k++) { const i = Math.floor(rnd() * N); if (!kind[i] || loose[i]) continue; const x = i % GW, y = Math.floor(i / GW), d = Math.abs(x - CAVE.x) + (GH - y) * 0.6 + (open(x, y) ? 0 : 150); if (d < best) { best = d; b = [x, y]; } } return b ?? [CAVE.x, 10]; },
     tick(dt) {
       const st = D.stats(S); cd = Math.max(0, cd - dt); F.age += dt;
       if (end > 0) { if ((end -= dt) <= 0) { for (let i = 0; i < N; i++) if (kind[i] && isOre(kind[i])) keep(kind[i]); pay(); S.layer++; F.layer(); return; } }
-      else if (cd <= 0) { if (F.hand.on || want) { want = false; F.strike(F.hand.x, F.hand.y); } else if (st.self) { const q = F.aim(); F.hand.x = q[0]; F.hand.y = q[1]; F.strike(q[0], q[1]); } }
+      else {
+        const h = F.hand; if (h.vx || h.vy) F.move(h.x + h.vx * D.AIM_SPEED * dt, h.y + h.vy * D.AIM_SPEED * dt); else if ((h.idle += dt) > 1 && st.self && h.goal) { const dx = h.goal[0] - h.x, dy = h.goal[1] - h.y, l = Math.hypot(dx, dy), v = Math.min(1, D.AIM_SPEED * 1.5 * dt / (l || 1)); h.x += dx * v; h.y += dy * v; }
+        if (cd <= 0) { F.strike(h.x, h.y); if (st.self) h.goal = F.aim(); }   // 천벌은 저절로 떨어지고, 사람은 겨누기만 합니다
+      }
       for (let i = F.meteors.length - 1; i >= 0; i--) { const m = F.meteors[i]; if ((m.t += dt) >= 0.3) { F.meteors.splice(i, 1); const r = 11 + D.reach(S) * 1.15, h = F.hit(m.x, m.y, r, 3); on('boom', { x: m.x, y: m.y, r, n: h.n }); } }
       while (F.dwarves.length < D.dwarfCount(S)) F.dwarves.push({ id: F.dwarves.length, x: CAVE.x + (F.dwarves.length % 2 ? 14 : -14), y: GH - 8, goal: -1, cool: rnd(), swing: 9, face: 1, walk: 0 }); if (F.dwarves.length > D.dwarfCount(S)) F.dwarves.length = D.dwarfCount(S); if (end <= 0) for (const d of F.dwarves) work(d, dt);
       if (dirty && (checkT += dt) > 0.22) { checkT = 0; dirty = false; settle(); }
@@ -78,8 +81,8 @@ export function createGround(S, on, rnd = Math.random) {
   let lastX = CAVE.x; const keep = (k) => { bank[(k & 15) - ORE + (k & GOLDEN ? 6 : 0)]++; };
   /** 바닥에 닿은 광석을 주머니에 넣습니다 */
   function pay() {
-    let ore = 0, stone = 0, best = -1, gold = false, count = 0, xp = 0; for (let k = 0; k < 12; k++) { const n = bank[k]; if (!n) continue; bank[k] = 0; const m = k % 6, l = D.pieceLoot(S, m, k > 5, rnd, n); S.ore[m] += l.ore; ore += l.ore; stone += l.stone; count += n; xp += n * D.oreXp(m, k > 5); if (m >= best) best = m; if (k > 5) gold = true; }
-    if (!count) return; S.stone += stone; const was = S.mineOpen, up = D.addXp(S, xp); on('store', { x: lastX, m: best, gold, ore, stone, count }); if (up) { const deeper = S.mineOpen > was; on('level', { deeper }); if (deeper) finish(); }
+    let ore = 0, stone = 0, best = -1, gold = false, count = 0; for (let k = 0; k < 12; k++) { const n = bank[k]; if (!n) continue; bank[k] = 0; const m = k % 6, l = D.pieceLoot(S, m, k > 5, rnd, n); S.ore[m] += l.ore; ore += l.ore; stone += l.stone; count += n; if (m >= best) best = m; if (k > 5) gold = true; }
+    if (!count) return; S.stone += stone; on('store', { x: lastX, m: best, gold, ore, stone, count });
   }
   /** 드워프: 가장 가까운 광맥으로 굴을 파고들어 갑니다 */
   function work(d, dt) {
@@ -88,5 +91,5 @@ export function createGround(S, on, rnd = Math.random) {
     let block = l < 6; for (let k = 2; k <= 6 && !block; k += 2) for (const o of [-3, 0, 3]) { const x = Math.round(d.x + ux * k - uy * o), y = Math.round(d.y + uy * k + ux * o); if (x >= 0 && y >= 0 && x < GW && y < GH && kind[y * GW + x] && !loose[y * GW + x]) { block = true; break; } }
     if (!block) { const v = Math.min(l, 26 * dt); d.x += ux * v; d.y += uy * v; d.walk = 1; } else if (d.cool <= 0) { d.cool = D.dwarfEvery(S); d.swing = 0; const k = Math.min(l, 5), h = F.hit(d.x + ux * k, d.y + uy * k, D.dwarfReach(S), D.dwarfForce(S)); on('dwarf', { d, x: d.x + ux * k, y: d.y + uy * k, n: h.n }); }
   }
-  F.layer(); return F;
+  F.finish = finish; F.layer(); return F;
 }
