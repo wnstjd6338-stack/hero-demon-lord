@@ -18184,8 +18184,9 @@ void main() {
       show("#a-forge", tab === "forge");
       show("#pile", tab === "mine");
       {
-        const l = S4.pile.ore.map((n, i) => [n, i]).filter(([n]) => n > 0).reverse().map(([n, i]) => `<span title="${D2.MINES[i].ore}">${icon("ore", i, 22)}${f(n)}</span>`), h2 = Math.ceil(l.length / 2);
-        html("#pile", `<div>${l.slice(0, h2).join("")}</div><div>${l.slice(h2).join("")}</div>`);
+        const cell2 = (k, i, n, name) => `<span title="${name}"${n > 0 ? "" : ' class="none"'}>${icon(k, i, 22)}<b>${f(n)}</b></span>`, l = [cell2("stone", 0, S4.pile.stone, "신성석"), ...S4.pile.ore.slice(0, S4.mineOpen).map((n, i) => cell2("ore", i, n, D2.MINES[i].ore))];
+        html("#pile", l.join(""));
+        $2("#pile").style.setProperty("--n", `${Math.min(4, l.length)}`);
       }
       if (tab === "mine") {
         const done = F.done, vein = D2.NODE[`vein${S4.mineOpen}`], rank = vein && !S4.tree[vein.from[0]] ? D2.NODE[vein.from[0]] : null;
@@ -18289,10 +18290,12 @@ void main() {
       st.style.setProperty("--sky", `${y + (96 + G2.sky - y0) * css}px`);
       {
         const e = $2("#pile");
-        e.style.left = `${x}px`;
-        e.style.width = `${cw}px`;
-        e.style.top = `${y + (FY + G2.sky) * css}px`;
-        e.style.setProperty("--hole", `${46 * css}px`);
+        const top = y + (FY + 24 + G2.sky) * css, end = side ? h : h - 108, low = mine && end - top < 54;
+        e.style.left = `${x + cw / 2}px`;
+        e.style.top = `${Math.round(top + (low ? 0 : 5))}px`;
+        e.style.setProperty("--w", `${cw - 8}px`);
+        e.classList.toggle("low", low);
+        a.classList.toggle("tight", low && !side);
         const q = Math.min(css, (w - 20) / 196, (rh - 130) / 150), z = q * d >= 1 ? Math.floor(q * d) / d : q, v = $2("#w-view");
         v.style.width = `${196 * z}px`;
         v.style.height = `${150 * z}px`;
@@ -19988,7 +19991,7 @@ void main() {
   };
   G.advice = () => {
     const p = plan(S3), g = goal(S3);
-    if (S3.spins < 1) return S3.pile.ore[0] < 1 ? "천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 옆에 쌓입니다." : "지반이 무너지면 쌓인 광물이 룰렛으로 쏟아집니다.";
+    if (S3.spins < 1) return S3.pile.ore[0] < 1 ? "천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 아래 상자에 담깁니다." : "지반이 무너지면 쌓인 광물이 룰렛으로 쏟아집니다.";
     if (S3.dice > 0) return `주사위가 ${S3.dice}개 있습니다. 대장간에서 룰렛 칸을 굴리세요.`;
     if (S3.gift) return `${josa(fullName(S3.gift), "이", "가")} 완성되어 용사를 기다립니다.`;
     if (power(S3) >= MON.demon.need && !S3.won) return "이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 부탁하세요.";

@@ -96,8 +96,12 @@ h1 { font-size: 24px; line-height: 1.3; } h2 { font-size: 14px; margin: 14px 0 6
 .gauge.lv.can { box-shadow: 0 0 0 2px var(--gold); } .gauge.lv.can #l-side { color: var(--gold); }
 .compact #d-info { max-width: 43%; } .compact .gauge { font-size: 11px; padding: 0 5px; }
 .mix { font-style: normal; }
-/* 블랙홀 양옆에 쌓인 광물 */
-#pile { position: absolute; display: flex; justify-content: center; gap: var(--hole); pointer-events: none; font-size: 12px; line-height: 1.2; font-weight: 700; } #pile div { flex: 1; display: flex; flex-wrap: wrap; gap: 1px 7px; align-content: flex-start; } #pile div:first-child { justify-content: flex-end; } #pile span { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; text-shadow: 1px 1px var(--ink), -1px 1px var(--ink), 1px -1px var(--ink), -1px -1px var(--ink); } #pile img { width: 16px; height: 16px; }
+/* 블랙홀 아래의 상자: 신성석과 광물이 몇 개 담겼는지 */
+#pile { position: absolute; transform: translateX(-50%); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; width: min(calc(var(--n) * 78px), var(--w)); padding: 4px; pointer-events: none; background: #140e1ce0; border: 2px solid var(--gold); box-shadow: 0 0 0 2px var(--ink); font-size: 13px; line-height: 1; } #pile[hidden] { display: none; }
+#pile span { display: flex; align-items: center; gap: 4px; min-width: 0; height: 20px; padding: 0 4px; background: #2e2540; white-space: nowrap; font-variant-numeric: tabular-nums; } #pile img { width: 16px; height: 16px; } #pile .none { opacity: .45; }
+/* 낮은 세로 화면: 상자와 겹치지 않게 안내는 한 줄, 조이스틱은 작게 */
+.tight #d-hint { -webkit-line-clamp: 1; } .tight #stick { --r: 38px; }
+#pile.low { gap: 1px 3px; padding: 1px; font-size: 11px; width: min(calc(var(--n) * 66px), var(--w)); } #pile.low span { height: 13px; padding: 0 2px; gap: 3px; } #pile.low img { width: 11px; height: 11px; }
 /* 룰렛 */
 #wheel { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: #0c081299; cursor: pointer; } #w-box { max-width: 100%; background: var(--card); border: 3px solid var(--gold); box-shadow: 0 0 0 3px var(--ink); padding: 6px; animation: rise .32s cubic-bezier(.2, 1.3, .4, 1) both; } #w-view { display: block; image-rendering: pixelated; margin: auto; } @keyframes rise { from { transform: translateY(100dvh); } }
 #w-sum { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 14px; min-height: 58px; align-content: center; margin: auto; padding: 6px 2px 0; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; } #w-sum span { display: inline-flex; align-items: center; gap: 4px; } #w-sum b { color: #ffdf6c; font-size: 15px; } #w-sum .coin { color: #fff; animation: node .4s; }

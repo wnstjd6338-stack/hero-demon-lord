@@ -120,7 +120,7 @@ if (S.at && !Q.get('dev')) offline((Date.now() - S.at) / 1000);
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
 G.advice = () => {
   const p = D.plan(S), g = D.goal(S);
-  if (S.spins < 1) return S.pile.ore[0] < 1 ? '천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 옆에 쌓입니다.' : '지반이 무너지면 쌓인 광물이 룰렛으로 쏟아집니다.';
+  if (S.spins < 1) return S.pile.ore[0] < 1 ? '천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 아래 상자에 담깁니다.' : '지반이 무너지면 쌓인 광물이 룰렛으로 쏟아집니다.';
   if (S.dice > 0) return `주사위가 ${S.dice}개 있습니다. 대장간에서 룰렛 칸을 굴리세요.`;
   if (S.gift) return `${josa(D.fullName(S.gift), '이', '가')} 완성되어 용사를 기다립니다.`;
   if (D.power(S) >= D.MON.demon.need && !S.won) return '이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 부탁하세요.';
