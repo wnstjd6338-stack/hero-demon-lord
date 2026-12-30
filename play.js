@@ -13329,17 +13329,22 @@ void main() {
     RISK: () => RISK,
     SET_POWER: () => SET_POWER,
     SLOTS: () => SLOTS,
+    TOWER_TOP: () => TOWER_TOP,
     addXp: () => addXp,
     autoLoad: () => autoLoad,
     autoPump: () => autoPump,
     barLen: () => barLen,
     bestNamed: () => bestNamed,
     bounty: () => bounty,
+    canClimb: () => canClimb,
     canUnlock: () => canUnlock,
     failRisk: () => failRisk,
     feverGain: () => feverGain,
     feverMiss: () => feverMiss,
     feverTime: () => feverTime,
+    floorMon: () => floorMon,
+    floorNeed: () => floorNeed,
+    floorStone: () => floorStone,
     fmt: () => fmt,
     fresh: () => fresh,
     fullName: () => fullName,
@@ -13354,6 +13359,8 @@ void main() {
     monOf: () => monOf,
     namedWait: () => namedWait,
     nextOre: () => nextOre,
+    oreGrip: () => oreGrip,
+    oreNow: () => oreNow,
     oreOdds: () => oreOdds,
     oreOpen: () => oreOpen,
     pickPower: () => pickPower,
@@ -13559,7 +13566,7 @@ void main() {
     { ore: "아다만트", place: "심층 아다만트 갱도" },
     { ore: "오리하르콘", place: "별의 오리하르콘 광맥" }
   ];
-  var SET_POWER = [40, 110, 300, 820, 2200, 6e3, 16e3];
+  var SET_POWER = [40, 320, 3200, 45e3, 9e5, 25e6, 1e9];
   var SLOTS = [
     { id: "sword", name: "검", share: 0.4, ingot: 11, parts: (n) => ({ b: 5 + 7 * n }) },
     { id: "helm", name: "투구", share: 0.2, ingot: 10, parts: (n) => ({ a: 6 + 7 * n }) },
@@ -13585,36 +13592,44 @@ void main() {
   var MONSTERS = [
     { id: "slime", name: "슬라임", region: 1, side: "a", need: 0, part: "슬라임 점액" },
     { id: "rabbit", name: "뿔토끼", region: 1, side: "b", need: 22, part: "토끼 가죽" },
-    { id: "goblin", name: "고블린", region: 2, side: "a", need: 66, part: "고블린 귀걸이" },
-    { id: "spider", name: "숲거미", region: 2, side: "b", need: 108, part: "거미 비단" },
-    { id: "bat", name: "묘지박쥐", region: 3, side: "a", need: 220, part: "박쥐 날개막" },
-    { id: "skeleton", name: "해골 병사", region: 3, side: "b", need: 360, part: "저주받은 뼈" },
-    { id: "hound", name: "지옥견", region: 4, side: "a", need: 610, part: "불타는 송곳니" },
-    { id: "golem", name: "용암 골렘", region: 4, side: "b", need: 1e3, part: "용암 핵" },
-    { id: "wisp", name: "서리 정령", region: 5, side: "a", need: 1700, part: "얼음 결정" },
-    { id: "yeti", name: "설인", region: 5, side: "b", need: 2500, part: "설인 털가죽" },
-    { id: "knight", name: "흑기사", region: 6, side: "a", need: 4700, part: "어둠의 갑주 조각" },
-    { id: "wyvern", name: "와이번", region: 6, side: "b", need: 8400, part: "와이번 역린" },
-    { id: "demon", name: "마왕", region: 7, side: "boss", need: 26e3, part: "마왕의 뿔" }
+    { id: "goblin", name: "고블린", region: 2, side: "a", need: 190, part: "고블린 귀걸이" },
+    { id: "spider", name: "숲거미", region: 2, side: "b", need: 310, part: "거미 비단" },
+    { id: "bat", name: "묘지박쥐", region: 3, side: "a", need: 2300, part: "박쥐 날개막" },
+    { id: "skeleton", name: "해골 병사", region: 3, side: "b", need: 3800, part: "저주받은 뼈" },
+    { id: "hound", name: "지옥견", region: 4, side: "a", need: 33e3, part: "불타는 송곳니" },
+    { id: "golem", name: "용암 골렘", region: 4, side: "b", need: 55e3, part: "용암 핵" },
+    { id: "wisp", name: "서리 정령", region: 5, side: "a", need: 7e5, part: "얼음 결정" },
+    { id: "yeti", name: "설인", region: 5, side: "b", need: 1e6, part: "설인 털가죽" },
+    { id: "knight", name: "흑기사", region: 6, side: "a", need: 2e7, part: "어둠의 갑주 조각" },
+    { id: "wyvern", name: "와이번", region: 6, side: "b", need: 35e6, part: "와이번 역린" },
+    { id: "demon", name: "마왕", region: 7, side: "boss", need: 9e8, part: "마왕의 뿔" }
   ];
   var NAMED = [
     { id: "n1", base: "slime", name: "슬라임 왕 몰캉", region: 1, side: "named", need: 58, stone: 170, hue: 44, aura: 16762954 },
-    { id: "n2", base: "goblin", name: "고블린 두목 가르크", region: 2, side: "named", need: 170, stone: 760, hue: 2, aura: 16734780 },
-    { id: "n3", base: "skeleton", name: "백골 기사 모르간", region: 3, side: "named", need: 480, stone: 3400, hue: 276, aura: 11559136 },
-    { id: "n4", base: "golem", name: "푸른 불의 이그니스", region: 4, side: "named", need: 1350, stone: 15e3, hue: 205, aura: 4892927 },
-    { id: "n5", base: "yeti", name: "만년설의 왕 오르그", region: 5, side: "named", need: 4300, stone: 68e3, hue: 345, aura: 16734844 },
-    { id: "n6", base: "wyvern", name: "핏빛 날개 자칸", region: 6, side: "named", need: 13e3, stone: 3e5, hue: 0, aura: 16724016 }
+    { id: "n2", base: "goblin", name: "고블린 두목 가르크", region: 2, side: "named", need: 500, stone: 760, hue: 2, aura: 16734780 },
+    { id: "n3", base: "skeleton", name: "백골 기사 모르간", region: 3, side: "named", need: 5100, stone: 3400, hue: 276, aura: 11559136 },
+    { id: "n4", base: "golem", name: "푸른 불의 이그니스", region: 4, side: "named", need: 74e3, stone: 15e3, hue: 205, aura: 4892927 },
+    { id: "n5", base: "yeti", name: "만년설의 왕 오르그", region: 5, side: "named", need: 18e5, stone: 68e3, hue: 345, aura: 16734844 },
+    { id: "n6", base: "wyvern", name: "핏빛 날개 자칸", region: 6, side: "named", need: 54e6, stone: 3e5, hue: 0, aura: 16724016 }
   ];
   var MON = Object.fromEntries([...MONSTERS, ...NAMED].map((m) => [m.id, m]));
   var RESPAWN = 180;
   var namedWait = (S4, m) => Math.max(0, (S4.named[m.id]?.at ?? 0) - S4.play);
-  var bounty = (S4, m) => Math.round(m.stone * 0.4 * (S4.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S4).bounty) * (1 + stats(S4).stone));
+  var bounty = (S4, m) => Math.round(m.stone * 0.32 * (S4.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S4).bounty) * (1 + stats(S4).stone));
   var bestNamed = (S4) => {
     const p = power(S4);
     return NAMED.filter((m) => p >= m.need && !namedWait(S4, m) && S4.hunt?.id !== m.id && !S4.asks.some((a) => a.id === m.id)).pop();
   };
   var isBig = (id) => MON[id]?.side === "boss" || MON[id]?.side === "named";
   var monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);
+  var TOWER_TOP = 100;
+  var floorNeed = (n) => 8 * Math.pow(1.2045, n - 1);
+  function floorMon(n) {
+    const region = 1 + Math.floor(Math.floor((n - 1) / 10) * 0.6), boss = n % 10 === 0, m = boss ? NAMED[region - 1] : monOf(region, n % 2 ? "a" : "b");
+    return { ...m, name: boss ? `${n}층의 파수꾼` : m.name, need: floorNeed(n), floor: n };
+  }
+  var floorStone = (S4, n) => Math.round(1.6 * Math.pow(1.11, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S4).stone));
+  var canClimb = (S4) => S4.tower < TOWER_TOP && power(S4) >= floorNeed(S4.tower + 1);
   var ORE_PER_INGOT = 2;
   var pickTier = (S4) => stats(S4).pick;
   var pickPower = (S4) => 5 * stats(S4).dmg;
@@ -13646,8 +13661,17 @@ void main() {
     const best = 0.3 + 0.12 * Math.min(4, lv - OPEN_AT[top]), low = 0.06 * Math.max(0, top - 1);
     return MINES.map((_, i) => i > top ? 0 : i === top ? best : i === top - 1 ? 1 - best - low : 0.06);
   }
+  var oreGrip = (S4, t) => t ? rockHp(t, S4.mlv) / 100 : 0;
+  function oreNow(S4) {
+    const o = oreOdds(S4.mlv), p = pickPower(S4);
+    for (let i = o.length - 1; i > 0; i--) if (o[i] && p < oreGrip(S4, i)) {
+      o[i - 1] += o[i];
+      o[i] = 0;
+    }
+    return o;
+  }
   var nextOre = (S4, rnd = Math.random) => {
-    const o = oreOdds(S4.mlv);
+    const o = oreNow(S4);
     let x = rnd();
     for (let i = o.length - 1; i > 0; i--) if ((x -= o[i]) < 0) return i;
     return 0;
@@ -13719,6 +13743,7 @@ void main() {
     mxp: 0,
     stone: 0,
     fever: 0,
+    tower: 0,
     ore: [0, 0, 0, 0, 0, 0],
     ingot: [0, 0, 0, 0, 0, 0],
     parts: {},
@@ -13844,6 +13869,12 @@ void main() {
     { sky: R2([1182240, 2822712, 6036812, 11680342], 7), cloud: [4725320, 6038612, 3544124, 2625328], far: [3937854, 4922697, 6169939], mid: [2493996, 3347512, 4529222], near: [1509408, 2166058, 3150904], ground: R2([985620, 2365996, 4141126, 6376548, 9401736], 6), top: R2([2100514, 4396608, 8005206, 12600424, 15764100], 6), kind: "castle", light: 0.8 },
     { sky: R2([656658, 1837600, 4001830, 8264748], 7), cloud: [3083554, 4198950, 2230812, 1574678], far: [2755616, 3805220, 5117482], mid: [1837080, 2624286, 3673892], near: [1115410, 1706008, 2624544], ground: R2([854032, 2102818, 3680312, 5784150, 8810626], 6), top: R2([2754578, 6033440, 10231344, 14697540, 16751216], 6), kind: "throne", light: 0.8 }
   ];
+  var HALL = [[4867172, 6051192, 7432846], [3428428, 4416346, 5930092], [3353426, 4274022, 5654910], [4859440, 6370106, 8276040], [4612490, 6060964, 8363972], [2889268, 4005444, 5778522]];
+  var RUG = [[2890316, 4403322, 6968496, 10520796], [1326128, 2056264, 3969128, 8702096], [2758224, 4991616, 8407224, 12617956], [5903384, 9708576, 13652016, 16031824], [1850488, 2908844, 5806296, 11065588], [4983840, 8787500, 13119552, 16021600]];
+  HALL.forEach((wall, i) => BIOMES.push(
+    /** @type {any} */
+    { ...BIOMES[i], wall, kind: "tower", ground: R2([1511967, 2893368, 4669528, 6972032, 9735339], 6), top: R2(RUG[i], 6) }
+  ));
   var biomeColors = (b) => [b.sky, b.cloud, b.far, b.mid, b.near, b.ground, b.top];
   var noise1 = (x, seed, s) => {
     const i = Math.floor(x / s), f = x / s - i, k = f * f * (3 - 2 * f);
@@ -13864,6 +13895,12 @@ void main() {
       const S4 = ctx.layers.sky;
       tones(S4, 1);
       skyGradient(S4, 0, 0, S4.w, GY + 14, b.sky, { seam: 2, warp: 4, glow: { x: 160, y: 84, r: 110, ry: 54, steps: 1.4 }, seed: seed + biome });
+      if (k === "tower") {
+        const P3 = new Plate(S4.w, S4.h);
+        paintLobes(P3, { laid: mottled({ cover: 0.5, cell: [40, 12] }), box: [0, 34, S4.w, 74], colors: [4, 3, 2, 1], sun: [-0.7, 0.8], seed: seed + biome });
+        P3.flush(S4, b.cloud);
+        return;
+      }
       if (biome === 2 || biome >= 5) starField(S4, 0, 0, S4.w, 54, [b.sky[3], b.sky[4], 16774876], { density: 6, seed });
       const [sx, sy, r, c, e] = [[150, 24, 9, 16776160, 16774064], [150, 28, 8, 15332800, 13098389], [152, 26, 11, 16050904, 14207168], [160, 62, 16, 16765040, 16097340], [140, 24, 8, 16777215, 16053486], [152, 28, 13, 15759992, 12600424], [120, 36, 18, 14697540, 10231344]][biome];
       S4.disc(sx, sy, r + 1.5, e);
@@ -13879,6 +13916,44 @@ void main() {
     } };
     const far = { name: "far", paint(ctx) {
       const H3 = GY + 20, [F, M, N] = [ctx.layers.bg3, ctx.layers.bg2, ctx.layers.bg1], sharp = k === "snow" || k === "volcano" || k === "castle" || k === "throne";
+      if (k === "tower") {
+        tones(N, zOf.bg1);
+        const [d, m, l] = b.wall, gap = 78, arch = (u, y, g) => Math.abs(u) < 13 + g && y < 68 + g && (y > 34 || u * u + (y - 34) ** 2 < (13 + g) ** 2);
+        for (let y = 0; y < H3; y++) for (let x = 0; x < N.w; x++) {
+          const u = (x + 20) % gap - gap / 2 + 0.5, a = Math.abs(u);
+          if (arch(u, y, 0)) {
+            if (a < 1) N.put(x, y, INK);
+            continue;
+          }
+          if (arch(u, y, 1)) {
+            N.put(x, y, INK);
+            continue;
+          }
+          if (arch(u, y, 4)) {
+            N.put(x, y, (Math.floor(Math.atan2(y - 34, u) * 5) + (y >> 3)) % 2 ? l : m);
+            continue;
+          }
+          if (a > gap / 2 - 7) {
+            const e = a > gap / 2 - 1;
+            N.put(x, y, a < gap / 2 - 6 ? INK : y % 24 === 0 ? d : u > 0 ? e ? m : l : e ? m : d);
+            continue;
+          }
+          if (y > 82) {
+            N.put(x, y, y === 83 ? INK : y < 86 ? l : m);
+            continue;
+          }
+          const row = Math.floor(y / 8), q = x + (row & 1) * 9, h = hash2(Math.floor(q / 18), row, seed + biome);
+          N.put(x, y, y % 8 === 7 || q % 18 === 0 ? d : h < 0.18 ? l : h < 0.5 ? m : y % 8 === 0 ? m : d);
+        }
+        for (let x = gap - 20; x < N.w; x += gap) {
+          N.rect(x - 3, 50, 6, 3, INK);
+          N.rect(x - 1, 53, 2, 8, INK);
+          N.rect(x - 2, 51, 4, 1, GOLD[2]);
+          N.poly([[x - 4, 50], [x, 38], [x + 4, 50]], FIRE[1]);
+          N.poly([[x - 2, 50], [x, 43], [x + 2, 50]], FIRE[3]);
+        }
+        return;
+      }
       const land = (L, z, base, amp, t, sd, freq) => {
         tones(L, z);
         const top = [];
@@ -14034,7 +14109,7 @@ void main() {
         P.put(x, y, e < 0.13 ? ROCK[0] : vx + vy < -0.34 ? ROCK[id > 0.6 ? 3 : 2] : id > 0.72 ? ROCK[2] : ROCK[1]);
       }
       for (let x = 0; x < WW; x++) {
-        const h = 3 + Math.round(noise1(x, 77, 3) * 3);
+        const h = k === "tower" ? 4 : 3 + Math.round(noise1(x, 77, 3) * 3);
         P.brush({ z: Z.SURFACE - 0.01 });
         for (let y = 0; y < h; y++) P.put(x, GY + y, b.top[y === 0 ? 4 : y < h - 1 ? 3 : 2]);
         P.put(x, GY + h, INK);
@@ -15699,6 +15774,11 @@ void main() {
     let foes = [];
     let queue = [];
     let state = "home", clock = 0, mon = MON[S4.hunt?.id ?? "slime"], mood = "rest", moodT = 3, cur = null, entered = false, smite = 0;
+    let climb = (
+      /** @type {any} */
+      null
+    ), over2 = 1;
+    const rush = () => climb && over2 > 1 ? Math.min(4, Math.sqrt(over2)) : 1;
     const big = () => mon.side === "boss" || mon.side === "named", alive = () => foes.filter((f) => f.hp > 0);
     function march() {
       state = "march";
@@ -15719,12 +15799,14 @@ void main() {
       });
       state = "fight";
       clock = 0;
+      if (climb) over2 = power(S4) / mon.need;
       on("wave", { mon });
     }
     function hit(f, mul, o = {}) {
       if (!f || f.hp <= 0) return;
       const st = stats(S4), crit = rnd() < 0.2 + st.crit, d = power(S4) * DMG * mul * (0.86 + rnd() * 0.28) * (crit ? 2 + st.critMul : 1) * (big() ? 1 + st.bane : 1) * (f.cold > 0 ? 1 + st.chill : 1);
       f.hp -= d;
+      if (climb && over2 < 1) f.hp = Math.max(f.hp, f.max * 0.06);
       f.flash = 1;
       if (st.burn) f.burn += d * st.burn;
       if (st.chill) f.cold = 1.5;
@@ -15739,6 +15821,9 @@ void main() {
         return;
       }
       if (f.hp <= 0) kill(f);
+      if (climb && over2 >= 3 && !o.all) {
+        for (const g of alive()) if (g !== f) hit(g, mul, { ...o, all: 1 });
+      }
     }
     function kill(f) {
       f.hp = 0;
@@ -15747,6 +15832,10 @@ void main() {
       f.vy = Math.max(f.vy, 130);
       f.vx = hero.face * 86;
       S4.total++;
+      if (climb) {
+        on("kill", { x: f.x, y: f.y, mon, n: 0 });
+        return;
+      }
       S4.kills[mon.id] = (S4.kills[mon.id] ?? 0) + 1;
       const st = stats(S4), n = (rnd() < 0.6 ? 1 : 0) + st.loot + (rnd() < 0.15 + st.luck ? 1 : 0);
       if (S4.hunt) S4.hunt.got += mon.side === "named" ? 1 : n;
@@ -15763,6 +15852,7 @@ void main() {
     }
     function home() {
       state = "home";
+      climb = null;
       clock = 0;
       queue = [];
       cur = null;
@@ -15996,6 +16086,14 @@ void main() {
       get mon() {
         return mon;
       },
+      /** 탑을 오르는 중 */
+      get climb() {
+        return climb;
+      },
+      /** 지금 싸우는 곳: 지역 1~7, 탑은 11~16 */
+      get place() {
+        return mon.region + (climb ? 10 : 0);
+      },
       get clock() {
         return clock;
       },
@@ -16003,7 +16101,7 @@ void main() {
         return mood;
       },
       get away() {
-        return state === "march" || state === "fight" || state === "clear" || state === "back";
+        return state === "march" || state === "fight" || state === "clear" || state === "wall" || state === "back";
       },
       /** 새 부탁을 바로 들을 수 있는지 */
       get free() {
@@ -16017,6 +16115,21 @@ void main() {
       go() {
         if (state !== "home") return;
         mon = MON[S4.hunt.id];
+        state = "answer";
+        clock = 0;
+        queue = [];
+        cur = null;
+        hero.y = 0;
+        hero.act = "pose";
+        hero.t = 0;
+        hero.face = 1;
+      },
+      /** 탑으로. 막힐 때까지, 또는 다른 부탁이 올 때까지 오릅니다 */
+      climbUp() {
+        if (state !== "home") return;
+        climb = { from: S4.tower };
+        mon = floorMon(S4.tower + 1);
+        over2 = 1;
         state = "answer";
         clock = 0;
         queue = [];
@@ -16041,7 +16154,7 @@ void main() {
         foes = [];
       },
       tick(dt) {
-        const fast = 1 + stats(S4).tempo;
+        const fast = (1 + stats(S4).tempo) * rush();
         clock += dt;
         hero.t += dt * fast;
         hero.hurt = Math.max(0, hero.hurt - dt * 6);
@@ -16083,6 +16196,7 @@ void main() {
             const b = Math.min(f.burn, Math.max(f.burn * 2.2, f.max * 2e-3) * dt);
             f.burn -= b;
             f.hp -= b;
+            if (climb && over2 < 1) f.hp = Math.max(f.hp, f.max * 0.06);
             if (b > 0 && rnd() < dt * 14) on("burn", { x: f.x, y: f.y });
             if (f.hp <= 0) {
               kill(f);
@@ -16200,7 +16314,25 @@ void main() {
             if (!cur && !queue.length) plan2();
             run(d);
           }
+          if (climb && over2 < 1 && clock > 5) {
+            state = "wall";
+            clock = 0;
+            queue = [];
+            cur = null;
+            hero.y = 0;
+            hero.act = "crouch";
+            hero.t = 0;
+            hero.hurt = 1;
+            on("wall", { floor: mon.floor, from: climb.from, need: mon.need });
+            return;
+          }
           if (!alive().length) {
+            if (climb) {
+              const n = mon.floor, stone = floorStone(S4, n);
+              S4.tower = n;
+              S4.stone += stone;
+              on("floor", { n, stone, x: hero.x, from: climb.from, boss: mon.side === "named" });
+            }
             state = "clear";
             clock = 0;
             hero.act = "pose";
@@ -16209,6 +16341,25 @@ void main() {
             queue = [];
             cur = null;
             on("clear", { mon });
+          }
+        } else if (state === "wall") {
+          if (clock > 1.5) {
+            state = "back";
+            clock = 0;
+          }
+        } else if (state === "clear" && climb) {
+          if (clock > (mon.side === "named" ? 1 : 0.5) / rush()) {
+            if (S4.asks.length || S4.tower >= TOWER_TOP) {
+              state = "back";
+              clock = 0;
+            } else {
+              const was = mon.region;
+              mon = floorMon(S4.tower + 1);
+              if (mon.region !== was) {
+                state = "wait";
+                on("travel", { home: false });
+              } else march();
+            }
           }
         } else if (state === "clear") {
           if (clock > (mon.side === "boss" ? 3 : mon.side === "named" ? 1.2 : 0.55)) {
@@ -17508,8 +17659,8 @@ void main() {
     const mixTag = (g) => g?.mix ? `<em class="mix" style="color:#${D2.MIX[g.mix].color.toString(16).padStart(6, "0")}">${D2.MIX[g.mix].name}</em>` : "";
     const PAGES = {
       mine() {
-        const odds = D2.oreOdds(S4.mlv), top = S4.mlv >= D2.MINE_MAX, need2 = D2.mineXp(S4.mlv), next = D2.OPEN_AT[S4.mineOpen];
-        return `<section class="row mlv"><div class="grow"><h3>광산 레벨 ${S4.mlv} <small>${top ? "최고 레벨" : `경험치 ${f(S4.mxp)}/${f(need2)}`}</small></h3><div class="xp"><i style="width:${top ? 100 : S4.mxp / need2 * 100}%"></i></div><p>${next ? `레벨 ${next}부터 ${D2.MINES[S4.mineOpen].ore} 광석이 나옵니다` : top ? "가장 깊은 곳까지 내려왔습니다" : "레벨이 오를수록 오리하르콘이 더 자주 나옵니다"}</p></div></section>
+        const odds = D2.oreNow(S4), weak = D2.MINES.findIndex((_, i) => i < S4.mineOpen && D2.pickPower(S4) < D2.oreGrip(S4, i)), top = S4.mlv >= D2.MINE_MAX, need2 = D2.mineXp(S4.mlv), next = D2.OPEN_AT[S4.mineOpen];
+        return `<section class="row mlv"><div class="grow"><h3>광산 레벨 ${S4.mlv} <small>${top ? "최고 레벨" : `경험치 ${f(S4.mxp)}/${f(need2)}`}</small></h3><div class="xp"><i style="width:${top ? 100 : S4.mxp / need2 * 100}%"></i></div><p>${weak > 0 ? `곡괭이 데미지 ${f(Math.ceil(D2.oreGrip(S4, weak)))}부터 ${D2.MINES[weak].ore} 광석을 캘 수 있습니다` : next ? `레벨 ${next}부터 ${D2.MINES[S4.mineOpen].ore} 광석이 나옵니다` : top ? "가장 깊은 곳까지 내려왔습니다" : "레벨이 오를수록 오리하르콘이 더 자주 나옵니다"}</p></div></section>
       <section class="row">${icon("pick", Math.min(6, D2.pickTier(S4)), 33)}<div class="grow"><h3>곡괭이 데미지 ${f(D2.pickPower(S4))}</h3><p>피버타임 ${+D2.feverTime(S4).toFixed(1)}초, 데미지 ${+((2 + D2.stats(S4).perfect) * (1 + D2.stats(S4).fpow)).toFixed(1)}배</p></div><button ${esc("tab:bless", false, "gold")}>능력</button></section>
       ${(() => {
           const p = D2.power(S4), m = D2.NAMED.find((x) => x.id === S4.hunt?.id) ?? D2.bestNamed(S4) ?? D2.NAMED.find((x) => p < x.need);
@@ -17548,6 +17699,10 @@ void main() {
       ${(() => {
           const m = D2.MON.demon, on = S4.hunt?.id === "demon" || S4.asks.some((a) => a.id === "demon");
           return `<section class="row mon ${on ? "on" : ""}">${P >= m.need ? face("demon") : `<span class="dark">${face("demon")}</span>`}<div class="grow"><h3>마왕 토벌</h3><p class="${P >= m.need ? "ok" : "no"}">필요 전투력 ${f(m.need)}</p></div><button ${esc("ask:demon", on, "red")}>${on ? "토벌 중" : "부탁"}</button></section>`;
+        })()}
+      ${(() => {
+          const n = S4.tower + 1, end = S4.tower >= D2.TOWER_TOP, need2 = D2.floorNeed(n), on = !!G2.B.climb;
+          return `<section class="row mlv ${on ? "on" : ""}"><div class="grow"><h3>마왕의 탑 <small>${S4.tower}/${D2.TOWER_TOP}층</small></h3><div class="xp tw"><i style="width:${S4.tower}%"></i></div><p>${end ? "꼭대기까지 올랐습니다" : `${n}층 필요 전투력 <b class="${P >= need2 ? "ok" : "no"}">${f(need2)}</b> · 보상 ${icon("stone", 0, 22)}${f(D2.floorStone(S4, n))}`}</p><p>${end ? "" : on ? "오르고 있습니다" : P >= need2 ? "곧 탑으로 떠납니다" : "전투력이 모이면 용사가 스스로 다시 오릅니다"}</p></div></section>`;
         })()}
       <h2>네임드 토벌 <small>잡고 3분 뒤 다시 나타납니다</small></h2>${D2.NAMED.filter((m, i) => !i || S4.named[m.id] || P >= D2.NAMED[i - 1].need).reverse().map(namedRow).join("")}
       <h2>몬스터 도감 <small>재료는 제작 창에서 부탁합니다</small></h2>${D2.MONSTERS.filter((m) => m.side !== "boss" && (m.region <= S4.mineOpen + 1 || P >= m.need)).map((m) => {
@@ -17674,7 +17829,7 @@ void main() {
       html("#coins", `<span title="신성석">${icon("stone", 0, 22)}<em>신성석</em> <b>${f(S4.stone)}</b></span>`);
       set("#power", f(P));
       const m = G2.B.mon, hu = S4.hunt, bs = G2.B.state;
-      set("#where", G2.B.away || bs === "wait" && hu ? `${D2.REGIONS[m.region - 1].name} · ${m.name}${hu && !D2.isBig(hu.id) ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ""}` : `용사의 야영지 · ${bs === "home" ? G2.B.mood === "train" ? "수련 중" : "쉬는 중" : bs === "return" ? "귀환" : "출발"}`);
+      set("#where", G2.B.climb && (G2.B.away || bs === "wait") ? `마왕의 탑 ${m.floor}층 · ${m.name}` : G2.B.away || bs === "wait" && hu ? `${D2.REGIONS[m.region - 1].name} · ${m.name}${hu && !D2.isBig(hu.id) ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ""}` : `용사의 야영지 · ${bs === "home" ? G2.B.mood === "train" ? "수련 중" : "쉬는 중" : bs === "return" ? "귀환" : "출발"}`);
       set("#snd", S4.sound ? "소리 켬" : "소리 끔");
       $2("#snd").setAttribute("aria-pressed", String(S4.sound));
       set("#hint", G2.advice());
@@ -17972,7 +18127,7 @@ void main() {
     }
   };
   function levelUp(deeper) {
-    const t = S3.mineOpen - 1, c = METAL[t], x = roomX2(0) + 120, say = () => G.ui.pop(deeper ? `광산 레벨 ${S3.mlv}! 이제 ${josa(MINES[t].ore, "이", "가")} 나옵니다` : `광산 레벨 ${S3.mlv}!`, 50, 54, "gold");
+    const t = S3.mineOpen - 1, c = METAL[t], x = roomX2(0) + 120, say = () => G.ui.pop(deeper ? oreNow(S3)[t] ? `광산 레벨 ${S3.mlv}! 이제 ${josa(MINES[t].ore, "이", "가")} 나옵니다` : `광산 레벨 ${S3.mlv}! ${MINES[t].ore} 광맥 발견` : `광산 레벨 ${S3.mlv}!`, 50, 54, "gold");
     sfx.play("level");
     for (const n of [46, 84]) ring(x, FY2 - 20, n, c[4]);
     burst(x, FY2 - 18, 30, [16777215, ...c.slice(2)], 220);
@@ -18287,7 +18442,7 @@ void main() {
     }
     S3.asks = S3.asks.filter((h) => isBig(h.id));
     if (S3.hunt && !isBig(S3.hunt.id)) S3.hunt = null;
-    if (st.spirit) oreOdds(S3.mlv).forEach((p, i) => {
+    if (st.spirit) oreNow(S3).forEach((p, i) => {
       const rocks = Math.floor(t * p * Math.min(0.5, spiritHit(S3) / spiritEvery(S3) / rockHp(i, S3.mlv)) * 0.5), l = rockLoot(S3, i, false, () => 0.5);
       if (!rocks) return;
       a.ore.push([i, rocks * l.ore]);
@@ -18324,6 +18479,7 @@ void main() {
     if (boss && boss.region >= S3.mineOpen - 1 && NODES.some((n) => reachable(S3, n) && S3.stone < n.cost)) return `${josa(boss.name, "이", "가")} 나타났습니다. 용사에게 토벌을 부탁하면 신성석 ${fmt(bounty(S3, boss))}개를 얻습니다.`;
     const name = itemName(slot, tier), r = recipe(S3, slot, tier);
     if (r.metal >= S3.mineOpen) return `광산 레벨 ${OPEN_AT[r.metal]}부터 ${josa(MINES[r.metal].ore, "이", "가")} 나옵니다. 광석을 캐서 광산 레벨을 올리세요.`;
+    if (!oreNow(S3)[r.metal] && S3.ore[r.metal] + S3.ingot[r.metal] < r.ingot) return `${josa(MINES[r.metal].ore, "은", "는")} 아직 너무 단단합니다. 능력 창에서 곡괭이 데미지를 ${fmt(Math.ceil(oreGrip(S3, r.metal)))}까지 높이세요.`;
     for (const [k, n] of Object.entries(r.parts)) {
       const m = monOf(Math.min(tier, 6), k);
       if (part2(m.id) < n) return S3.hunt?.id === m.id || S3.asks.some((a) => a.id === m.id) ? `용사가 ${josa(m.part, "을", "를")} 구하러 갔습니다. 그동안 광석을 캐고 주괴를 만드세요.` : power(S3) >= m.need ? `${name}에 쓸 ${josa(m.part, "이", "가")} ${n - part2(m.id)}개 더 필요합니다. 제작 창에서 용사에게 부탁하세요.` : `${josa(m.name, "을", "를")} 잡으려면 전투력이 ${fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`;
@@ -18535,6 +18691,30 @@ void main() {
       dust(e.x, GY2 - 1, 2, 1);
       if (e.big) shake(0.8);
       if (S3.tab === "hero") sfx.play("hit");
+    } else if (type === "floor") {
+      G.ui.pop(`${e.n}층 돌파!`, 50, 19, e.boss || e.n % 5 === 0 ? "gold floor" : "floor");
+      for (let i = 0; i < (e.boss ? 9 : 2); i++) loot("stone", 0, e.x + rand3(10, 50), GY2 - 16, 1);
+      sfx.play("perfect", (e.n - e.from) % 13);
+      if (e.boss) {
+        shake(5);
+        sfx.play("gift");
+        G.ui.pop(`신성석 +${fmt(e.stone)}`, 50, 27, "gold");
+        save();
+      }
+      if (e.n === TOWER_TOP) {
+        G.ui.say("탑 꼭대기까지 올랐어요!");
+        sfx.play("won");
+      }
+    } else if (type === "wall") {
+      G.ui.say("여긴 아직 무리예요..");
+      shake(4);
+      V3.hero.v -= 14;
+      sfx.play("miss");
+      if (S3.tower > e.from) {
+        G.ui.pop(`신기록! ${e.from}층 → ${S3.tower}층`, 50, 19, "gold");
+        sfx.play("level");
+      }
+      save();
     } else if (type === "travel") {
       G.ui.hush();
       rebuild(() => {
@@ -18571,14 +18751,14 @@ void main() {
   for (const p of stack.planes) if (p.name in zOf) zOf[p.name] = p.z;
   var place = S3.hunt ? MON[S3.hunt.id].region : 1;
   function bakeNow() {
-    const region = place, deep = S3.mineOpen - 1, same2 = V3.mine === deep;
-    V3.biome = region - 1;
+    const tower = place > 10, region = tower ? place - 10 : place, deep = S3.mineOpen - 1, same2 = V3.mine === deep;
+    V3.biome = place > 10 ? 6 + region : region - 1;
     V3.mine = deep;
     const b = BIOMES[V3.biome], mons = MONSTERS.filter((m) => m.region === region).flatMap((m) => MON_RAMPS[m.id]);
     const loose = [INK, 16777215, 16774848, 16756800, 16776160, 16774064, 15332800, 16050904, 14207168, 16765040, 16097340, 16053486, 15759992, 14697540, 10231344, 1837600, 15764020, 16762970, 15764100, 12600424];
     const mobs = MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
-    const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};
-    const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(MIX).map((x) => x.color), ...namedColors(NAMED.find((m) => m.region === region))], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
+    const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 && !tower ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};
+    const colors = buildPalette({ colors: [...loose, ...b.wall ?? [], ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(MIX).map((x) => x.color), ...namedColors(NAMED.find((m) => m.region === region))], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
     const baked = bakeScene({ layers: stack.layers, stages: stages(V3.biome, deep), size: [WW, VH2], view: [app.width, VH2], seed: 3 });
     app.setScene(baked.layers, colors);
     if (!same2) {
@@ -18594,7 +18774,7 @@ void main() {
     busy = true;
     G.ui.veil(true, sky);
     setTimeout(() => {
-      const to = sky ? home ? 1 : MON[S3.hunt.id].region : place;
+      const to = sky ? home ? 1 : B.place : place;
       if (!sky || to !== place) {
         place = to;
         bakeNow();
@@ -18687,6 +18867,14 @@ void main() {
       V3.askT = 0;
       depart(S3.asks.shift());
     }
+    if (B.free && !S3.hunt && !S3.asks.length && !V3.gift && !S3.gift && canClimb(S3)) {
+      if ((V3.climbT = (V3.climbT ?? 0) + dt) > 2.4) {
+        V3.climbT = 0;
+        G.ui.say(S3.tower ? "이제 될 것 같아요!" : "저 탑에 올라가 볼게요!");
+        sfx.play("buy");
+        B.climbUp();
+      }
+    } else V3.climbT = 0;
     if ((hitClock -= dt) <= 0) hitCount = 0;
     for (const s of [V3.hero, V3.rock, V3.anvil, V3.bellows, V3.furnace, V3.pickPop]) step2(s, dt);
     for (const s of V3.foe.values()) step2(s, dt);

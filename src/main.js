@@ -35,7 +35,7 @@ newRed();
 G.newRock = (hurt = 0) => { S.mine = D.nextOre(S); const m = D.rockHp(S.mine, S.mlv), gold = Math.random() < D.stats(S).gold; G.rock = { hp: m * (1 - hurt), max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0, gold }; V.rockFig = A.createRock(gold ? 'gold' : S.mine, G.rock.seed); if (gold) { G.ui.pop('황금 광석 발견!', 50, 57, 'gold'); ring(roomX(0) + 120, FY - 20, 44, W.GOLD[4]); } };
 /** 광산 레벨이 올랐습니다. 새 광석이 나오기 시작하면 갱도도 깊어집니다 */
 function levelUp(deeper) {
-  const t = S.mineOpen - 1, c = W.METAL[t], x = roomX(0) + 120, say = () => G.ui.pop(deeper ? `광산 레벨 ${S.mlv}! 이제 ${josa(D.MINES[t].ore, '이', '가')} 나옵니다` : `광산 레벨 ${S.mlv}!`, 50, 54, 'gold'); sfx.play('level');
+  const t = S.mineOpen - 1, c = W.METAL[t], x = roomX(0) + 120, say = () => G.ui.pop(deeper ? (D.oreNow(S)[t] ? `광산 레벨 ${S.mlv}! 이제 ${josa(D.MINES[t].ore, '이', '가')} 나옵니다` : `광산 레벨 ${S.mlv}! ${D.MINES[t].ore} 광맥 발견`) : `광산 레벨 ${S.mlv}!`, 50, 54, 'gold'); sfx.play('level');
   for (const n of [46, 84]) ring(x, FY - 20, n, c[4]); burst(x, FY - 18, 30, [0xffffff, ...c.slice(2)], 220); save(); if (deeper) rebuild(say); else say();
 }
 function damageRock(d, kind) {
@@ -127,7 +127,7 @@ function offline(sec) {
   if (sec < 90) return; const t = Math.min(7200, sec), a = { sec: t, got: /** @type {any[]} */ ([]), ore: /** @type {any[]} */ ([]), xp: 0, lv: 0 };
   for (const h of [S.hunt, ...S.asks]) if (h && !D.isBig(h.id)) { const n = Math.max(h.got, h.want); S.parts[h.id] = part(h.id) + n; S.total += h.want - h.got > 0 ? h.want - h.got : 0; S.kills[h.id] = (S.kills[h.id] ?? 0) + 1; a.got.push([h.id, n]); }
   S.asks = S.asks.filter((h) => D.isBig(h.id)); if (S.hunt && !D.isBig(S.hunt.id)) S.hunt = null;
-  if (st.spirit) D.oreOdds(S.mlv).forEach((p, i) => { const rocks = Math.floor(t * p * Math.min(0.5, D.spiritHit(S) / D.spiritEvery(S) / D.rockHp(i, S.mlv)) * 0.5), l = D.rockLoot(S, i, false, () => 0.5); if (!rocks) return; a.ore.push([i, rocks * l.ore]); S.ore[i] += rocks * l.ore; S.stone += rocks * l.stone; a.xp += rocks * D.rockXp(i); }); a.lv = a.xp ? D.addXp(S, a.xp) : 0;
+  if (st.spirit) D.oreNow(S).forEach((p, i) => { const rocks = Math.floor(t * p * Math.min(0.5, D.spiritHit(S) / D.spiritEvery(S) / D.rockHp(i, S.mlv)) * 0.5), l = D.rockLoot(S, i, false, () => 0.5); if (!rocks) return; a.ore.push([i, rocks * l.ore]); S.ore[i] += rocks * l.ore; S.stone += rocks * l.stone; a.xp += rocks * D.rockXp(i); }); a.lv = a.xp ? D.addXp(S, a.xp) : 0;
   if (a.got.length || a.ore.length) G.away = a;
 }
 if (S.at && !Q.get('dev')) offline((Date.now() - S.at) / 1000);
@@ -141,6 +141,7 @@ G.advice = () => {
   const boss = !S.hunt && D.bestNamed(S); if (boss && boss.region >= S.mineOpen - 1 && D.NODES.some((n) => D.reachable(S, n) && S.stone < n.cost)) return `${josa(boss.name, '이', '가')} 나타났습니다. 용사에게 토벌을 부탁하면 신성석 ${D.fmt(D.bounty(S, boss))}개를 얻습니다.`;
   const name = D.itemName(slot, tier), r = D.recipe(S, slot, tier);
   if (r.metal >= S.mineOpen) return `광산 레벨 ${D.OPEN_AT[r.metal]}부터 ${josa(D.MINES[r.metal].ore, '이', '가')} 나옵니다. 광석을 캐서 광산 레벨을 올리세요.`;
+  if (!D.oreNow(S)[r.metal] && S.ore[r.metal] + S.ingot[r.metal] < r.ingot) return `${josa(D.MINES[r.metal].ore, '은', '는')} 아직 너무 단단합니다. 능력 창에서 곡괭이 데미지를 ${D.fmt(Math.ceil(D.oreGrip(S, r.metal)))}까지 높이세요.`;
   for (const [k, n] of Object.entries(r.parts)) { const m = D.monOf(Math.min(tier, 6), k); if (part(m.id) < n) return S.hunt?.id === m.id || S.asks.some((a) => a.id === m.id) ? `용사가 ${josa(m.part, '을', '를')} 구하러 갔습니다. 그동안 광석을 캐고 주괴를 만드세요.` : D.power(S) >= m.need ? `${name}에 쓸 ${josa(m.part, '이', '가')} ${n - part(m.id)}개 더 필요합니다. 제작 창에서 용사에게 부탁하세요.` : `${josa(m.name, '을', '를')} 잡으려면 전투력이 ${D.fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`; }
   if (S.ingot[r.metal] < r.ingot) { const ore = D.MINES[r.metal].ore, lack = r.ingot - S.ingot[r.metal]; if (S.furnace.n && S.furnace.metal === r.metal) return `${josa(ore, '이', '가')} 녹고 있습니다. 재련 창에서 풀무질하세요.`; return S.ore[r.metal] >= 2 * Math.min(lack, D.furnaceCap(S)) ? `재련 창에서 ${ore} 광석을 녹이세요. ${name}에 주괴 ${lack}개가 더 필요합니다.` : `${ore} 광석을 캐세요. ${name}에 주괴 ${lack}개가 더 필요합니다.`; }
   return `재료가 모였습니다. 제작 창에서 ${josa(name, '을', '를')} 만드세요.`;
@@ -198,6 +199,8 @@ const B = createBattle(S, (type, e) => {
   else if (type === 'burn') bit(e.x + rand(-9, 9), GY - e.y - rand(2, mr * 1.6), rand(-6, 6), rand(-40, -16), pick1(W.FIRE.slice(2)), { g: 0, life: rand(0.2, 0.45), scr: 1, s: 2 });
   else if (type === 'smite') { add(arcs, { kind: 'bolt', x: e.x, y: GY, a: Math.random() * 9, t: 0, life: 0.26 }, 24); ring(e.x, GY, 26, 0xfff0a8, 1); shake(3); sfx.play('slam'); }
   else if (type === 'train') { V.dummy.v += e.big ? 11 : 6; sparks(e.x - 6, GY - 20, e.big ? 9 : 4, bladeRamp(), { scr: 1 }); dust(e.x, GY - 1, 2, 1); if (e.big) shake(0.8); if (S.tab === 'hero') sfx.play('hit'); }
+  else if (type === 'floor') { G.ui.pop(`${e.n}층 돌파!`, 50, 19, e.boss || e.n % 5 === 0 ? 'gold floor' : 'floor'); for (let i = 0; i < (e.boss ? 9 : 2); i++) loot('stone', 0, e.x + rand(10, 50), GY - 16, 1); sfx.play('perfect', (e.n - e.from) % 13); if (e.boss) { shake(5); sfx.play('gift'); G.ui.pop(`신성석 +${D.fmt(e.stone)}`, 50, 27, 'gold'); save(); } if (e.n === D.TOWER_TOP) { G.ui.say('탑 꼭대기까지 올랐어요!'); sfx.play('won'); } }
+  else if (type === 'wall') { G.ui.say('여긴 아직 무리예요..'); shake(4); V.hero.v -= 14; sfx.play('miss'); if (S.tower > e.from) { G.ui.pop(`신기록! ${e.from}층 → ${S.tower}층`, 50, 19, 'gold'); sfx.play('level'); } save(); }
   else if (type === 'travel') { G.ui.hush(); rebuild(() => { hitCount = 0; B.arrive(e.home); }, true, e.home); }
   else if (type === 'deliver') { const h = e.hunt; if (h) { const m = D.MON[h.id]; G.ui.say(h.id === 'demon' ? '마왕을 쓰러뜨렸어요!' : m.side === 'named' ? `${m.name}, 해치웠어요!` : `${m.part} ${h.got}개 가져왔어요!`); if (m.side === 'named') G.ui.pop(`신성석 +${D.fmt(h.stone ?? 0)}`, 50, 30, 'gold'); for (let i = 0; i < (m.side === 'named' ? 9 : Math.min(8, h.got)); i++) loot(m.side === 'named' ? 'stone' : h.id, 0, e.x, GY - 18, 1); sfx.play('gift'); } save(); }
   else if (type === 'won') { shake(6); sfx.play('won'); if (!S.ended) { S.ended = true; V.later.push([2.4, () => G.ui.ending()]); } save(); }
@@ -209,19 +212,19 @@ const stack = layerStack({ planes: 3, near: 0, sky: true, haze: { color: 0x9aa4b
 for (const p of stack.planes) if (p.name in W.zOf) W.zOf[p.name] = p.z;
 let place = S.hunt ? D.MON[S.hunt.id].region : 1;        // 지금 그려진 지역. 야영지는 바람 초원에 있습니다
 function bakeNow() {
-  const region = place, deep = S.mineOpen - 1, same = V.mine === deep; V.biome = region - 1; V.mine = deep;
+  const tower = place > 10, region = tower ? place - 10 : place, deep = S.mineOpen - 1, same = V.mine === deep; V.biome = place > 10 ? 6 + region : region - 1; V.mine = deep;
   const b = W.BIOMES[V.biome], mons = D.MONSTERS.filter((m) => m.region === region).flatMap((m) => A.MON_RAMPS[m.id]);
   const loose = [W.INK, 0xffffff, 0xfff6c0, 0xffb040, 0xfffbe0, 0xfff3b0, 0xe9f5c0, 0xf4ead8, 0xd8c8c0, 0xffd070, 0xf5a03c, 0xf4f4ee, 0xf07a78, 0xe04444, 0x9c1e30, 0x1c0a20, 0xf08a34, 0xffc85a, 0xf08a84, 0xc04468];
   const mobs = D.MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
-  const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};   // 받은 그림의 색은 그대로 나오게
-  const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(D.MIX).map((x) => x.color), ...A.namedColors(D.NAMED.find((m) => m.region === region))], ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
+  const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 && !tower ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};   // 받은 그림의 색은 그대로 나오게
+  const colors = buildPalette({ colors: [...loose, ...(b.wall ?? []), ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(D.MIX).map((x) => x.color), ...A.namedColors(D.NAMED.find((m) => m.region === region))], ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
   const baked = bakeScene({ layers: stack.layers, stages: W.stages(V.biome, deep), size: [W.WW, VH], view: [app.width, VH], seed: 3 });
   app.setScene(baked.layers, colors);
   if (!same) { G.newRock(); V.breaking = 0; }              // 용사만 오갈 때는 캐던 광석을 그대로 둡니다
 }
 function rebuild(then, sky = false, home = false) {       // 어둡게 덮고, 새 배경을 굽고, 다시 엽니다. sky면 지상만
   if (busy) { V.later.push([0.5, () => rebuild(then, sky, home)]); return; } busy = true; G.ui.veil(true, sky);
-  setTimeout(() => { const to = sky ? (home ? 1 : D.MON[S.hunt.id].region) : place; if (!sky || to !== place) { place = to; bakeNow(); } then?.(); G.ui.veil(false, sky); busy = false; }, 230);
+  setTimeout(() => { const to = sky ? (home ? 1 : B.place) : place; if (!sky || to !== place) { place = to; bakeNow(); } then?.(); G.ui.veil(false, sky); busy = false; }, 230);
 }
 /** 붉은 막대와 세로줄 */
 function sweep(g, dt, v) { g.pos += g.dir * v * dt; if (g.pos > 1) { g.pos = 2 - g.pos; g.dir = -1; } else if (g.pos < 0) { g.pos = -g.pos; g.dir = 1; } }
@@ -245,6 +248,7 @@ function update(dt) {
   if (V.monId !== B.mon.id && !B.foes.length) { V.monId = B.mon.id; V.monFig = A.createMonster(B.mon.id); }
   else if (V.monId !== B.mon.id) { V.monId = B.mon.id; V.monFig = A.createMonster(B.mon.id); }
   let bt = dt; if (V.stop > 0) { V.stop -= dt; bt = dt * 0.08; } if (!busy) B.tick(bt); step(V.dummy, dt); if (B.free && !S.hunt && S.asks.length && !V.gift && (V.askT = (V.askT ?? 0) + dt) > 1.6) { V.askT = 0; depart(S.asks.shift()); }
+  if (B.free && !S.hunt && !S.asks.length && !V.gift && !S.gift && D.canClimb(S)) { if ((V.climbT = (V.climbT ?? 0) + dt) > 2.4) { V.climbT = 0; G.ui.say(S.tower ? '이제 될 것 같아요!' : '저 탑에 올라가 볼게요!'); sfx.play('buy'); B.climbUp(); } } else V.climbT = 0;
   if ((hitClock -= dt) <= 0) hitCount = 0;
   for (const s of [V.hero, V.rock, V.anvil, V.bellows, V.furnace, V.pickPop]) step(s, dt); for (const s of V.foe.values()) step(s, dt);
   V.trail += ((/run|dash|blink|slash|spin/.test(B.hero.act) ? 0.75 : B.hero.act === 'pray' ? 0 : 0.18) - V.trail) * Math.min(1, dt * 12);

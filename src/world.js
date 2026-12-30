@@ -38,6 +38,10 @@ export const BIOMES = [
   { sky: R([0x120a20, 0x2b1238, 0x5c1d4c, 0xb23a56], 7), cloud: [0x481a48, 0x5c2454, 0x36143c, 0x280f30], far: [0x3c163e, 0x4b1d49, 0x5e2553], mid: [0x260e2c, 0x331438, 0x451c46], near: [0x170820, 0x210d2a, 0x301438], ground: R([0x0f0a14, 0x241a2c, 0x3f3046, 0x614c64, 0x8f7588], 6), top: R([0x200d22, 0x431640, 0x7a2656, 0xc04468, 0xf08a84], 6), kind: 'castle', light: 0.8 },
   { sky: R([0x0a0512, 0x1c0a20, 0x3d1026, 0x7e1c2c], 7), cloud: [0x2f0d22, 0x401226, 0x220a1c, 0x180716], far: [0x2a0c20, 0x3a1024, 0x4e162a], mid: [0x1c0818, 0x280b1e, 0x380f24], near: [0x110512, 0x1a0818, 0x280c20], ground: R([0x0d0810, 0x201622, 0x382838, 0x584256, 0x867082], 6), top: R([0x2a0812, 0x5c1020, 0x9c1e30, 0xe04444, 0xff9a70], 6), kind: 'throne', light: 0.8 },
 ];
+// 마왕의 탑: 지역의 하늘이 창밖으로 보이는 돌 복도. 위로 갈수록 마왕의 기운이 짙어집니다
+const HALL = [[0x4a4464, 0x5c5578, 0x716a8e], [0x34504c, 0x43635a, 0x5a7c6c], [0x332b52, 0x413766, 0x56497e], [0x4a2630, 0x61333a, 0x7e4848], [0x46618a, 0x5c7ba4, 0x7f9fc4], [0x2c1634, 0x3d1e44, 0x582c5a]];
+const RUG = [[0x2c1a4c, 0x43307a, 0x6a54b0, 0xa088dc], [0x143c30, 0x1f6048, 0x3c9068, 0x84c890], [0x2a1650, 0x4c2a80, 0x8048b8, 0xc088e4], [0x5a1418, 0x942420, 0xd05030, 0xf4a050], [0x1c3c78, 0x2c62ac, 0x5898d8, 0xa8d8f4], [0x4c0c20, 0x86162c, 0xc83040, 0xf47860]];
+HALL.forEach((wall, i) => BIOMES.push(/** @type {any} */ ({ ...BIOMES[i], wall, kind: 'tower', ground: R([0x17121f, 0x2c2638, 0x474058, 0x6a6280, 0x948cab], 6), top: R(RUG[i], 6) })));
 export const biomeColors = (b) => [b.sky, b.cloud, b.far, b.mid, b.near, b.ground, b.top];
 
 const noise1 = (x, seed, s) => { const i = Math.floor(x / s), f = x / s - i, k = f * f * (3 - 2 * f); return hash2(i, seed, 1) * (1 - k) + hash2(i + 1, seed, 1) * k; };
@@ -57,6 +61,7 @@ export function stages(biome, mineTier, seed = 3) {
   const sky = { name: 'sky', paint(ctx) {
     const S = ctx.layers.sky; tones(S, 1);
     skyGradient(S, 0, 0, S.w, GY + 14, b.sky, { seam: 2, warp: 4, glow: { x: 160, y: 84, r: 110, ry: 54, steps: 1.4 }, seed: seed + biome });
+    if (k === 'tower') { const P = new Plate(S.w, S.h); paintLobes(P, { laid: mottled({ cover: 0.5, cell: [40, 12] }), box: [0, 34, S.w, 74], colors: [4, 3, 2, 1], sun: [-0.7, 0.8], seed: seed + biome }); P.flush(S, b.cloud); return; }
     if (biome === 2 || biome >= 5) starField(S, 0, 0, S.w, 54, [b.sky[3], b.sky[4], 0xfff6dc], { density: 6, seed });
     const [sx, sy, r, c, e] = [[150, 24, 9, 0xfffbe0, 0xfff3b0], [150, 28, 8, 0xe9f5c0, 0xc7dd95], [152, 26, 11, 0xf4ead8, 0xd8c8c0], [160, 62, 16, 0xffd070, 0xf5a03c], [140, 24, 8, 0xffffff, 0xf4f4ee], [152, 28, 13, 0xf07a78, 0xc04468], [120, 36, 18, 0xe04444, 0x9c1e30]][biome];
     S.disc(sx, sy, r + 1.5, e); S.disc(sx, sy, r, c); if (biome === 6) S.disc(sx, sy, r - 4, 0x1c0a20); if (biome === 2) { S.disc(sx - 3, sy + 3, 3, e); S.disc(sx + 4, sy - 3, 2, e); }
@@ -64,6 +69,18 @@ export function stages(biome, mineTier, seed = 3) {
   } };
   const far = { name: 'far', paint(ctx) {
     const H = GY + 20, [F, M, N] = [ctx.layers.bg3, ctx.layers.bg2, ctx.layers.bg1], sharp = k === 'snow' || k === 'volcano' || k === 'castle' || k === 'throne';
+    if (k === 'tower') {                                    // 벽돌 벽, 기둥, 아치 창, 횃불. 창은 뚫어 두어 하늘이 비칩니다
+      tones(N, zOf.bg1); const [d, m, l] = b.wall, gap = 78, arch = (u, y, g) => Math.abs(u) < 13 + g && y < 68 + g && (y > 34 || u * u + (y - 34) ** 2 < (13 + g) ** 2);
+      for (let y = 0; y < H; y++) for (let x = 0; x < N.w; x++) {
+        const u = ((x + 20) % gap) - gap / 2 + 0.5, a = Math.abs(u); if (arch(u, y, 0)) { if (a < 1) N.put(x, y, INK); continue; }
+        if (arch(u, y, 1)) { N.put(x, y, INK); continue; } if (arch(u, y, 4)) { N.put(x, y, (Math.floor(Math.atan2(y - 34, u) * 5) + (y >> 3)) % 2 ? l : m); continue; }
+        if (a > gap / 2 - 7) { const e = a > gap / 2 - 1; N.put(x, y, a < gap / 2 - 6 ? INK : y % 24 === 0 ? d : u > 0 ? (e ? m : l) : e ? m : d); continue; }
+        if (y > 82) { N.put(x, y, y === 83 ? INK : y < 86 ? l : m); continue; }
+        const row = Math.floor(y / 8), q = x + (row & 1) * 9, h = hash2(Math.floor(q / 18), row, seed + biome); N.put(x, y, y % 8 === 7 || q % 18 === 0 ? d : h < 0.18 ? l : h < 0.5 ? m : y % 8 === 0 ? m : d);
+      }
+      for (let x = gap - 20; x < N.w; x += gap) { N.rect(x - 3, 50, 6, 3, INK); N.rect(x - 1, 53, 2, 8, INK); N.rect(x - 2, 51, 4, 1, GOLD[2]); N.poly([[x - 4, 50], [x, 38], [x + 4, 50]], FIRE[1]); N.poly([[x - 2, 50], [x, 43], [x + 2, 50]], FIRE[3]); }
+      return;
+    }
     const land = (L, z, base, amp, t, sd, freq) => {
       tones(L, z); const top = [];
       for (let x = 0; x < L.w; x++) { let h = noise1(x, sd, freq) * 0.7 + noise1(x, sd + 9, freq * 0.4) * 0.3; if (sharp) h = Math.abs(((x / freq + hash2(Math.floor(x / freq), sd, 2) * 0.4) % 1) - 0.5) * 1.4 * (0.6 + 0.6 * hash2(Math.floor(x / freq), sd, 4)) + h * 0.3; top[x] = Math.round(base - amp * h); }
@@ -100,7 +117,7 @@ export function stages(biome, mineTier, seed = 3) {
       if (y === top) { P.put(x, y, INK); continue; }
       const [e, id, vx, vy] = stone(x, y, 16, 11, seed); P.put(x, y, e < 0.13 ? ROCK[0] : vx + vy < -0.34 ? ROCK[id > 0.6 ? 3 : 2] : id > 0.72 ? ROCK[2] : ROCK[1]);
     }
-    for (let x = 0; x < WW; x++) { const h = 3 + Math.round(noise1(x, 77, 3) * 3); P.brush({ z: Z.SURFACE - 0.01 }); for (let y = 0; y < h; y++) P.put(x, GY + y, b.top[y === 0 ? 4 : y < h - 1 ? 3 : 2]); P.put(x, GY + h, INK); }
+    for (let x = 0; x < WW; x++) { const h = k === 'tower' ? 4 : 3 + Math.round(noise1(x, 77, 3) * 3); P.brush({ z: Z.SURFACE - 0.01 }); for (let y = 0; y < h; y++) P.put(x, GY + y, b.top[y === 0 ? 4 : y < h - 1 ? 3 : 2]); P.put(x, GY + h, INK); }
     for (let i = 0; i < 30; i++) { const x = Math.round(hash2(i, seed, 8) * 228 + 6), y = Math.round(GY + 22 + hash2(i, seed, 9) * 80); if (!solid(x - 4, y) || !solid(x + 4, y) || !solid(x, y - 4) || y > VH - 5) continue; P.poly([[x - 3, y + 0.5], [x + 0.5, y - 3], [x + 4, y + 0.5], [x + 0.5, y + 4]], INK); P.poly([[x - 2, y + 0.5], [x + 0.5, y - 2], [x + 3, y + 0.5], [x + 0.5, y + 3]], ore[2]); P.put(x, y - 1, ore[4]); P.put(x - 1, y, ore[3]); }
     // 방의 뒷벽: 평평한 벽에 드문드문 벽돌
     tones(P, Z.WALL);

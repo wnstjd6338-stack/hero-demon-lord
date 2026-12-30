@@ -8,7 +8,7 @@ export const MINES = [
   { ore: '미스릴', place: '푸른 미스릴 갱도' }, { ore: '아다만트', place: '심층 아다만트 갱도' }, { ore: '오리하르콘', place: '별의 오리하르콘 광맥' },
 ];
 /** 한 세트(검, 투구, 갑옷, 부적)를 모두 갖췄을 때의 전투력 */
-export const SET_POWER = [40, 110, 300, 820, 2200, 6000, 16000];
+export const SET_POWER = [40, 320, 3200, 45000, 900000, 25000000, 1000000000];
 
 export const SLOTS = [
   { id: 'sword', name: '검', share: 0.4, ingot: 11, parts: (n) => ({ b: 5 + 7 * n }) },
@@ -27,37 +27,49 @@ export const REGIONS = [
 export const MONSTERS = [
   { id: 'slime', name: '슬라임', region: 1, side: 'a', need: 0, part: '슬라임 점액' },
   { id: 'rabbit', name: '뿔토끼', region: 1, side: 'b', need: 22, part: '토끼 가죽' },
-  { id: 'goblin', name: '고블린', region: 2, side: 'a', need: 66, part: '고블린 귀걸이' },
-  { id: 'spider', name: '숲거미', region: 2, side: 'b', need: 108, part: '거미 비단' },
-  { id: 'bat', name: '묘지박쥐', region: 3, side: 'a', need: 220, part: '박쥐 날개막' },
-  { id: 'skeleton', name: '해골 병사', region: 3, side: 'b', need: 360, part: '저주받은 뼈' },
-  { id: 'hound', name: '지옥견', region: 4, side: 'a', need: 610, part: '불타는 송곳니' },
-  { id: 'golem', name: '용암 골렘', region: 4, side: 'b', need: 1000, part: '용암 핵' },
-  { id: 'wisp', name: '서리 정령', region: 5, side: 'a', need: 1700, part: '얼음 결정' },
-  { id: 'yeti', name: '설인', region: 5, side: 'b', need: 2500, part: '설인 털가죽' },
-  { id: 'knight', name: '흑기사', region: 6, side: 'a', need: 4700, part: '어둠의 갑주 조각' },
-  { id: 'wyvern', name: '와이번', region: 6, side: 'b', need: 8400, part: '와이번 역린' },
-  { id: 'demon', name: '마왕', region: 7, side: 'boss', need: 26000, part: '마왕의 뿔' },
+  { id: 'goblin', name: '고블린', region: 2, side: 'a', need: 190, part: '고블린 귀걸이' },
+  { id: 'spider', name: '숲거미', region: 2, side: 'b', need: 310, part: '거미 비단' },
+  { id: 'bat', name: '묘지박쥐', region: 3, side: 'a', need: 2300, part: '박쥐 날개막' },
+  { id: 'skeleton', name: '해골 병사', region: 3, side: 'b', need: 3800, part: '저주받은 뼈' },
+  { id: 'hound', name: '지옥견', region: 4, side: 'a', need: 33000, part: '불타는 송곳니' },
+  { id: 'golem', name: '용암 골렘', region: 4, side: 'b', need: 55000, part: '용암 핵' },
+  { id: 'wisp', name: '서리 정령', region: 5, side: 'a', need: 700000, part: '얼음 결정' },
+  { id: 'yeti', name: '설인', region: 5, side: 'b', need: 1000000, part: '설인 털가죽' },
+  { id: 'knight', name: '흑기사', region: 6, side: 'a', need: 20000000, part: '어둠의 갑주 조각' },
+  { id: 'wyvern', name: '와이번', region: 6, side: 'b', need: 35000000, part: '와이번 역린' },
+  { id: 'demon', name: '마왕', region: 7, side: 'boss', need: 900000000, part: '마왕의 뿔' },
 ];
 /** 네임드: 지역마다 하나. 신성석을 덩어리로 주고, 시간이 지나면 다시 나타납니다. hue는 몸 색(도), aura는 기운의 색 */
 export const NAMED = [
   { id: 'n1', base: 'slime', name: '슬라임 왕 몰캉', region: 1, side: 'named', need: 58, stone: 170, hue: 44, aura: 0xffc84a },
-  { id: 'n2', base: 'goblin', name: '고블린 두목 가르크', region: 2, side: 'named', need: 170, stone: 760, hue: 2, aura: 0xff5a3c },
-  { id: 'n3', base: 'skeleton', name: '백골 기사 모르간', region: 3, side: 'named', need: 480, stone: 3400, hue: 276, aura: 0xb060e0 },
-  { id: 'n4', base: 'golem', name: '푸른 불의 이그니스', region: 4, side: 'named', need: 1350, stone: 15000, hue: 205, aura: 0x4aa8ff },
-  { id: 'n5', base: 'yeti', name: '만년설의 왕 오르그', region: 5, side: 'named', need: 4300, stone: 68000, hue: 345, aura: 0xff5a7c },
-  { id: 'n6', base: 'wyvern', name: '핏빛 날개 자칸', region: 6, side: 'named', need: 13000, stone: 300000, hue: 0, aura: 0xff3030 },
+  { id: 'n2', base: 'goblin', name: '고블린 두목 가르크', region: 2, side: 'named', need: 500, stone: 760, hue: 2, aura: 0xff5a3c },
+  { id: 'n3', base: 'skeleton', name: '백골 기사 모르간', region: 3, side: 'named', need: 5100, stone: 3400, hue: 276, aura: 0xb060e0 },
+  { id: 'n4', base: 'golem', name: '푸른 불의 이그니스', region: 4, side: 'named', need: 74000, stone: 15000, hue: 205, aura: 0x4aa8ff },
+  { id: 'n5', base: 'yeti', name: '만년설의 왕 오르그', region: 5, side: 'named', need: 1800000, stone: 68000, hue: 345, aura: 0xff5a7c },
+  { id: 'n6', base: 'wyvern', name: '핏빛 날개 자칸', region: 6, side: 'named', need: 54000000, stone: 300000, hue: 0, aura: 0xff3030 },
 ];
 export const MON = Object.fromEntries([...MONSTERS, ...NAMED].map((m) => [m.id, m]));
 export const RESPAWN = 180;
 /** 다시 나타나기까지 남은 시간(초). 0이면 지금 있습니다 */
 export const namedWait = (S, m) => Math.max(0, (S.named[m.id]?.at ?? 0) - S.play);
 /** 네임드가 주는 신성석. 처음 잡으면 2.5배 */
-export const bounty = (S, m) => Math.round(m.stone * 0.4 * (S.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S).bounty) * (1 + stats(S).stone));
+export const bounty = (S, m) => Math.round(m.stone * 0.32 * (S.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S).bounty) * (1 + stats(S).stone));
 /** 지금 부탁하면 이길 수 있는 가장 강한 네임드 */
 export const bestNamed = (S) => { const p = power(S); return NAMED.filter((m) => p >= m.need && !namedWait(S, m) && S.hunt?.id !== m.id && !S.asks.some((a) => a.id === m.id)).pop(); };
 export const isBig = (id) => MON[id]?.side === 'boss' || MON[id]?.side === 'named';
 export const monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);
+
+// ---- 마왕의 탑: 용사가 틈날 때마다 스스로 오릅니다. 층마다 1.2배씩 강해집니다 ----
+export const TOWER_TOP = 100;
+export const floorNeed = (n) => 8 * Math.pow(1.2045, n - 1);
+/** n층의 몬스터. 10층마다 네임드 모습의 파수꾼 */
+export function floorMon(n) {
+  const region = 1 + Math.floor(Math.floor((n - 1) / 10) * 0.6), boss = n % 10 === 0, m = boss ? NAMED[region - 1] : monOf(region, n % 2 ? 'a' : 'b');
+  return { ...m, name: boss ? `${n}층의 파수꾼` : m.name, need: floorNeed(n), floor: n };
+}
+/** n층을 처음 깼을 때의 신성석 */
+export const floorStone = (S, n) => Math.round(1.6 * Math.pow(1.11, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S).stone));
+export const canClimb = (S) => S.tower < TOWER_TOP && power(S) >= floorNeed(S.tower + 1);
 
 // ---- 채광: 광석마다 체력이 있어 여러 번 내려쳐야 부서집니다 ----
 export const ORE_PER_INGOT = 2;
@@ -93,7 +105,14 @@ export function oreOdds(lv) {
   const top = oreOpen(lv) - 1; if (!top) return [1, 0, 0, 0, 0, 0];
   const best = 0.3 + 0.12 * Math.min(4, lv - OPEN_AT[top]), low = 0.06 * Math.max(0, top - 1); return MINES.map((_, i) => (i > top ? 0 : i === top ? best : i === top - 1 ? 1 - best - low : 0.06));
 }
-export const nextOre = (S, rnd = Math.random) => { const o = oreOdds(S.mlv); let x = rnd(); for (let i = o.length - 1; i > 0; i--) if ((x -= o[i]) < 0) return i; return 0; };
+/** 이 광석이 나오려면 필요한 곡괭이 데미지: 너무 단단해 깰 수 없는 광석에 갇히지 않게 합니다 */
+export const oreGrip = (S, t) => (t ? rockHp(t, S.mlv) / 100 : 0);
+/** 지금 실제로 나올 확률. 아직 못 깨는 광석의 몫은 깰 수 있는 가장 좋은 광석이 가져갑니다 */
+export function oreNow(S) {
+  const o = oreOdds(S.mlv), p = pickPower(S); for (let i = o.length - 1; i > 0; i--) if (o[i] && p < oreGrip(S, i)) { o[i - 1] += o[i]; o[i] = 0; }
+  return o;
+}
+export const nextOre = (S, rnd = Math.random) => { const o = oreNow(S); let x = rnd(); for (let i = o.length - 1; i > 0; i--) if ((x -= o[i]) < 0) return i; return 0; };
 export const rockXp = (t, gold) => 2 ** t * (gold ? 3 : 1);
 /** 경험치를 더하고 오른 레벨 수를 돌려줍니다 */
 export function addXp(S, n) { const at = S.mlv; S.mxp += n; while (S.mlv < MINE_MAX && S.mxp >= mineXp(S.mlv)) S.mxp -= mineXp(S.mlv++); if (S.mlv >= MINE_MAX) S.mxp = 0; const open = oreOpen(S.mlv); if (open > S.mineOpen) S.load = open - 1; S.mineOpen = open; return S.mlv - at; }
@@ -142,7 +161,7 @@ export const power = (S) => {
 export const monHp = (m) => Math.max(12, m.need) * (m.side === 'boss' ? 60 : m.side === 'named' ? 38 : 11);
 
 export const fresh = () => ({
-  v: 1, tree: {}, mine: 0, mineOpen: 1, mlv: 1, mxp: 0, stone: 0, fever: 0,
+  v: 1, tree: {}, mine: 0, mineOpen: 1, mlv: 1, mxp: 0, stone: 0, fever: 0, tower: 0,
   ore: [0, 0, 0, 0, 0, 0], ingot: [0, 0, 0, 0, 0, 0], parts: {},
   gear: { sword: null, helm: null, armor: null, charm: null }, gift: null,
   furnace: { metal: 0, n: 0, heat: 0 }, load: 0,
