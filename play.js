@@ -18565,7 +18565,7 @@ void main() {
       ), p = $2("#panel");
       p.innerHTML = h;
       if (tab !== lastTab) {
-        $2("#scroll").scrollTop = 0;
+        $2("#scroll").scrollTop = $2("#side").scrollTop = 0;
         lastTab = tab;
       }
       if (key) p.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
@@ -18597,7 +18597,7 @@ void main() {
       if (acc % 60 === 5) fit();
       requestAnimationFrame(frame);
     }
-    const CROP = { forge: [-4, 100], hero: [6, 104], bless: [6, 104] }, wide = () => innerWidth >= innerHeight;
+    const LAND2 = 104, wide = () => innerWidth >= innerHeight;
     const room = () => {
       const a = $2("#app"), t = $2("#tabs"), h = a.clientHeight - parseFloat(getComputedStyle(a).paddingTop);
       return wide() ? [a.clientWidth - t.offsetWidth, h] : [a.clientWidth, h - t.offsetHeight];
@@ -18613,17 +18613,17 @@ void main() {
       $2("#where").hidden = !mine && S4.tab !== "hero";
       $2("#side").hidden = mine || S4.tab === "bless";
       G2.refit?.();
-      const [w, rh] = room(), full = G2.viewH, y0 = mine ? 0 : CROP[S4.tab][0] + G2.sky, n = mine ? full : CROP[S4.tab][1] + G2.sky - y0, h = mine ? rh : rh * 0.34;
+      const [w, rh] = room(), full = G2.viewH, bless = S4.tab === "bless", y0 = bless ? 6 + G2.sky : 0, n = bless ? LAND2 - 6 : full, h = bless ? rh * 0.34 : rh;
       if (w < 1 || h < 1) return;
-      const m = Math.min(w * d / G2.viewW, h * d / n), k = m >= 1 ? Math.floor(m) : 1, css = m >= 1 ? k / d : m / d, cw = G2.viewW * css, ch = n * css;
-      st.style.height = `${mine ? rh : Math.ceil(ch)}px`;
+      const m = Math.min(w * d / G2.viewW, h * d / n), k = m >= 1 ? Math.floor(m) : 1, css = m >= 1 ? k / d : m / d, cw = G2.viewW * css, ch = n * css, y = bless ? 0 : Math.round(Math.max(0, h - ch) / 2 * d) / d;
+      st.style.height = `${mine ? rh : Math.ceil(y + (LAND2 + G2.sky - y0) * css)}px`;
       if (c.width !== G2.viewW || c.height !== full) {
         c.width = G2.viewW;
         c.height = full;
       }
       c.style.width = `${cw}px`;
       c.style.height = `${full * css}px`;
-      const x = Math.round((w - cw) / 2 * d) / d, y = mine ? Math.round(Math.max(0, h - ch) / 2 * d) / d : 0;
+      const x = Math.round((w - cw) / 2 * d) / d;
       c.style.left = `${x}px`;
       c.style.top = `${y - y0 * css}px`;
       st.style.setProperty("--bx", `${x}px`);

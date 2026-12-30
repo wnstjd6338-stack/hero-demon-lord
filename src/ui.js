@@ -88,7 +88,7 @@ export function createUi(G, D) {
     // 알림 점: 지금 할 일이 있는 창
     const dot = { mine: S.tab !== 'mine' && D.needSpin(S), forge: S.dice > 0 && Math.min(...S.wheel) < D.TOP_MUL, hero: D.canBuild(S) || (P >= D.MON.demon.need && !S.won) || (G.B.free && !S.hunt && D.canClimb(S)), bless: D.NODES.some((x) => D.canUnlock(S, x)) };
     for (const [k] of TABS) { const b = $(`[data-tab=${k}]`); b.setAttribute('aria-pressed', String(k === tab)); b.classList.toggle('dot', !!dot[k]); }
-    if (down && !force) return; const h = PAGES[tab](); if (h === last) return; last = h; const key = /** @type {HTMLElement} */ (document.activeElement)?.dataset?.key, p = $('#panel'); p.innerHTML = h; if (tab !== lastTab) { $('#scroll').scrollTop = 0; lastTab = tab; } if (key) /** @type {HTMLElement} */ (p.querySelector(`[data-key="${key}"]`))?.focus({ preventScroll: true });
+    if (down && !force) return; const h = PAGES[tab](); if (h === last) return; last = h; const key = /** @type {HTMLElement} */ (document.activeElement)?.dataset?.key, p = $('#panel'); p.innerHTML = h; if (tab !== lastTab) { $('#scroll').scrollTop = $('#side').scrollTop = 0; lastTab = tab; } if (key) /** @type {HTMLElement} */ (p.querySelector(`[data-key="${key}"]`))?.focus({ preventScroll: true });
   }
   // 바뀐 값만 씁니다
   const wrote = {}; const put = (sel, k, v) => { const id = sel + k; if (wrote[id] !== v) { wrote[id] = v; $(sel).style[k] = v; } };
@@ -100,16 +100,17 @@ export function createUi(G, D) {
     if (++acc % 9 === 0) draw(false); if (acc % 60 === 5) fit(); requestAnimationFrame(frame);
   }
   // 창마다 게임 화면에서 보여 줄 높이(도트): 채굴은 전부, 대장간과 용사는 지상
-  const CROP = { forge: [-4, 100], hero: [6, 104], bless: [6, 104] }, wide = () => innerWidth >= innerHeight;
+  const LAND = 104, wide = () => innerWidth >= innerHeight;
   /** 창 이동줄을 뺀 넓이: 채굴 화면이 이만큼을 다 씁니다 */
   const room = () => { const a = $('#app'), t = $('#tabs'), h = a.clientHeight - parseFloat(getComputedStyle(a).paddingTop); return wide() ? [a.clientWidth - t.offsetWidth, h] : [a.clientWidth, h - t.offsetHeight]; };
   // 화면의 도트 하나가 기기 픽셀 몇 개인지 정수로 정하고, 글자판을 그림 안쪽에 맞춥니다
   const fit = () => {
     const a = $('#app'), st = $('#stage'), c = /** @type {HTMLCanvasElement} */ (view), d = devicePixelRatio || 1, mine = S.tab === 'mine', side = wide(); a.classList.toggle('mining', mine); a.classList.toggle('wide', side); $('#dock').hidden = !mine; $('#where').hidden = !mine && S.tab !== 'hero'; $('#side').hidden = mine || S.tab === 'bless'; G.refit?.();
-    const [w, rh] = room(), full = G.viewH, y0 = mine ? 0 : CROP[S.tab][0] + G.sky, n = mine ? full : CROP[S.tab][1] + G.sky - y0, h = mine ? rh : rh * 0.34; if (w < 1 || h < 1) return;
-    const m = Math.min(w * d / G.viewW, h * d / n), k = m >= 1 ? Math.floor(m) : 1, css = m >= 1 ? k / d : m / d, cw = G.viewW * css, ch = n * css; st.style.height = `${mine ? rh : Math.ceil(ch)}px`;
+    const [w, rh] = room(), full = G.viewH, bless = S.tab === 'bless', y0 = bless ? 6 + G.sky : 0, n = bless ? LAND - 6 : full, h = bless ? rh * 0.34 : rh;   // 대장간과 용사 창의 지상은 채굴 화면의 윗부분과 배율도 자리도 같습니다
+     if (w < 1 || h < 1) return;
+    const m = Math.min(w * d / G.viewW, h * d / n), k = m >= 1 ? Math.floor(m) : 1, css = m >= 1 ? k / d : m / d, cw = G.viewW * css, ch = n * css, y = bless ? 0 : Math.round(Math.max(0, h - ch) / 2 * d) / d; st.style.height = `${mine ? rh : Math.ceil(y + (LAND + G.sky - y0) * css)}px`;
     if (c.width !== G.viewW || c.height !== full) { c.width = G.viewW; c.height = full; }   // 그리기는 원래 도트 크기로, 확대는 CSS(pixelated)가
-    c.style.width = `${cw}px`; c.style.height = `${full * css}px`; const x = Math.round((w - cw) / 2 * d) / d, y = mine ? Math.round(Math.max(0, h - ch) / 2 * d) / d : 0; c.style.left = `${x}px`; c.style.top = `${y - y0 * css}px`; st.style.setProperty('--bx', `${x}px`); st.style.setProperty('--by', `${y}px`); st.style.setProperty('--sky', `${y + (96 + G.sky - y0) * css}px`);
+    c.style.width = `${cw}px`; c.style.height = `${full * css}px`; const x = Math.round((w - cw) / 2 * d) / d; c.style.left = `${x}px`; c.style.top = `${y - y0 * css}px`; st.style.setProperty('--bx', `${x}px`); st.style.setProperty('--by', `${y}px`); st.style.setProperty('--sky', `${y + (96 + G.sky - y0) * css}px`);
     { const e = $('#pile'); const top = y + (FY + 24 + G.sky) * css, end = side ? h : h - 108, rows = Math.ceil((1 + S.mineOpen) / 4), low = mine && end - top < rows * 23 + 40, tall = low ? rows * 14 + 26 : rows * 23 + 42; e.style.left = `${x + cw / 2}px`; e.style.top = `${Math.round(Math.min(top + (low ? 0 : 5), end + (low && !side ? 22 : 0) - tall))}px`; e.style.setProperty('--w', `${cw - 8}px`); e.classList.toggle('low', low); a.classList.toggle('tight', low && !side); const q = Math.min(css, (w - 20) / 196, (rh - 130) / 150), z = q * d >= 1 ? Math.floor(q * d) / d : q, v = $('#w-view'); v.style.width = `${196 * z}px`; v.style.height = `${150 * z}px`; $('#w-sum').style.width = `${Math.min(w - 20, Math.max(280, 196 * z))}px`; }
     if (mine) { const low = h - y - (238 + G.sky) * css; a.style.setProperty('--gap', `${x}px`); a.classList.toggle('compact', !side && low < 96); }   // 파는 땅 아래에 남는 높이
   };
