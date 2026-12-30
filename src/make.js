@@ -3,8 +3,8 @@
 import * as D from './data.js';
 export const HOLE = { x: 30, y: 151, r: 15 }, BAG = { x: 207, y: 154, r: 15 }, HEART = { x: 120, y: 150 };
 const BOX = { x0: 60, x1: 180, y0: 123, y1: 181 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/** 젓가락을 쥐면 조각이 모이는 가운데 무더기와, 두 젓가락 끝이 쉬는 자리 */
-const PILE = { x0: 90, x1: 150, y0: 129, y1: 173 };
+/** 젓가락을 쥐면 조각은 위쪽에 섞여 쌓이고, 앞의 몇 개만 두 젓가락 끝 사이로 흘러내립니다 */
+const PILE = { x0: 76, x1: 164, y0: 126, y1: 139 };
 export const TIPS = [{ x: 103, y: 154 }, { x: 137, y: 154 }];
 /** 도구. 새 도구는 여기에 더하고 skills.js에서 tool을 올리면 됩니다 */
 export const TOOLS = [{ id: 'hand', name: '맨손', tip: '끌어서 던지세요' }, { id: 'chop', name: '젓가락', tip: '왼쪽과 오른쪽을 번갈아 누르세요' }];
@@ -35,9 +35,9 @@ export function createField(S, on, rnd = Math.random) {
      *  튕긴 짝은 돌아올 때까지 쉬므로 번갈아 누를 때 가장 빠릅니다. 제 몫이 없으면 남의 몫을 다른 짝 앞으로 모아 줍니다 */
     chop(side) {
       if (F.tool.id !== 'chop' || wait[side] > 0) return false; wait[side] = D.chopEvery(S); if (cd <= 0 && F.fever <= 0) F.make(true);
-      const mine = (p) => isStone(p) === !side, tip = TIPS[side], got = [], pack = []; for (const p of F.pieces) if (p.pack && !p.aim && mine(p)) { p.pack = false; F.send(p, 'chop'); got.push(p); }
-      for (let n = D.chopMany(S); n > 0; n--) { const p = F.near(tip.x, tip.y, 400, mine); if (!p) break; F.send(p, 'chop'); got.push(p); }
-      if (!got.length) for (let n = D.chopMany(S); n > 0; n--) { const o = TIPS[1 - side], p = F.near(tip.x, tip.y, 400, (q) => !mine(q) && !q.pack); if (!p) break; p.pack = true; p.hx = o.x + (side ? 7 : -7) * (rnd() * 1.4); p.hy = o.y - 8 + rnd() * 14; pack.push(p); }
+      const mine = (p) => isStone(p) === !side, got = [], pack = []; for (const p of F.pieces) if (p.pack && !p.aim && mine(p)) { p.pack = false; F.send(p, 'chop'); got.push(p); }
+      for (let n = D.chopMany(S); n > 0; n--) { const p = F.near(120, 166, 400, mine); if (!p) break; F.send(p, 'chop'); got.push(p); }
+      if (!got.length) for (let n = D.chopMany(S); n > 0; n--) { const o = TIPS[1 - side], p = F.near(120, 166, 400, (q) => !mine(q) && !q.pack); if (!p) break; p.pack = true; p.hx = o.x + (side ? 7 : -7) * (rnd() * 1.4); p.hy = o.y - 8 + rnd() * 14; pack.push(p); }
       on('chop', { side, got, pack }); return true;
     },
     /** 누르기 시작. 집은 것이 있으면 true */
@@ -57,7 +57,7 @@ export function createField(S, on, rnd = Math.random) {
     tick(dt) {
       const st = D.stats(S), hot = F.fever > 0; cd = Math.max(0, cd - dt); for (const i of [0, 1]) wait[i] = Math.max(0, wait[i] - dt); room = Math.min(0.25, room + dt * (1 + st.fgain) / 60);
       if (hot && (F.fever -= dt) <= 0) { F.fever = 0; S.fever = st.fleft; on('feverEnd'); } if (hot || st.self) if (cd <= 0) F.make(true);
-      if (F.tool.id === 'chop') for (const p of F.pieces) if (!p.aim) { p.hx = clamp(p.hx, PILE.x0, PILE.x1); p.hy = clamp(p.hy, PILE.y0, PILE.y1); }
+      if (F.tool.id === 'chop') flow();
       if (st.pull) { pullT += dt; const e = [0, 0.9, 0.5, 0.25, 0.05][st.pull], r = [0, 62, 88, 118, 400][st.pull]; if (pullT >= e) { pullT = 0; const p = F.near(HOLE.x, HOLE.y, r, (q) => isStone(q) && q.t > 0.45); if (p) F.send(p, 'pull'); } }
       if (st.spirit) { spiritT += dt; if (spiritT >= D.spiritEvery(S)) { let n = 0; for (; n < D.spiritMany(S); n++) { const p = F.near(BAG.x, BAG.y, 400, (q) => !isStone(q) && q.t > 0.45); if (!p) break; F.send(p, 'spirit'); if (!n) on('spirit', { p }); } if (n) spiritT = 0; } }
       for (let i = F.pieces.length - 1; i >= 0; i--) {
@@ -68,6 +68,14 @@ export function createField(S, on, rnd = Math.random) {
       }
     },
   };
+  /** 무더기에서 종류마다 앞의 몇 개를 젓가락 앞으로 내려보냅니다 */
+  function flow() {
+    const n = [0, 0], most = D.chopMany(S) + 1; let k = 0; for (const p of F.pieces) {
+      if (p.aim || p.pack) continue; const i = isStone(p) ? 0 : 1;
+      if (n[i]++ < most) { p.hx = 120 + (i ? 4 : -4) + ((k % 3) - 1) * 6; p.hy = 162 - k * (most > 2 ? 3 : 5); k++; p.low = true; }
+      else if (p.low !== false) { p.low = false; p.hx = clamp(p.hx, PILE.x0, PILE.x1); p.hy = clamp(p.hy, PILE.y0, PILE.y1); }
+    }
+  }
   /** 조각이 제자리에 들어갔습니다 */
   function land(p) {
     if (F.fever <= 0) { const g = Math.min(room, D.feverGain(S)); room -= g; S.fever = Math.min(1, S.fever + g); if (S.fever >= 0.9999) { S.fever = 0; F.fever = F.full = D.feverTime(S); cd = 0; on('fever'); } }

@@ -18192,7 +18192,7 @@ void main() {
   var HEART = { x: 120, y: 150 };
   var BOX = { x0: 60, x1: 180, y0: 123, y1: 181 };
   var clamp6 = (v, a, b) => Math.max(a, Math.min(b, v));
-  var PILE = { x0: 90, x1: 150, y0: 129, y1: 173 };
+  var PILE = { x0: 76, x1: 164, y0: 126, y1: 139 };
   var TIPS = [{ x: 103, y: 154 }, { x: 137, y: 154 }];
   var TOOLS = [{ id: "hand", name: "맨손", tip: "끌어서 던지세요" }, { id: "chop", name: "젓가락", tip: "왼쪽과 오른쪽을 번갈아 누르세요" }];
   var isStone = (p) => p.m < 0;
@@ -18282,20 +18282,20 @@ void main() {
         if (F.tool.id !== "chop" || wait[side] > 0) return false;
         wait[side] = chopEvery(S4);
         if (cd <= 0 && F.fever <= 0) F.make(true);
-        const mine = (p) => isStone(p) === !side, tip = TIPS[side], got = [], pack2 = [];
+        const mine = (p) => isStone(p) === !side, got = [], pack2 = [];
         for (const p of F.pieces) if (p.pack && !p.aim && mine(p)) {
           p.pack = false;
           F.send(p, "chop");
           got.push(p);
         }
         for (let n = chopMany(S4); n > 0; n--) {
-          const p = F.near(tip.x, tip.y, 400, mine);
+          const p = F.near(120, 166, 400, mine);
           if (!p) break;
           F.send(p, "chop");
           got.push(p);
         }
         if (!got.length) for (let n = chopMany(S4); n > 0; n--) {
-          const o = TIPS[1 - side], p = F.near(tip.x, tip.y, 400, (q) => !mine(q) && !q.pack);
+          const o = TIPS[1 - side], p = F.near(120, 166, 400, (q) => !mine(q) && !q.pack);
           if (!p) break;
           p.pack = true;
           p.hx = o.x + (side ? 7 : -7) * (rnd() * 1.4);
@@ -18361,12 +18361,7 @@ void main() {
         if (hot3 || st.self) {
           if (cd <= 0) F.make(true);
         }
-        if (F.tool.id === "chop") {
-          for (const p of F.pieces) if (!p.aim) {
-            p.hx = clamp6(p.hx, PILE.x0, PILE.x1);
-            p.hy = clamp6(p.hy, PILE.y0, PILE.y1);
-          }
-        }
+        if (F.tool.id === "chop") flow();
         if (st.pull) {
           pullT += dt;
           const e = [0, 0.9, 0.5, 0.25, 0.05][st.pull], r = [0, 62, 88, 118, 400][st.pull];
@@ -18425,6 +18420,24 @@ void main() {
         }
       }
     };
+    function flow() {
+      const n = [0, 0], most = chopMany(S4) + 1;
+      let k = 0;
+      for (const p of F.pieces) {
+        if (p.aim || p.pack) continue;
+        const i = isStone(p) ? 0 : 1;
+        if (n[i]++ < most) {
+          p.hx = 120 + (i ? 4 : -4) + (k % 3 - 1) * 6;
+          p.hy = 162 - k * (most > 2 ? 3 : 5);
+          k++;
+          p.low = true;
+        } else if (p.low !== false) {
+          p.low = false;
+          p.hx = clamp6(p.hx, PILE.x0, PILE.x1);
+          p.hy = clamp6(p.hy, PILE.y0, PILE.y1);
+        }
+      }
+    }
     function land(p) {
       if (F.fever <= 0) {
         const g = Math.min(room, feverGain(S4));
@@ -18601,7 +18614,7 @@ void main() {
       K2.y = a ? a.y : TIPS[i].y;
       K2.push = e.got.length || !a ? 1 : -1;
       sound("chop", i * 5);
-      if (e.got.length) word(TIPS[i].x + (i ? 20 : -20), 132 + V3.chops++ % 3 * 5, "챱!", i ? 16766826 : 14201087);
+      if (e.got.length) word(TIPS[i].x + (i ? 24 : -24), 153 + V3.chops++ % 3 * 6, "챱!", i ? 16766826 : 14201087);
       for (const p of e.got) sparks(inX(p.x), p.y, 3, isStone(p) ? ROCK : METAL[p.m]);
     } else if (type === "void") {
       V3.hole.v += 6;
@@ -19575,7 +19588,7 @@ void main() {
               y = ey + (R3.y - ey) * z;
             }
           }
-          drawStick(batch, X + x, y, X + 120 + d * 47 + (x - R3.x) * 0.25, 189);
+          drawStick(batch, X + x, y, X + 120 + d * 60 + (x - R3.x) * 0.25, 189);
         }
       }
       if (stats(S3).spirit) {
