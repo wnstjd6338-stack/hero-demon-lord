@@ -1,9 +1,11 @@
 // 게임 데이터: 숫자를 바꾸면 밸런스가 바뀝니다. 검증은 tools/balance.mjs
 import { stats, NODES, REFUND } from './skills.js';
 import { MIX, MIX_COST } from './mix.js';
+import { newJob, wheel0 } from './smith.js';
 export * from './skills.js';
 export { MIX, MIX_COST };
 export * from './village.js';
+export * from './smith.js';
 export const MINES = [
   { ore: '구리', place: '얕은 구리 광산' }, { ore: '철', place: '붉은 철 광산' }, { ore: '은', place: '달빛 은 광산' },
   { ore: '미스릴', place: '푸른 미스릴 갱도' }, { ore: '아다만트', place: '심층 아다만트 갱도' }, { ore: '오리하르콘', place: '별의 오리하르콘 광맥' },
@@ -57,11 +59,13 @@ export function floorMon(n) {
   return { ...m, name: boss ? `${n}층의 파수꾼` : m.name, need: floorNeed(n), floor: n };
 }
 /** n층을 처음 깼을 때의 신성석 */
-export const floorStone = (S, n) => Math.round(1.2 * Math.pow(1.13, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S).stone) * (1 + stats(S).bounty));
+export const floorStone = (S, n) => Math.round(0.35 * Math.pow(1.135, n - 1) * (n % 10 ? 1 : 6) * (1 + stats(S).stone) * (1 + stats(S).bounty));
 export const canClimb = (S) => S.tower < TOWER_TOP && power(S) >= floorNeed(S.tower + 1);
 
 // ---- 천벌 채굴: 땅을 부숴 광석을 얻습니다. 단단함은 폭발적으로 커지고, 천벌의 위력(skills.js)은 그보다 더 크게 자랍니다 ----
-export const ORE_PER_INGOT = 20, LEFT = 0.32;             // 주괴 하나에 드는 광석, 이만큼 남으면 지층이 무너집니다
+export const ORE_PER_INGOT = 20, LEFT = 0.32;             // 주괴 하나에 드는 광석, 
+/** 처음 몇 지층은 얇아 금방 무너집니다 */
+export const crust = (S) => [0.3, 0.45, 0.6, 0.8][S.layer - 1] ?? 1;
 export const rankOf = (S) => stats(S).pick;
 export const divinity = (S) => Math.round(5 * stats(S).dmg);
 // 광석별 [단단함, 알갱이 하나의 광석, 신성석]
@@ -98,22 +102,7 @@ export function oreOdds(open) {
 
 
 
-// ---- 재련: 불길은 0에서 1까지. 풀무질 pumps()번이면 다 녹습니다 ----
-export const furnaceCap = (S) => 6 + stats(S).room;
-export const pumps = (S) => 10 - stats(S).pump;
-export const warmth = (S) => (1 + stats(S).ember) / 45;                 // 가만히 두어도 초당 오르는 불길
-export const autoPump = (S) => [0, 6, 1][stats(S).auto];                // 드워프가 풀무질하는 간격(초), 0이면 없음
-export const poured = (S, n, rnd = Math.random) => { const x = n * (1 + stats(S).yield); return Math.floor(x) + (rnd() < x % 1 ? 1 : 0); };
-/** 수레가 다음에 넣을 광석과 개수. 고른 광석이 용광로의 절반만큼 있으면 그것부터, 아니면 가장 많이 남은 광석. */
-export function autoLoad(S) {
-  const cap = furnaceCap(S), can = (m) => Math.min(cap, Math.floor(S.ore[m] / ORE_PER_INGOT));
-  let m = S.load, n = can(m); if (n < cap / 2) for (let k = 5; k >= 0; k--) if (can(k) > n) { m = k; n = can(k); }
-  return n >= 1 ? { m, n } : null;
-}
-
-// ---- 제작 ----
-/** 모양을 다 펴는 데 드는 망치질 */
-export const strikes = (S) => [10, 8, 6, 5, 4][stats(S).hammer];
+// ---- 제작의 재료 ----
 export const recipe = (S, slot, tier) => {
   const s = SLOTS.find((x) => x.id === slot), t = stats(S), cut = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, Math.ceil(n * (1 - t.savePart))])), ing = (n) => Math.ceil(n * (1 - t.save));
   if (tier === 6) return { ingot: ing(12000), metal: 5, parts: cut({ a: 100, b: 100 }) };
@@ -123,7 +112,7 @@ const ITEM_NAMES = { sword: '검', helm: '투구', armor: '갑옷', charm: '부�
 export const itemName = (slot, tier) => (tier === 6 ? '여명의 성검' : `${MINES[tier].ore} ${ITEM_NAMES[slot]}`);
 export const itemPower = (slot, tier, q) => SET_POWER[tier] * SLOTS.find((x) => x.id === slot).share * QUALITY[q].mul;
 
-/** 강화: +n에서 한 번 더 두드릴 때 실패할 확률. 실패하면 장비가 부서지고, 성공마다 전투력 +10% */
+/** 강화: +n에서 한 단계 더 오르지 못하고 멈출 확률. 단계마다 전투력 +10% */
 export const RISK = [0, 0.05, 0.12, 0.21, 0.32, 0.44, 0.56, 0.67, 0.77, 0.85], PLUS = 0.1;
 export const failRisk = (plus) => RISK[plus] ?? 1;
 export const fullName = (g) => `${g.mix ? `${MIX[g.mix].name} ` : ''}${itemName(g.slot, g.tier)}${g.plus ? ` +${g.plus}` : ''}`;
@@ -132,8 +121,6 @@ export const fullName = (g) => `${g.mix ? `${MIX[g.mix].name} ` : ''}${itemName(
 /** 장비 하나가 용사에게 주는 전투력: 능력으로 받은 장비의 축복까지 */
 export const gearPower = (S, slot, tier, q, plus = 0) => { const t = stats(S); return itemPower(slot, tier, q) * (1 + PLUS * plus) * (1 + t[`b_${slot}`]) * (1 + t.b_all); };
 export const worth = (S, slot, g) => (g ? gearPower(S, slot, g.tier, g.q, g.plus) : 0);
-/** 필요 없는 장비를 녹였을 때의 신성석: 그 등급 광석 몇 개 몫 */
-export const meltValue = (S, g) => Math.round(12 * Math.pow(3.3, Math.min(5, g.tier)) * QUALITY[g.q].mul * (1 + stats(S).offer));
 export const power = (S) => {
   let p = 10;                                            // 용사는 장비로만 강해집니다
   for (const s of SLOTS) { const g = S.gear[s.id]; p += worth(S, s.id, g); }
@@ -145,13 +132,13 @@ export const fresh = () => ({
   v: 1, tree: {}, layer: 1, mineOpen: 1, stone: 0, fine: 2, tower: 0, built: 0,
   ore: [0, 0, 0, 0, 0, 0], ingot: [0, 0, 0, 0, 0, 0], parts: {},
   gear: { sword: null, helm: null, armor: null, charm: null }, gift: null,
-  furnace: { metal: 0, n: 0, heat: 0 }, load: 0,
-  forging: null, autoLoad: true, tab: 'mine', ended: false, hunt: null, asks: [], kills: {}, total: 0, won: false, crafted: 0, play: 0, seen: 0, sound: true, at: 0,
+  furnace: { metal: 0, n: 0, heat: 0 }, pile: { ore: [0, 0, 0, 0, 0, 0], stone: 0 }, pour: null, wheel: wheel0(), dice: 0, spun: -99, spins: 0,
+  forging: null, tab: 'mine', ended: false, hunt: null, asks: [], kills: {}, total: 0, won: false, crafted: 0, play: 0, seen: 0, sound: true, at: 0,
 });
 
 /** 저장된 기록을 지금 규칙에 맞춥니다. 예전 강화에 쓴 재화와 신앙은 신성석으로 돌려줍니다 */
 export function restore(o) {
-  const S = fresh(), { fever, tossed, mine, named, up, pick, dead, mlv, mxp, target, faith, lv, xp, ...rest } = o; void mlv, mxp, fever, tossed, mine, named, dead, target, lv, xp; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: 'train1', faith2: 'road1' }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
+  const S = fresh(), { load, autoLoad, fever, tossed, mine, named, up, pick, dead, mlv, mxp, target, faith, lv, xp, ...rest } = o; void load, autoLoad, mlv, mxp, fever, tossed, mine, named, dead, target, lv, xp; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: 'train1', faith2: 'road1' }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
   if (o.tree?.fmore) S.stone += 49000;                    // 없앤 능력(끝나지 않는 축제)의 값을 돌려줍니다
   let back = 0; for (const id of Object.keys(o.tree ?? {})) back += REFUND[id] ?? 0; if (back) { S.stone += back; S.refund = { stone: back, make: true }; }   // 캐는 방식이 바뀌며 없앤 능력
   if ((o.fine ?? 0) < 2) { const k = o.fine ? 4 : 10; S.ore = S.ore.map((n) => n * k); S.fine = 2; }   // 광석이 알갱이로 잘아졌습니다
@@ -165,7 +152,10 @@ export function restore(o) {
     S.furnace = { ...S.furnace, heat: 0 };
   }
   if (st || fa) { const sum = Math.round(st + fa * (1 + S.mineOpen)); S.stone += sum; S.refund = { stone: sum, old: !!(up || pick) }; }   // 신앙은 신성석으로 바꿔 드립니다
-  if (S.forging && !S.forging.hits) S.forging = { slot: S.forging.slot, tier: S.forging.tier, hits: [], heat: 1, n: strikes(S) };   // 예전 방식으로 만들던 장비는 처음부터
+  if (S.pour) { const p = S.pour; S.pour = null; p.ore.forEach((n, i) => { S.ore[i] += n; }); S.stone += p.stone; }   // 룰렛이 도는 사이에 닫은 기록
+  if (S.tab === 'smelt' || S.tab === 'craft') S.tab = 'forge';
+  if (!o.wheel && (o.crafted || o.at)) { S.dice = Math.min(40, o.crafted ?? 0); S.news = S.dice; }   // 대장장이가 오기 전의 기록: 만든 장비만큼 주사위
+  if (S.forging && !S.forging.dur) S.forging = newJob(S, S.forging.slot, S.forging.tier); if (S.furnace.heat > 1) S.furnace.heat = 0;
   const gone = (h) => !MON[h.id] || MON[h.id].side === 'guard'; S.asks = S.asks.filter((h) => !gone(h)); if (S.hunt && gone(S.hunt)) S.hunt = null;   // 없앤 네임드 토벌
   return S;
 }

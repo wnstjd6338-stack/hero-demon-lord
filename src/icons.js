@@ -6,6 +6,7 @@ const A = {
   ore: ['....###....', '..##233##..', '.#2234432#.', '#122344322#', '#112#4##21#', '#11#343#21#', '#12#232#11#', '#122#2#111#', '.#1122111#.', '..#######..'],
   ingot: ['...........', '...#######.', '..#4444433#', '.#444443322', '#3333332211', '#222222211#', '#22222221#.', '#1111111#..', '.#######...'],
   stone: ['.....#.....', '....#4#....', '...#443#...', '..#44332#..', '.#4433322#.', '#443332221#', '.#3322211#.', '..#32211#..', '...#211#...', '....#1#....', '.....#.....'],
+  dice: ['.#########.', '#444444443#', '#4##444443#', '#4##444443#', '#444444443#', '#4444##443#', '#4444##443#', '#444444443#', '#444444443#', '#333333332#', '.#########.'],
   faith: ['.....4.....', '.....4.....', '..#..4..#..', '...4343....', '....333....', '44433333444', '....333....', '...4343....', '..#..4..#..', '.....4.....', '.....4.....'],
   orb: ['...#####...', '..#44433#..', '.#4443332#.', '#444333322#', '#443333222#', '#433332221#', '#333322211#', '.#3222111#.', '..#22111#..', '...#####...'],
   pillar: ['..#444#....', '..#444#....', '..#444#....', '..#444#....', '..#444#....', '..#444#....', '.##444##...', '#2#444#2#..', '#33444332#.', '.#2333322#.', '..#######..'],
@@ -46,7 +47,7 @@ rabbit: ['.##.....##.', '#43#...#32#', '#443###332#', '.#4433332#.', '..#43332#.
   demon: ['........##.', '.......#4#.', '......#43#.', '.....#443#.', '....#443#..', '..##4332#..', '.#443322#..', '#4433221#..', '#3322211#..', '#222111#...', '.######....'],
 };
 const R5 = (r) => (r.length >= 5 ? [0, 1, 2, 3, 4].map((i) => r[Math.round(i * (r.length - 1) / 4)]) : [0, 1, 2, 3, 4].map((i) => r[Math.min(r.length - 1, i)]));
-const NEW = { rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, pillar: GOLD, meteor: FIRE, pick: IRON, dwarf: [0xb83c38, 0x605c80, 0xb6b1cf, 0xe2ddea, 0xf4c8a0], nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
+const NEW = { dice: [0x8c84b4, 0xbcb4d8, 0xc8c0dc, 0xf0e8f4, 0xffffff], rabbit: WOOD, hammer: IRON, eye: HOLY, flame: FIRE, hourglass: GOLD, twin: HOLY, narrow: GOLD, burst: FIRE, pillar: GOLD, meteor: FIRE, pick: IRON, dwarf: [0xb83c38, 0x605c80, 0xb6b1cf, 0xe2ddea, 0xf4c8a0], nugget: GOLD, bolt: GOLD, furnace: IRON, bellows: WOOD, mold: FIRE, cart: WOOD, target: FIRE, boot: WOOD, bag: WOOD, star: GOLD };
 const cache = new Map(), hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 export function rampOf(kind, tier) {
   if (NEW[kind]) return NEW[kind]; if (kind === 'stone') return HOLY; if (kind === 'faith') return GOLD; if (kind === 'demon') return MON_RAMPS.demon[0]; if (kind === 'goblin') return GOLD; if (kind === 'golem') return FIRE;

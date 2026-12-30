@@ -1,10 +1,10 @@
 // 용사의 하루와 자동 전투: 화면과 무관한 순수 로직.
 // 평소에는 야영지에서 수련하고 쉽니다. S.hunt(부탁받은 사냥)가 생기면 다녀와서 부산물을 전합니다.
 // 그림은 main.js가 이 기록(hero, foes)을 읽어 그립니다.
-import { MON, TOWER_TOP, floorMon, floorStone, power, monHp, stats } from './data.js';
+import { MON, TOWER_TOP, floorMon, floorStone, power, monHp, stats, takeGift } from './data.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const HOME = 58, CAMP = { left: 8, fire: 39, seat: 72, dummy: 176 };
+export const HOME = 58, CAMP = { left: 8, fire: 39, seat: 72, dummy: 176 }, COUNTER = 240 + 50;   // COUNTER: 대장간에서 장비를 받는 자리
 const SAFE = { dash: 1, blink: 1, rise: 1, slam: 1 };
 const DMG = 0.62;                                  // 기본 타격 하나의 세기 (전투력 배율)
 
@@ -127,14 +127,14 @@ export function createBattle(S, on, rnd = Math.random) {
   const B = {
     hero, get foes() { return foes; }, get state() { return state; }, get mon() { return mon; }, /** 탑을 오르는 중 */ get climb() { return climb; }, /** 지금 싸우는 곳: 지역 1~7, 탑은 11~16 */ get place() { return mon.region + (climb ? 10 : 0); }, get clock() { return clock; },
     get mood() { return mood; }, get away() { return state === 'march' || state === 'fight' || state === 'clear' || state === 'wall' || state === 'back'; },
-    /** 새 부탁을 바로 들을 수 있는지 */ get free() { return state === 'home' && hero.act !== 'pose'; }, /** 야영지가 보이는지 */ get camp() { return state === 'home' || state === 'answer' || state === 'leave' || state === 'return' || (state === 'wait' && !!S.hunt && S.hunt.got < S.hunt.want); },
+    /** 새 부탁을 바로 들을 수 있는지 */ get free() { return state === 'home' && hero.act !== 'pose' && !S.gift; }, /** 야영지가 보이는지 */ /** 대장간에 다녀오는 중 */ get errand() { return state === 'fetch' || state === 'take' || state === 'stroll'; }, get camp() { return state === 'home' || state === 'fetch' || state === 'take' || state === 'stroll' || state === 'answer' || state === 'leave' || state === 'return' || (state === 'wait' && !!S.hunt && S.hunt.got < S.hunt.want); },
     /** S.hunt를 정한 뒤 부르면 대답하고 떠납니다 */
     go() { if (state !== 'home') return; mon = MON[S.hunt.id]; state = 'answer'; clock = 0; queue = []; cur = null; hero.y = 0; hero.act = 'pose'; hero.t = 0; hero.face = 1; },
     /** 탑으로. 막힐 때까지, 또는 다른 부탁이 올 때까지 오릅니다 */
     climbUp() { if (state !== 'home' || S.tower >= TOWER_TOP) return; climb = { from: S.tower }; mon = floorMon(S.tower + 1); over = 1; state = 'answer'; clock = 0; queue = []; cur = null; hero.y = 0; hero.act = 'pose'; hero.t = 0; hero.face = 1; },
     /** 지금 층만 끝내고 내려옵니다 */ comeDown() { if (climb) climb.stop = true; },
     /** 화면이 새 장소로 바뀐 뒤: 사냥터에 들어서거나 야영지로 돌아옵니다 */
-    arrive(home) { if (home) { state = 'return'; hero.x = 262; hero.face = -1; } else { hero.x = -24; march(); entered = true; } clock = 0; foes = []; },
+    arrive(home) { if (home) { state = 'return'; hero.x = -24; hero.face = 1; } else { hero.x = -24; march(); entered = true; } clock = 0; foes = []; },
     tick(dt) {
       const fast = (1 + stats(S).tempo) * rush(); clock += dt; hero.t += dt * fast;
       hero.hurt = Math.max(0, hero.hurt - dt * 6);
@@ -162,18 +162,22 @@ export function createBattle(S, on, rnd = Math.random) {
         }
       }
       const v = 180 * dt * fast * (1 + stats(S).travel);
-      if (state === 'home') {
+      if (state === 'home' && S.gift && !cur && !queue.length && hero.act !== 'pose') { state = 'fetch'; clock = 0; hero.y = 0; on('fetch'); }
+      if (state === 'fetch') { if (walk(COUNTER, v * 0.75 / dt, dt)) { state = 'take'; clock = 0; hero.act = 'idle'; hero.t = 0; hero.face = 1; on('take', { x: hero.x }); } }
+      else if (state === 'take') { if (clock > 0.75 && hero.act !== 'pose') { hero.act = 'pose'; hero.t = 0; const gift = S.gift; on('wear', { x: hero.x, gift, dice: takeGift(S) }); } if (clock > 1.5) { state = 'stroll'; clock = 0; } }
+      else if (state === 'stroll') { if (walk(CAMP.seat + 30, v * 0.75 / dt, dt)) home(); }
+      else if (state === 'home') {
         if ((moodT -= dt) <= 0 && !cur && !queue.length) { mood = mood === 'rest' ? 'train' : 'rest'; moodT = mood === 'rest' ? 7 + rnd() * 4 : 13 + rnd() * 5; }
         if (mood === 'train') { if (cur || queue.length || walk(CAMP.dummy - 27, 62, dt)) { hero.face = 1; if (!cur && !queue.length) drill(); run(dt); } }
         else if (cur || queue.length) run(dt);
         else if (walk(CAMP.seat, 62, dt)) { hero.act = 'sit'; hero.face = -1; }
       } else if (state === 'answer') { if (clock > 1) { state = 'leave'; hero.act = 'run'; } }
-      else if (state === 'leave' || state === 'back') {      // 사냥터로는 오른쪽, 야영지로는 왼쪽
-        const out = state === 'leave'; hero.face = out ? 1 : -1; hero.act = 'run'; hero.dist += v; hero.x += hero.face * v;
-        if (out ? hero.x > 262 : hero.x < -24) { state = 'wait'; on('travel', { home: !out }); }
+      else if (state === 'leave' || state === 'back') {      // 사냥터는 왼쪽에 있습니다 (오른쪽은 대장간)
+        const out = state === 'leave'; hero.face = -1; hero.act = 'run'; hero.dist += v; hero.x += hero.face * v;
+        if (hero.x < -24) { state = 'wait'; on('travel', { home: !out }); }
       } else if (state === 'return') {
-        hero.act = 'run'; hero.face = -1; hero.dist += v; hero.x -= v;
-        if (hero.x <= 120) { const h = S.hunt, up = climb; S.hunt = null; if (h) { S.parts[h.id] = (S.parts[h.id] ?? 0) + h.got; } home(); hero.act = 'pose'; queue.push(pause('pose', 0.9)); on('deliver', { x: hero.x, hunt: h, climb: up }); }
+        hero.act = 'run'; hero.face = 1; hero.dist += v; hero.x += v;
+        if (hero.x >= 100) { const h = S.hunt, up = climb; S.hunt = null; if (h) { S.parts[h.id] = (S.parts[h.id] ?? 0) + h.got; } home(); hero.act = 'pose'; queue.push(pause('pose', 0.9)); on('deliver', { x: hero.x, hunt: h, climb: up }); }
       } else if (state === 'march') {                       // 오른쪽으로 달려 나가 다음 전장의 왼쪽에서 등장
         hero.dist += v; hero.act = 'run'; hero.face = 1; hero.x += v;
         if (!entered && hero.x > 262) { entered = true; hero.x = -24; on('enter'); }

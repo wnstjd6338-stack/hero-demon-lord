@@ -1,11 +1,11 @@
-// 배경 굽기: 지상(전장)과 신의 지하(아공간, 재련소, 대장간, 신전)를 한 장의 단면으로 그립니다.
+// 배경 굽기: 지상(야영지와 전장, 그 오른쪽의 대장간 터)과 천벌로 파는 땅을 한 장의 단면으로 그립니다. 대장간의 집은 forge-art.js
 // 화면은 240 x 200 도트. 용사(36도트)와 같은 크기의 도트, 한 도트 외곽선, 서너 단계의 평평한 색만 씁니다.
 import { rampFrom, skyGradient, starField, Plate, hash2, paintLobes, mottled, Z } from './px.js';
 
 /** SHOW는 꼭 보여야 하는 높이, VH는 긴 화면에서 드러나는 암반까지 */
-export const VW = 240, VH = 420, SHOW = 232, ROOMS = 4, WW = VW * ROOMS;
+export const VW = 240, VH = 420, SHOW = 232, ROOMS = 2, WW = VW * ROOMS;
 export const GY = 96;                          // 지상의 땅 높이
-export const TOP = 114, FY = 190, FY0 = 214;   // 지하 방의 천장과 바닥. 파는 땅은 더 깊습니다
+export const TOP = 114, FY0 = 214;             // 파는 땅의 천장과 바닥
 export const roomX = (i) => i * VW;
 
 // ---- 공통 색 ----
@@ -48,13 +48,8 @@ HALL.forEach((wall, i) => BIOMES.push(/** @type {any} */ ({ ...BIOMES[i], wall, 
 export const biomeColors = (b) => [b.sky, b.cloud, b.far, b.mid, b.near, b.ground, b.top];
 
 const noise1 = (x, seed, s) => { const i = Math.floor(x / s), f = x / s - i, k = f * f * (3 - 2 * f); return hash2(i, seed, 1) * (1 - k) + hash2(i + 1, seed, 1) * k; };
-/** 방의 안쪽인가 */
-export function inRoom(x, y) {
-  const i = Math.floor(x / VW), u = x - i * VW, side = 14; if (y >= (i === 0 ? FY0 : FY) || i < 0 || i >= ROOMS) return false;
-  if (i === 0) return y >= TOP && u >= 14 && u < 226; if (u < side || u >= VW - side) return false;   // 첫 방은 천벌로 파는 땅이 꽉 차는 네모
-  const d = Math.abs(u + 0.5 - 120) / (120 - side), arch = d ** 4 * 16;
-  return y > TOP + arch - 4;
-}
+/** 파는 땅의 안쪽인가 */
+export const inRoom = (x, y) => y >= TOP && y < FY0 && x >= 14 && x < 226;   // 천벌로 파는 땅이 꽉 차는 네모
 /** 뒷배경 층의 깊이: main.js가 layerStack의 값으로 채웁니다 */
 export const zOf = { bg1: 0.68, bg2: 0.8, bg3: 0.92 };
 
@@ -126,36 +121,8 @@ export function stages(biome, mineTier, seed = 3) {
     // 방의 뒷벽: 평평한 벽에 드문드문 벽돌
     tones(P, Z.WALL);
     for (let y = TOP - 6; y <= FY0; y++) for (let x = 0; x < WW; x++) { if (!inRoom(x, y)) { if (inRoom(x - 1, y) || inRoom(x + 1, y) || inRoom(x, y + 1) || inRoom(x, y - 1)) { P.brush({ z: Z.SURFACE - 0.01 }); P.put(x, y, INK); P.brush({ z: Z.WALL }); } continue; }
-      const i = Math.floor(x / VW), t = i === 3 ? [STONE[0], 0x4c4868, 0x6c688c] : [CAVE[1], CAVE[0], CAVE[2]]; let c = t[0];
-      if (i === 0) { const n = noise1(x + y * 0.6, 91, 23) + noise1(y * 1.4 - x * 0.3, 17, 11) * 0.6, h = hash2(x, y, seed + 9); c = n < 0.62 ? NIGHT[0] : n < 1 ? NIGHT[1] : CAVE[0]; if (h < 0.004) c = HOLY[0]; else if (h < 0.014) c = CAVE[2]; } else { const r = Math.floor(y / 7), u = x + (r & 1) * 8, q = Math.floor(u / 16), h = hash2(q, r, seed + i); if (h < 0.3) c = y % 7 === 6 || u % 16 === 0 ? t[1] : y % 7 === 0 ? t[2] : h < 0.12 ? t[2] : t[0]; }
-      if (!inRoom(x, y - 3) || !inRoom(x - 3, y) || !inRoom(x + 3, y)) c = i ? t[1] : NIGHT[0]; P.put(x, y, c); }
+      const n = noise1(x + y * 0.6, 91, 23) + noise1(y * 1.4 - x * 0.3, 17, 11) * 0.6, h = hash2(x, y, seed + 9); let c = n < 0.62 ? NIGHT[0] : n < 1 ? NIGHT[1] : CAVE[0]; if (h < 0.004) c = HOLY[0]; else if (h < 0.014) c = CAVE[2];
+      if (!inRoom(x, y - 3) || !inRoom(x - 3, y) || !inRoom(x + 3, y)) c = NIGHT[0]; P.put(x, y, c); }
   } };
-  const rooms = { name: 'rooms', paint(ctx) {
-    const P = ctx.layers.surface, z = (v) => tones(P, v);
-    /** 외곽선, 바탕, 밝은 왼쪽 위, 어두운 오른쪽 아래 */
-    const box = (x, y, w, h, r, m) => { P.rect(x - 1, y - 1, w + 2, h + 2, INK); P.rect(x, y, w, h, r[m]); P.rect(x, y, w, 1, r[m + 1]); P.rect(x, y, 1, h, r[m + 1]); if (h > 3) P.rect(x + 1, y + h - 1, w - 1, 1, r[m - 1]); if (w > 3) P.rect(x + w - 1, y + 1, 1, h - 1, r[m - 1]); };
-    const form = (x0, y0, x1, y1, f, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!f(x, y) && (f(x - 1, y) || f(x + 1, y) || f(x, y - 1) || f(x, y + 1))) P.put(x, y, INK); else if (f(x, y)) P.put(x, y, c(x, y)); };
-    const lamp = (x, y) => { z(Z.PROP); P.rect(x, y - 9, 1, 9, INK); P.rect(x - 3, y, 7, 8, INK); P.rect(x - 2, y + 1, 5, 6, FIRE[3]); P.rect(x - 1, y + 2, 3, 3, FIRE[4]); P.rect(x - 2, y + 6, 5, 1, FIRE[2]); };
-    const crate = (x, y, w, h) => { z(Z.PROP); box(x, y - h, w, h, WOOD, 2); for (let q = 4; q < h - 1; q += 4) P.rect(x + 1, y - h + q, w - 2, 1, WOOD[1]); P.rect(x + 2, y - h + 1, 1, h - 2, WOOD[1]); P.rect(x + w - 3, y - h + 1, 1, h - 2, WOOD[1]); };
-    const wood = (x, y, w, h) => { box(x, y, w, h, WOOD, 2); if (w > h) { P.rect(x + 8, y + (h >> 1), w * 0.3 | 0, 1, WOOD[1]); P.rect(x + (w * 0.55 | 0), y + (h >> 1), w * 0.3 | 0, 1, WOOD[1]); } else { P.rect(x + (w >> 1), y + 8, 1, h * 0.3 | 0, WOOD[1]); P.rect(x + (w >> 1), y + (h * 0.55 | 0), 1, h * 0.3 | 0, WOOD[1]); } };
-    // 0. 아공간은 뒷벽(별하늘)뿐이고, 블랙홀은 main.js가 움직이며 그립니다
-    { // 1. 재련소
-      const c = VW + 120, bk = (x, y, m) => { const r = Math.floor(y / 5), u = x + (r & 1) * 5; return y % 5 === 4 || u % 10 === 0 ? BRICK[m - 1] : hash2(Math.floor(u / 10), r, 4) < 0.22 ? BRICK[m + 1] : BRICK[m]; }; z(Z.WALL - 0.05); form(c - 15, TOP - 8, c + 15, FY - 40, (x, y) => Math.abs(x - c) < 14 && y > TOP - 7, (x, y) => (x > c + 8 ? BRICK[0] : bk(x, y, 1)));
-      z(Z.PROP); const dome = (x, y) => { const v = (FY - y) / 58; return v <= 1 && y < FY && Math.abs(x - c) < 41 * Math.sqrt(Math.max(0, 1 - Math.max(0, v - 0.32) ** 2 * 2)); }; form(c - 44, FY - 60, c + 44, FY - 1, dome, (x, y) => (x > c + 27 ? bk(x, y, 1) : bk(x, y, 2)));
-      z(Z.PROP - 0.01); box(c - 42, FY - 40, 84, 3, IRON, 3); box(c - 45, FY - 5, 90, 5, STONE, 2); const arch = (r, h) => (x, y) => { const dy = Math.max(0, FY - 18 - y); return y < FY - 5 && (x - c) ** 2 / (r * r) + dy * dy / (h * h) < 1; }; z(Z.PROP - 0.012); form(c - 24, FY - 40, c + 24, FY - 6, arch(21, 18), (x, y) => ((x * 3 + y * 5) % 17 < 2 ? STONE[1] : STONE[3])); z(Z.PROP - 0.014); form(c - 18, FY - 36, c + 18, FY - 6, arch(15.5, 13), () => CAVE[0]);
-      crate(VW + 24, FY, 18, 13); crate(VW + 196, FY, 22, 14); crate(VW + 200, FY - 15, 14, 10); lamp(VW + 50, TOP + 20); lamp(VW + 190, TOP + 20); }
-    { // 2. 대장간
-      const x0 = VW * 2, c = x0 + 120; z(Z.PROP); box(x0 + 24, FY - 22, 42, 22, STONE, 2); for (const [x, y] of [[30, 16], [46, 16], [37, 10], [55, 10], [30, 4], [47, 4]]) P.rect(x0 + x, FY - y, 9, 1, STONE[1]); box(x0 + 21, FY - 26, 48, 4, STONE, 3);
-      z(Z.WALL - 0.05); form(x0 + 18, TOP - 2, x0 + 72, TOP + 27, (x, y) => y > TOP - 3 && y < TOP + 26 && Math.abs(x - x0 - 45) < 9 + Math.max(0, y - TOP - 2) * 0.68, (x, y) => IRON[y > TOP + 22 ? 4 : x < x0 + 38 ? 2 : 1]);
-      z(Z.PROP); box(c - 17, FY - 13, 34, 13, WOOD, 2); P.rect(c - 17, FY - 9, 34, 3, INK); P.rect(c - 17, FY - 8, 34, 1, IRON[3]);
-      z(Z.WALL - 0.03); wood(x0 + 162, TOP + 15, 54, 4); for (let i = 0; i < 4; i++) { const x = x0 + 168 + i * 13, l = 14 + (i * 5) % 7; P.rect(x - 1, TOP + 21, 6, l + 1, INK); P.rect(x + 1, TOP + 21 + l, 2, 2, INK); P.rect(x, TOP + 21, 2, l, IRON[5]); P.rect(x + 2, TOP + 21, 2, l, IRON[3]); P.rect(x - 3, TOP + 19, 10, 3, INK); P.rect(x - 2, TOP + 20, 8, 1, GOLD[2]); }
-      crate(x0 + 188, FY, 26, 15); z(Z.PROP); box(x0 + 164, FY - 17, 16, 17, WOOD, 2); for (const y of [13, 5]) { P.rect(x0 + 164, FY - y - 1, 16, 3, INK); P.rect(x0 + 164, FY - y, 16, 1, IRON[3]); } lamp(c, TOP + 13); }
-    { // 3. 신전
-      const x0 = VW * 3, c = x0 + 120; for (const x of [27, 58, 173, 204]) { z(Z.WALL - 0.04); box(x0 + x, TOP + 12, 9, FY - TOP - 12, STONE, 3); P.rect(x0 + x + 3, TOP + 14, 1, FY - TOP - 18, STONE[2]); P.rect(x0 + x + 6, TOP + 14, 1, FY - TOP - 18, STONE[2]); z(Z.WALL - 0.05); box(x0 + x - 3, TOP + 8, 15, 4, STONE, 3); box(x0 + x - 2, FY - 5, 13, 5, STONE, 3); }
-      z(Z.PROP); box(c - 46, FY - 4, 92, 4, STONE, 2); box(c - 34, FY - 9, 68, 4, STONE, 3); box(c - 23, FY - 16, 46, 6, STONE, 2);
-      z(Z.WALL - 0.06); for (const s of [-1, 1]) { const w = (x, y) => { const u = (x - c) * s, v = FY - y; return u > 3 && u < 26 && v > 34 - u * 0.12 + Math.max(0, u - 12) * 0.9 && v < 40 + u * 1.05 - Math.max(0, u - 21) * 3; }; form(c - 28, FY - 68, c + 28, FY - 28, w, (x, y) => (((x - c) * s + (FY - y) * 0.8) % 6 < 1.2 ? HOLY[1] : HOLY[2])); }
-      form(c - 12, FY - 46, c + 12, FY - 17, (x, y) => { const v = FY - y; return v > 16 && v < 45 && Math.abs(x - c) < 9 - (v - 16) * 0.17; }, (x) => (x < c - 1 ? HOLY[3] : x < c + 4 ? HOLY[2] : HOLY[1])); form(c - 9, FY - 60, c + 9, FY - 43, (x, y) => (x - c) ** 2 / 56 + (y - FY + 51) ** 2 / 50 < 1, (x, y) => (y < FY - 53 || Math.abs(x - c) > 5 ? HOLY[2] : HOLY[3])); P.rect(c - 3, FY - 51, 2, 1, HOLY[0]); P.rect(c + 2, FY - 51, 2, 1, HOLY[0]); P.ellipse(c + 0.5, FY - 62, 7, 2.6, INK); P.ellipse(c + 0.5, FY - 62, 6, 1.8, GOLD[3]); P.rect(c - 3, FY - 62, 7, 1, INK);
-      for (const x of [46, 78, 160, 192]) { const h = 7 + (x % 4); z(Z.PROP - 0.02); P.rect(x0 + x - 1, FY - h - 1, 4, h + 1, INK); P.rect(x0 + x, FY - h, 2, h, HOLY[3]); } }
-  } };
-  return [sky, far, under, rooms];
+  return [sky, far, under];
 }

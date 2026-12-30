@@ -6,7 +6,7 @@ export const BRANCHES = [
   { id: 'mine', name: '천벌', color: '#7fd0ff' }, { id: 'smelt', name: '재련', color: '#ff9a52' },
   { id: 'craft', name: '제작', color: '#d9a7ff' }, { id: 'hero', name: '용사', color: '#ffd45c' },
 ];
-const mineCost = (k, m) => 11 * Math.pow(4.5, k) * m, depthCost = (d) => 9 * Math.pow(4.5, d * 0.54);
+const mineCost = (k, m) => 13 * Math.pow(5.4, k) * m, depthCost = (d) => 10 * Math.pow(5.4, d * 0.54);
 const round = (n) => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / p) * p; };
 export const NODES = /** @type {any[]} */ ([]);
 const add = (branch, id, x, y, from, cost, icon, name, desc, fx) => NODES.push({ branch, id, x, y, from: from ? from.split(' ') : [], cost: round(cost), icon, name, desc, fx });
@@ -49,37 +49,38 @@ add('mine', 'genesis', 0, -13, 'pick6 reach4', mineCost(6, 1.1), ['orb', 6], '�
 /** 없앤 능력(채광, 맨손, 피버, 젓가락)의 값: 예전 기록에 신성석으로 돌려줍니다 */
 export const REFUND = Object.fromEntries(Object.entries({ eye2: [0, 3], combo1: [0, 1.8], calm1: [0, 3], twin1: [1, 1.8], twin2: [1, 3], crush1: [2, 1.8], crush2: [2, 3], triple: [3, 1.8], combo2: [3, 3], keep: [3, 3], quake1: [4, 1.8], quake2: [4, 3], smash1: [5, 1.8], smash2: [5, 3], short1: [0, 2.4], short2: [1, 2.4], short3: [2, 2.4], short4: [3, 2.4], fspirit: [4, 3], hand1: [0, 1.8], hand2: [0, 3], chop1: [1, 1], fgain1: [0, 3], flen1: [1, 1.8], fpow1: [1, 3], fgain2: [2, 2], fore: [2, 3], flen2: [3, 2], fpow2: [3, 3], fleft: [3, 2.4], fgain3: [4, 2], fgold: [4, 3], grip1: [0, 1.8], grip2: [0, 3], room1: [0, 1.8], chain1: [1, 1.8], chop2: [1, 3], many1: [1, 1.8], pull1: [2, 1.8], pull2: [2, 3], spirit1: [2, 1.8], spirit2: [2, 3], chop3: [3, 1.8], room2: [3, 1.8], many2: [3, 3], pull3: [4, 1.8], press: [4, 3], spirit3: [4, 1.8], pull4: [5, 1.8], many3: [5, 3], spirit4: [5, 3] }).map(([id, [k, m]]) => [id, round(mineCost(k, m))]));
 
-// ---- 재련 (왼쪽으로): 풀무질 횟수를 줄여 가다 끝내 모두 자동으로 ----
-add('smelt', 'bel1', -1, 0, '', depthCost(0), ['bellows', 0], '손에 익은 풀무', '풀무질이 10번에서 8번으로 줄어듭니다', { pump: 2 });
-add('smelt', 'bel2', -2, 0, 'bel1', depthCost(1.2), ['bellows', 0], '큰 풀무', '풀무질이 6번으로 줄어듭니다', { pump: 2 });
+// ---- 재련 (왼쪽으로): 용광로가 점점 빨라집니다. 녹이는 일은 대장장이가 알아서 합니다 ----
+const melt = (n) => ({ melt: n }), fast = (n) => `광석을 녹이는 속도가 ${Math.round(n * 100)}% 오릅니다`;
+add('smelt', 'bel1', -1, 0, '', depthCost(0), ['bellows', 0], '손에 익은 풀무', fast(0.5), melt(0.5));
+add('smelt', 'bel2', -2, 0, 'bel1', depthCost(1.2), ['bellows', 0], '큰 풀무', fast(0.5), melt(0.5));
 add('smelt', 'cap1', -2, 1, 'bel2', depthCost(1.5), ['furnace', 0], '넓은 용광로', '한 번에 녹이는 주괴가 10개 늘어납니다', { room: 10 });
 add('smelt', 'cap2', -3, 1, 'cap1', depthCost(3), ['furnace', 0], '깊은 용광로', '한 번에 녹이는 주괴가 20개 늘어납니다', { room: 20 });
-add('smelt', 'bel3', -3, 0, 'bel2', depthCost(2.6), ['bellows', 0], '쌍둥이 풀무', '풀무질이 4번으로 줄어듭니다', { pump: 2 });
-add('smelt', 'pour', -4, 0, 'bel3', depthCost(3.8), ['mold', 0], '자동 거푸집', '다 녹은 쇳물을 스스로 부어 주괴로 만듭니다', { pour: 1 });
-add('smelt', 'ember', -4, 1, 'pour', depthCost(4), ['flame', 0], '꺼지지 않는 불씨', '풀무질하지 않아도 3배 빨리 녹습니다', { ember: 2 });
-add('smelt', 'sift', -5, 1, 'pour', depthCost(4), ['ore', 1], '알뜰한 수레', '용광로가 비면 남아 있는 광석을 스스로 찾아 넣습니다. 다음 광산을 열 광석은 남겨 둡니다', { loader: 1 });
-add('smelt', 'bel4', -5, 0, 'pour', depthCost(4.6), ['bellows', 0], '강철 풀무', '풀무질이 3번으로 줄어듭니다', { pump: 1 });
-add('smelt', 'loader', -6, 0, 'bel4', depthCost(5.4), ['cart', 0], '달아오른 수레', '광석을 미리 달궈 넣어, 풀무질하지 않아도 훨씬 빨리 녹습니다', { ember: 3 });
+add('smelt', 'bel3', -3, 0, 'bel2', depthCost(2.6), ['bellows', 0], '쌍둥이 풀무', fast(1), melt(1));
+add('smelt', 'pour', -4, 0, 'bel3', depthCost(3.8), ['mold', 0], '넉넉한 거푸집', fast(1), melt(1));
+add('smelt', 'ember', -4, 1, 'pour', depthCost(4), ['flame', 0], '꺼지지 않는 불씨', fast(1), melt(1));
+add('smelt', 'sift', -5, 1, 'pour', depthCost(4), ['ore', 1], '알뜰한 수레', '흘린 광석까지 긁어모아 주괴를 15% 더 얻습니다', { yield: 0.15 });
+add('smelt', 'bel4', -5, 0, 'pour', depthCost(4.6), ['bellows', 0], '강철 풀무', fast(1), melt(1));
+add('smelt', 'loader', -6, 0, 'bel4', depthCost(5.4), ['cart', 0], '달아오른 수레', fast(2), melt(2));
 add('smelt', 'cap3', -6, 1, 'loader', depthCost(5.8), ['furnace', 0], '거인의 용광로', '한 번에 녹이는 주괴가 80개 늘어납니다', { room: 80 });
-add('smelt', 'bel5', -7, 0, 'loader', depthCost(6.2), ['bellows', 0], '바람의 풀무', '풀무질이 2번으로 줄어듭니다', { pump: 1 });
+add('smelt', 'bel5', -7, 0, 'loader', depthCost(6.2), ['bellows', 0], '바람의 풀무', fast(2), melt(2));
 add('smelt', 'yield1', -7, -1, 'bel5', depthCost(6.6), ['ingot', 3], '순도 높은 쇳물', '주괴를 30% 더 얻습니다', { yield: 0.3 });
-add('smelt', 'bel6', -8, 0, 'bel5', depthCost(7), ['bellows', 0], '폭풍의 풀무', '풀무질 한 번이면 모두 녹습니다', { pump: 1 });
-add('smelt', 'auto1', -9, 0, 'bel6', depthCost(7.8), ['dwarf', 0], '풀무 드워프', '드워프가 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다', { auto: 1 });
+add('smelt', 'bel6', -8, 0, 'bel5', depthCost(7), ['bellows', 0], '폭풍의 풀무', fast(3), melt(3));
+add('smelt', 'auto1', -9, 0, 'bel6', depthCost(7.8), ['dwarf', 0], '풀무 드워프', '드워프가 풀무를 맡아 녹이는 속도가 400% 오릅니다', { melt: 4, helper: 1 });
 add('smelt', 'yield2', -9, 1, 'auto1', depthCost(8.6), ['ingot', 5], '연금술', '주괴를 70% 더 얻습니다', { yield: 0.7 });
-add('smelt', 'auto2', -10, 0, 'auto1', depthCost(9.2), ['furnace', 0], '영원의 용광로', '드워프가 1초마다 풀무질합니다', { auto: 1 });
+add('smelt', 'auto2', -10, 0, 'auto1', depthCost(9.2), ['furnace', 0], '영원의 용광로', fast(10), melt(10));
 
-// ---- 제작 (오른쪽으로): 망치질은 끝까지 신의 몫입니다 ----
-add('craft', 'ham1', 1, 0, '', depthCost(0.6), ['hammer', 0], '무거운 망치', '쇠가 더 넓게 펴져 망치질이 10번에서 8번으로 줄어듭니다', { hammer: 1 });
-add('craft', 'sense1', 2, 0, 'ham1', depthCost(1.8), ['eye', 0], '장인의 감각', '망치질과 담금질 판정이 25% 너그러워집니다', { tol: 0.25 });
-add('craft', 'offer', 2, 1, 'sense1', depthCost(2.2), ['mold', 0], '타오르는 제단', '녹인 장비에서 나오는 신성석이 2배가 됩니다', { offer: 1 });
-add('craft', 'ham2', 3, 0, 'sense1', depthCost(3.2), ['hammer', 0], '거인의 망치', '쇠가 더 넓게 펴져 망치질이 6번으로 줄어듭니다', { hammer: 1 });
+// ---- 제작 (오른쪽으로): 대장장이의 솜씨 ----
+add('craft', 'ham1', 1, 0, '', depthCost(0.6), ['hammer', 0], '무거운 망치', '장비를 만드는 시간이 15초에서 11.5초로 줄어듭니다', { hammer: 1 });
+add('craft', 'sense1', 2, 0, 'ham1', depthCost(1.8), ['eye', 0], '장인의 감각', '좋은 품질이 나올 확률이 오릅니다', { tol: 0.35 });
+add('craft', 'offer', 2, 1, 'sense1', depthCost(2.2), ['dice', 0], '행운을 부르는 모루', '용사가 장비를 받아 갈 때 주사위를 1개 더 얻습니다', { dice: 1 });
+add('craft', 'ham2', 3, 0, 'sense1', depthCost(3.2), ['hammer', 0], '거인의 망치', '장비를 만드는 시간이 8.5초로 줄어듭니다', { hammer: 1 });
 add('craft', 'save1', 4, 0, 'ham2', depthCost(4.4), ['ingot', 1], '알뜰한 벼리기', '제작에 드는 주괴가 20% 줄어듭니다', { save: 0.2 });
 add('craft', 'save2', 4, 1, 'save1', depthCost(5), ['skeleton', 0], '남김없이 쓰기', '제작에 드는 부산물이 20% 줄어듭니다', { savePart: 0.2 });
 add('craft', 'soul1', 5, 0, 'save1', depthCost(5.6), ['sword', 2], '장인의 혼', '25% 확률로 품질이 한 단계 오릅니다', { soul: 0.25 });
-add('craft', 'ham3', 6, 0, 'soul1', depthCost(6.8), ['hammer', 0], '번개 망치', '쇠가 더 넓게 펴져 망치질이 5번으로 줄어듭니다', { hammer: 1 });
-add('craft', 'sense2', 6, 1, 'ham3', depthCost(7.2), ['eye', 0], '신의 감각', '망치질과 담금질 판정이 50% 더 너그러워집니다', { tol: 0.5 });
+add('craft', 'ham3', 6, 0, 'soul1', depthCost(6.8), ['hammer', 0], '번개 망치', '장비를 만드는 시간이 6초로 줄어듭니다', { hammer: 1 });
+add('craft', 'sense2', 6, 1, 'ham3', depthCost(7.2), ['eye', 0], '신의 감각', '좋은 품질이 나올 확률이 크게 오릅니다', { tol: 0.9 });
 add('craft', 'soul2', 7, 0, 'ham3', depthCost(8), ['sword', 5], '명장의 혼', '품질이 오를 확률이 60%가 됩니다', { soul: 0.35 });
-add('craft', 'ham4', 8, 0, 'soul2', depthCost(9), ['hammer', 0], '창세의 망치', '망치질 4번이면 모양이 완성됩니다', { hammer: 1 });
+add('craft', 'ham4', 8, 0, 'soul2', depthCost(9), ['hammer', 0], '창세의 망치', '장비를 만드는 시간이 4초로 줄어듭니다', { hammer: 1 });
 
 // ---- 용사 (아래로) ----
 add('hero', 'pow1', 0, 1, '', depthCost(0.2), ['sword', 0], '검의 축복', '검이 주는 전투력이 20% 오릅니다', { b_sword: 0.2 });

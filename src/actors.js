@@ -133,7 +133,3 @@ export function createForge() {
     buildAnvil(sq) { f.begin({ sy: K * (1 + sq), sx: K * (1 - sq * 0.5) }); f.poly([[-14, 0], [14, 0], [9, 5], [-9, 5]], P.foot); f.poly([[-7, 4], [7, 4], [9, 12], [-9, 12]], P.body); f.poly([[-20, 11], [19, 11], [34, 19], [20, 20], [-20, 20]], P.body); f.finish(); },
     buildHammer(rot) { h.begin({ rot, sx: K, sy: K }); h.capsule(0, -4, 0, 30, 2.2, 2.2, Q.haft); h.poly([[-13, 28], [11, 28], [11, 42], [-13, 42]], Q.head); h.line(-9, 28, -9, 41, Q.band); h.line(7, 28, 7, 41, Q.band); h.capsule(6, -6, 13, -13, 5, 6, Q.cuff); h.ellipse(1, -1, 6, 6, Q.hand); for (let i = 0; i < 3; i++) h.capsule(-3, 3 - i * 3.4, 3, 4 - i * 3.4, 1.9, 1.9, Q.hand); h.finish(); } };
 }
-export function createBellows() {
-  const f = make([84, 52], { back: { ramp: WOOD, dim: 1 }, skin: { ramp: C.rag, pattern: (u) => (Math.round(u) % 5 === 0 ? -1 : 0) }, wood: { ramp: WOOD }, tip: { ramp: IRON } }, [42, 46]), P = f.part;
-  return { fig: f, build(k) { const h = 7 + (1 - k) * 15; f.begin({ sx: K, sy: K }); f.poly([[-22, 4], [16, 6], [16, 9], [-22, 6 + h]], P.skin); f.poly([[-26, 3], [18, 6], [18, 3], [-26, 0]], P.back); f.poly([[-26, 6 + h], [18, 9], [18, 12], [-26, 10 + h]], P.wood); f.capsule(16, 8, 30, 8, 3, 1.8, P.tip); f.finish(); } };
-}

@@ -15,7 +15,7 @@ export function createGround(S, on, rnd = Math.random) {
   const bank = new Float64Array(12);                        // 이번 틱에 블랙홀이 삼킨 알갱이: 광석마다, 뒤의 여섯은 황금
   const F = {
     kind, tone, seen, hurt, /** 이 시각(clock)까지 달아올라 빛납니다 */ heat, /** 전류가 지나가는 시각 */ volt, clock: 0, haul: 0, /** 묻힌 원석 */ gem: /** @type {any} */ (null), meteors: /** @type {any[]} */ ([]), dwarves: /** @type {any[]} */ ([]), hand: { x: GW / 2, y: GH - 30, vx: 0, vy: 0, idle: 0, goal: /** @type {any} */ (null) }, gx, gy, gt, gk, /** 날아가는 알갱이 수 */ get grains() { return gn; }, age: 0,
-    /** 이번 지층에서 부순 정도 0~1: 땅을 충분히 부수거나 광석을 거의 다 캐면 1 */ get done() { return clamp(Math.max((1 - solid / total) / (1 - D.LEFT), (1 - left / ores0) / 0.85), 0, 1); },
+    /** 이번 지층에서 부순 정도 0~1: 땅을 충분히 부수거나 광석을 거의 다 캐면 1 */ get done() { return clamp(Math.max((1 - solid / total) / (1 - D.LEFT), (1 - left / ores0) / 0.85) / D.crust(S), 0, 1); },
     get ending() { return end > 0; },
     /** 새 지층을 만듭니다 */
     layer() {
@@ -105,10 +105,10 @@ export function createGround(S, on, rnd = Math.random) {
     let c = 0, sx = 0, sy = 0; for (let i = 0; i < N; i++) if (kind[i] && !mark[i]) { c++; sx += i % GW; sy += i / GW | 0; crumble(i, kind[i]); } if (c > 30) on('fall', { n: c, x: sx / c, y: sy / c });
   }
   const keep = (k) => { bank[(k & 15) - ORE + (k & GOLDEN ? 6 : 0)]++; };
-  /** 블랙홀이 삼킨 광석을 담습니다 */
+  /** 블랙홀이 삼킨 광석은 옆에 쌓여 룰렛을 기다립니다 */
   function pay() {
-    let ore = 0, stone = 0, best = -1, gold = false, count = 0; for (let k = 0; k < 12; k++) { const n = bank[k]; if (!n) continue; bank[k] = 0; const m = k % 6, l = D.pieceLoot(S, m, k > 5, rnd, n); S.ore[m] += l.ore; ore += l.ore; stone += l.stone; count += n; if (m >= best) best = m; if (k > 5) gold = true; }
-    if (!count) return; S.stone += stone; F.haul += ore; on('store', { m: best, gold, ore, stone, count });
+    let ore = 0, stone = 0, best = -1, gold = false, count = 0; for (let k = 0; k < 12; k++) { const n = bank[k]; if (!n) continue; bank[k] = 0; const m = k % 6, l = D.pieceLoot(S, m, k > 5, rnd, n); S.pile.ore[m] += l.ore; ore += l.ore; stone += l.stone; count += n; if (m >= best) best = m; if (k > 5) gold = true; }
+    if (!count) return; S.pile.stone += stone; F.haul += ore; on('store', { m: best, gold, ore, stone, count });
   }
   /** 드워프: 가장 가까운 광맥으로 굴을 파고들어 갑니다 */
   function work(d, dt) {
