@@ -65,7 +65,9 @@ export const pickTier = (S) => stats(S).pick;
 export const pickPower = (S) => 5 * stats(S).dmg;
 /** 채굴 막대의 길이 (1이 처음) */
 export const barLen = (S) => 1 - stats(S).short;
-export const rockHp = (t) => Math.round(85 * Math.pow(7, t));
+// 광산별 [광석 체력, 광석 배수, 신성석]. 초반은 더디고, 뒤로 갈수록 곡괭이가 광석을 앞질러 한두 번에 터집니다
+const ROCKS = [[120, 0.4, 3], [900, 0.42, 10], [3600, 0.5, 32], [8000, 0.6, 90], [16000, 0.8, 260], [30000, 1, 800]];
+export const rockHp = (t) => ROCKS[t][0];
 // 피버타임: 맞힐 때마다 게이지(0~1)가 차고, 가득 차면 잠시 어디를 눌러도 완벽한 타격이 됩니다
 export const feverGain = (S, perfect) => (1 + stats(S).fgain) * (perfect ? 1.5 + stats(S).fperf : 1) / 40;
 export const feverMiss = (S) => (stats(S).keep ? 0 : 0.05);
@@ -79,10 +81,21 @@ export function strikeOf(S, count, perfect, rnd = Math.random, fever = false) {
 }
 export const spiritEvery = (S) => [3, 1.8, 0.6][Math.round(stats(S).haste / 0.4)];
 export const spiritHit = (S) => pickPower(S) * 0.5 * stats(S).spiritMul;
-const STONE = 4;                                         // 채광의 신성석은 적게: 큰 몫은 네임드가 줍니다
-/** 부순 광석의 보상 */
-export const rockLoot = (S, t, gold, rnd = Math.random, fever = false) => { const s = stats(S), k = (gold ? 5 : 1) * (fever ? 1 + s.fore : 1); return { ore: Math.round((7 + Math.floor(rnd() * 3)) * 0.5 * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3, t) * (1 + s.stone) * k) }; };
-export const mineNeed = (t) => ({ pick: t, ore: 30 + 40 * t });          // t번 광산을 여는 조건: 곡괭이 능력, 이전 광석 수
+/** 부순 광석의 보상. 갱도가 깊어질수록 예전 광석은 한 번에 더 많이 나옵니다 */
+export const rockLoot = (S, t, gold, rnd = Math.random, fever = false) => { const s = stats(S), k = (gold ? 5 : 1) * (fever ? 1 + s.fore : 1), old = 1 + 1.2 * Math.max(0, S.mineOpen - 1 - t); return { ore: Math.round((7 + Math.floor(rnd() * 3)) * ROCKS[t][1] * old * (1 + s.ore) * k), stone: Math.round(ROCKS[t][2] * (1 + s.stone) * k) }; };
+// 광산은 하나입니다. 캘 때마다 경험치가 차고, 레벨이 오르면 나오는 광석이 달라집니다
+export const OPEN_AT = [1, 6, 11, 16, 21, 26], MINE_MAX = 30;            // 새 광석이 나오기 시작하는 레벨
+export const oreOpen = (lv) => OPEN_AT.filter((x) => lv >= x).length;
+export const mineXp = (lv) => Math.round(5 * Math.pow(1.2, lv - 1));    // 다음 레벨까지의 경험치
+/** 광석이 나올 확률: 가장 좋은 광석은 레벨마다 늘고, 예전 광석도 조금씩 나옵니다 */
+export function oreOdds(lv) {
+  const top = oreOpen(lv) - 1; if (!top) return [1, 0, 0, 0, 0, 0];
+  const best = 0.3 + 0.12 * Math.min(4, lv - OPEN_AT[top]), low = 0.06 * Math.max(0, top - 1); return MINES.map((_, i) => (i > top ? 0 : i === top ? best : i === top - 1 ? 1 - best - low : 0.06));
+}
+export const nextOre = (S, rnd = Math.random) => { const o = oreOdds(S.mlv); let x = rnd(); for (let i = o.length - 1; i > 0; i--) if ((x -= o[i]) < 0) return i; return 0; };
+export const rockXp = (t, gold) => 2 ** t * (gold ? 3 : 1);
+/** 경험치를 더하고 오른 레벨 수를 돌려줍니다 */
+export function addXp(S, n) { const at = S.mlv; S.mxp += n; while (S.mlv < MINE_MAX && S.mxp >= mineXp(S.mlv)) S.mxp -= mineXp(S.mlv++); if (S.mlv >= MINE_MAX) S.mxp = 0; const open = oreOpen(S.mlv); if (open > S.mineOpen) S.load = open - 1; S.mineOpen = open; return S.mlv - at; }
 
 // ---- 재련: 불길은 0에서 1까지. 풀무질 pumps()번이면 다 녹습니다 ----
 export const furnaceCap = (S) => 6 + stats(S).room;
@@ -90,9 +103,9 @@ export const pumps = (S) => 10 - stats(S).pump;
 export const warmth = (S) => (1 + stats(S).ember) / 45;                 // 가만히 두어도 초당 오르는 불길
 export const autoPump = (S) => [0, 6, 1][stats(S).auto];                // 정령이 풀무질하는 간격(초), 0이면 없음
 export const poured = (S, n, rnd = Math.random) => { const x = n * (1 + stats(S).yield); return Math.floor(x) + (rnd() < x % 1 ? 1 : 0); };
-/** 수레가 다음에 넣을 광석과 개수. 고른 광석이 용광로의 절반만큼 있으면 그것부터, 아니면 가장 많이 남은 광석. 다음 광산을 열 광석은 남깁니다 */
+/** 수레가 다음에 넣을 광석과 개수. 고른 광석이 용광로의 절반만큼 있으면 그것부터, 아니면 가장 많이 남은 광석. */
 export function autoLoad(S) {
-  const cap = furnaceCap(S), can = (m) => Math.min(cap, Math.floor((S.ore[m] - (m === S.mineOpen - 1 && S.mineOpen < 6 ? mineNeed(S.mineOpen).ore : 0)) / ORE_PER_INGOT));
+  const cap = furnaceCap(S), can = (m) => Math.min(cap, Math.floor(S.ore[m] / ORE_PER_INGOT));
   let m = S.load, n = can(m); if (n < cap / 2) for (let k = 5; k >= 0; k--) if (can(k) > n) { m = k; n = can(k); }
   return n >= 1 ? { m, n } : null;
 }
@@ -128,7 +141,7 @@ export const power = (S) => {
 export const monHp = (m) => Math.max(12, m.need) * (m.side === 'boss' ? 60 : m.side === 'named' ? 38 : 11);
 
 export const fresh = () => ({
-  v: 1, tree: {}, mine: 0, mineOpen: 1, stone: 0, fever: 0,
+  v: 1, tree: {}, mine: 0, mineOpen: 1, mlv: 1, mxp: 0, stone: 0, fever: 0,
   ore: [0, 0, 0, 0, 0, 0], ingot: [0, 0, 0, 0, 0, 0], parts: {},
   gear: { sword: null, helm: null, armor: null, charm: null }, gift: null,
   furnace: { metal: 0, n: 0, heat: 0 }, load: 0,
@@ -140,6 +153,8 @@ export function restore(o) {
   const S = fresh(), { up, pick, dead, target, faith, lv, xp, ...rest } = o; void dead, target, lv, xp; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: 'train1', faith2: 'road1' }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
   if (o.tree?.fmore) S.stone += 49000;                    // 없앤 능력(끝나지 않는 축제)의 값을 돌려줍니다
   if (S.tree.loader) S.tree.sift = 1;                     // 예전 광석 수레를 가진 기록은 새 수레도 그대로 씁니다
+  if (!o.mlv) S.mlv = OPEN_AT[S.mineOpen - 1];            // 광산을 하나씩 열던 기록은 그만큼의 레벨로
+  S.mineOpen = oreOpen(S.mlv); S.mine = Math.min(S.mine, S.mineOpen - 1);
   let st = 0, fa = faith ?? 0;
   if (up || pick) {
     const OLD = { eye: [6, 1.9], calm: [8, 2], spirit: [30, 2.3], furnace: [10, 1.9], bellows: [18, 2.1], loader: [60, 1], pour: [90, 1], hammer: [40, 3], sense: [24, 2.2], grace: [14, 2], luck: [20, 2.2] };

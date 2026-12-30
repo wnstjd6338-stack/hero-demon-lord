@@ -19,7 +19,7 @@ setFrame(VW, VH);
 function load() { try { const o = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (o && o.v === 1) return D.restore(o); } catch { /* 저장소가 막힌 환경: 새로 시작 */ } return D.fresh(); }
 const S = load(); let wiped = false;
 function save() { if (wiped) return; S.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 무시 */ } }
-if (Q.get('dev')) try { Object.assign(S, JSON.parse(Q.get('dev'))); } catch { /* 무시 */ }
+if (Q.get('dev')) try { Object.assign(S, D.restore(JSON.parse(Q.get('dev')))); } catch { /* 무시 */ }
 
 // ---- 게임 (규칙 + 연출 사건) ----
 const G = {
@@ -32,16 +32,21 @@ const part = (id) => S.parts[id] ?? 0;
 G.redHalf = () => 0.075 * (1 + D.stats(S).red) / D.barLen(S);      // 막대 길이에 대한 비율
 const newRed = () => { const g = G.gauge; g.half = G.redHalf(); let p; do p = g.half + 0.03 + Math.random() * (0.94 - 2 * g.half); while (Math.abs(p - g.red) < 0.16); g.red = p; };
 newRed();
-G.newRock = (hurt = 0) => { const m = D.rockHp(S.mine), gold = Math.random() < D.stats(S).gold; G.rock = { hp: m * (1 - hurt), max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0, gold }; V.rockFig = A.createRock(gold ? 'gold' : S.mine, G.rock.seed); if (gold) { G.ui.pop('황금 광석 발견!', 50, 57, 'gold'); ring(roomX(0) + 120, FY - 20, 44, W.GOLD[4]); } };
+G.newRock = (hurt = 0) => { S.mine = D.nextOre(S); const m = D.rockHp(S.mine), gold = Math.random() < D.stats(S).gold; G.rock = { hp: m * (1 - hurt), max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0, gold }; V.rockFig = A.createRock(gold ? 'gold' : S.mine, G.rock.seed); if (gold) { G.ui.pop('황금 광석 발견!', 50, 57, 'gold'); ring(roomX(0) + 120, FY - 20, 44, W.GOLD[4]); } };
+/** 광산 레벨이 올랐습니다. 새 광석이 나오기 시작하면 갱도도 깊어집니다 */
+function levelUp(deeper) {
+  const t = S.mineOpen - 1, c = W.METAL[t], x = roomX(0) + 120, say = () => G.ui.pop(deeper ? `광산 레벨 ${S.mlv}! 이제 ${josa(D.MINES[t].ore, '이', '가')} 나옵니다` : `광산 레벨 ${S.mlv}!`, 50, 54, 'gold'); sfx.play('level');
+  for (const n of [46, 84]) ring(x, FY - 20, n, c[4]); burst(x, FY - 18, 30, [0xffffff, ...c.slice(2)], 220); save(); if (deeper) rebuild(say); else say();
+}
 function damageRock(d, kind) {
   const R = G.rock; if (R.hp <= 0 || V.breaking > 0) return; const big = kind === 'perfect' || kind === 'crush';
   R.hp -= d; V.rock.v -= kind === 'spirit' ? 2 : big ? 11 : 7;
   num(roomX(0) + 120 + rand(-12, 12), FY - 42 - rand(0, 8), dig(Math.max(1, d)), kind === 'crush' ? 0xffb040 : big ? 0xfff0a8 : kind === 'spirit' ? 0xd6cfe4 : 0xffffff, big);
   if (R.hp <= 0) {
-    const { ore, stone } = D.rockLoot(S, S.mine, R.gold, Math.random, G.gauge.fever > 0), n = Math.min(R.gold ? 14 : 8, ore), hue = R.gold ? W.GOLD : W.METAL[S.mine]; S.ore[S.mine] += ore; S.stone += stone; V.breaking = G.gauge.fever > 0 ? 0.17 : 0.34; sfx.play('break');
+    const { ore, stone } = D.rockLoot(S, S.mine, R.gold, Math.random, G.gauge.fever > 0), n = Math.min(R.gold ? 14 : 8, ore), hue = R.gold ? W.GOLD : W.METAL[S.mine]; S.ore[S.mine] += ore; S.stone += stone; V.breaking = G.gauge.fever > 0 || R.max < D.pickPower(S) * 4 ? 0.17 : 0.34; sfx.play('break');
     burst(roomX(0) + 120, FY - 18, R.gold ? 34 : 22, [...W.ROCK.slice(2, 6), ...hue.slice(2)], 190); ring(roomX(0) + 120, FY - 16, 38, hue[4]); shake(3);
     for (let i = 0; i < n; i++) loot('ore', S.mine, roomX(0) + 120, FY - 26); for (let i = 0; i < 3; i++) loot('stone', 0, roomX(0) + 120, FY - 26);
-    G.ui.pop(`${D.MINES[S.mine].ore} 광석 +${D.fmt(ore)}   신성석 +${D.fmt(stone)}`, 50, 62, R.gold ? 'gold' : 'good');
+    G.ui.pop(`${D.MINES[S.mine].ore} 광석 +${D.fmt(ore)}   신성석 +${D.fmt(stone)}`, 50, 62, R.gold ? 'gold' : 'good'); const was = S.mineOpen; if (D.addXp(S, D.rockXp(S.mine, R.gold))) levelUp(S.mineOpen > was);
   }
 }
 /** 게이지가 가득 찼습니다: 막대 전체가 노란 칸이 됩니다 */
@@ -74,8 +79,6 @@ G.unlock = (id) => {
   const n = D.NODE[id]; if (!n || !D.canUnlock(S, n)) return false; S.stone -= n.cost; S.tree[id] = 1; sfx.play('level');
   if (n.fx.red || n.fx.short) newRed(); if (n.fx.pick) V.pickFig = A.createPick(pickLook()); save(); return true;
 };
-G.setMine = (t) => { if (t >= S.mineOpen || t === S.mine) return; S.mine = t; save(); rebuild(); };
-G.openMine = () => { const t = S.mineOpen; if (t > 5) return; const n = D.mineNeed(t); if (D.pickTier(S) < n.pick || S.ore[t - 1] < n.ore) return; S.ore[t - 1] -= n.ore; S.mineOpen++; S.mine = t; S.load = t; sfx.play('level'); save(); rebuild(() => G.ui.pop(`${D.MINES[t].place} 개방!`, 50, 55, 'gold')); };
 // 재련
 G.canLoad = (m) => Math.min(D.furnaceCap(S), Math.floor(S.ore[m] / D.ORE_PER_INGOT));
 G.loadFurnace = (m, quiet, n = G.canLoad(m)) => { const F = S.furnace; if (F.n || n < 1) return; S.ore[m] -= n * D.ORE_PER_INGOT; S.furnace = { metal: m, n, heat: 0 }; if (!quiet) S.load = m; V.furnace.v += 5; if (!quiet) sfx.play('tap'); };
@@ -120,11 +123,11 @@ G.tapStage = () => { if (S.tab === 'mine') G.ui.flash(G.strike()); else if (S.ta
 function offline(sec) {
   for (const o of Object.values(S.named)) o.at -= sec;   // 자리를 비운 동안에도 네임드는 돌아옵니다
   if (sec < 20) return; const F = S.furnace, st = D.stats(S); if (F.n) F.heat = Math.min(1, F.heat + sec * D.warmth(S));
-  if (sec < 90) return; const t = Math.min(7200, sec), a = { sec: t, got: /** @type {any[]} */ ([]), ore: 0 };
+  if (sec < 90) return; const t = Math.min(7200, sec), a = { sec: t, got: /** @type {any[]} */ ([]), ore: /** @type {any[]} */ ([]), xp: 0, lv: 0 };
   for (const h of [S.hunt, ...S.asks]) if (h && !D.isBig(h.id)) { const n = Math.max(h.got, h.want); S.parts[h.id] = part(h.id) + n; S.total += h.want - h.got > 0 ? h.want - h.got : 0; S.kills[h.id] = (S.kills[h.id] ?? 0) + 1; a.got.push([h.id, n]); }
   S.asks = S.asks.filter((h) => D.isBig(h.id)); if (S.hunt && !D.isBig(S.hunt.id)) S.hunt = null;
-  if (st.spirit) { const rocks = Math.floor(t * Math.min(0.5, D.spiritHit(S) / D.spiritEvery(S) / D.rockHp(S.mine)) * 0.5), l = D.rockLoot(S, S.mine, false, () => 0.5); a.ore = rocks * l.ore; S.ore[S.mine] += a.ore; S.stone += rocks * l.stone; }
-  if (a.got.length || a.ore) G.away = a;
+  if (st.spirit) D.oreOdds(S.mlv).forEach((p, i) => { const rocks = Math.floor(t * p * Math.min(0.5, D.spiritHit(S) / D.spiritEvery(S) / D.rockHp(i)) * 0.5), l = D.rockLoot(S, i, false, () => 0.5); if (!rocks) return; a.ore.push([i, rocks * l.ore]); S.ore[i] += rocks * l.ore; S.stone += rocks * l.stone; a.xp += rocks * D.rockXp(i); }); a.lv = a.xp ? D.addXp(S, a.xp) : 0;
+  if (a.got.length || a.ore.length) G.away = a;
 }
 if (S.at && !Q.get('dev')) offline((Date.now() - S.at) / 1000);
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
@@ -136,7 +139,7 @@ G.advice = () => {
   if (!all5) { let best = 9; for (const s of D.SLOTS) { const t = (S.gear[s.id]?.tier ?? -1) + 1; if (t < best) { best = t; slot = s.id; } } tier = best; }
   const boss = !S.hunt && D.bestNamed(S); if (boss && boss.region >= S.mineOpen - 1 && D.NODES.some((n) => D.reachable(S, n) && S.stone < n.cost)) return `${josa(boss.name, '이', '가')} 나타났습니다. 용사에게 토벌을 부탁하면 신성석 ${D.fmt(D.bounty(S, boss))}개를 얻습니다.`;
   const name = D.itemName(slot, tier), r = D.recipe(S, slot, tier);
-  if (r.metal >= S.mineOpen) { const n = D.mineNeed(S.mineOpen); return D.pickTier(S) < n.pick ? `능력 창에서 '${D.NODE[`pick${n.pick}`].name}'까지 해금하면 ${D.MINES[S.mineOpen].place}에 들어갈 수 있습니다.` : `채광 창에서 ${D.MINES[S.mineOpen].place}을 여세요. ${D.MINES[S.mineOpen - 1].ore} 광석 ${n.ore}개가 듭니다.`; }
+  if (r.metal >= S.mineOpen) return `광산 레벨 ${D.OPEN_AT[r.metal]}부터 ${josa(D.MINES[r.metal].ore, '이', '가')} 나옵니다. 광석을 캐서 광산 레벨을 올리세요.`;
   for (const [k, n] of Object.entries(r.parts)) { const m = D.monOf(Math.min(tier, 6), k); if (part(m.id) < n) return S.hunt?.id === m.id || S.asks.some((a) => a.id === m.id) ? `용사가 ${josa(m.part, '을', '를')} 구하러 갔습니다. 그동안 광석을 캐고 주괴를 만드세요.` : D.power(S) >= m.need ? `${name}에 쓸 ${josa(m.part, '이', '가')} ${n - part(m.id)}개 더 필요합니다. 제작 창에서 용사에게 부탁하세요.` : `${josa(m.name, '을', '를')} 잡으려면 전투력이 ${D.fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`; }
   if (S.ingot[r.metal] < r.ingot) { const ore = D.MINES[r.metal].ore, lack = r.ingot - S.ingot[r.metal]; if (S.furnace.n && S.furnace.metal === r.metal) return `${josa(ore, '이', '가')} 녹고 있습니다. 재련 창에서 풀무질하세요.`; return S.ore[r.metal] >= 2 * Math.min(lack, D.furnaceCap(S)) ? `재련 창에서 ${ore} 광석을 녹이세요. ${name}에 주괴 ${lack}개가 더 필요합니다.` : `${ore} 광석을 캐세요. ${name}에 주괴 ${lack}개가 더 필요합니다.`; }
   return `재료가 모였습니다. 제작 창에서 ${josa(name, '을', '를')} 만드세요.`;
@@ -205,13 +208,13 @@ const stack = layerStack({ planes: 3, near: 0, sky: true, haze: { color: 0x9aa4b
 for (const p of stack.planes) if (p.name in W.zOf) W.zOf[p.name] = p.z;
 let place = S.hunt ? D.MON[S.hunt.id].region : 1;        // 지금 그려진 지역. 야영지는 바람 초원에 있습니다
 function bakeNow() {
-  const region = place, same = V.mine === S.mine; V.biome = region - 1; V.mine = S.mine;
+  const region = place, deep = S.mineOpen - 1, same = V.mine === deep; V.biome = region - 1; V.mine = deep;
   const b = W.BIOMES[V.biome], mons = D.MONSTERS.filter((m) => m.region === region).flatMap((m) => A.MON_RAMPS[m.id]);
   const loose = [W.INK, 0xffffff, 0xfff6c0, 0xffb040, 0xfffbe0, 0xfff3b0, 0xe9f5c0, 0xf4ead8, 0xd8c8c0, 0xffd070, 0xf5a03c, 0xf4f4ee, 0xf07a78, 0xe04444, 0x9c1e30, 0x1c0a20, 0xf08a34, 0xffc85a, 0xf08a84, 0xc04468];
   const mobs = D.MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
   const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};   // 받은 그림의 색은 그대로 나오게
   const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(D.MIX).map((x) => x.color), ...A.namedColors(D.NAMED.find((m) => m.region === region))], ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
-  const baked = bakeScene({ layers: stack.layers, stages: W.stages(V.biome, S.mine), size: [W.WW, VH], view: [app.width, VH], seed: 3 });
+  const baked = bakeScene({ layers: stack.layers, stages: W.stages(V.biome, deep), size: [W.WW, VH], view: [app.width, VH], seed: 3 });
   app.setScene(baked.layers, colors);
   if (!same) { G.newRock(); V.breaking = 0; }              // 용사만 오갈 때는 캐던 광석을 그대로 둡니다
 }
@@ -226,10 +229,10 @@ function update(dt) {
   V.time += dt; S.play += dt; const g = G.gauge;
   if (g.fever > 0 && S.tab === 'mine' && !busy && (g.fever -= dt) <= 0) feverEnd();   // 다른 창에 있는 동안은 멈춰 둡니다
   V.fever += ((g.fever > 0 ? 1 : 0) - V.fever) * Math.min(1, dt * 8);
-  if (g.lock > 0) g.lock -= dt; else sweep(g, dt, 0.72 * (1 + 0.05 * S.mine) * (1 - D.stats(S).slow) / D.barLen(S));
+  if (g.lock > 0) g.lock -= dt; else sweep(g, dt, 0.72 * (1 + 0.05 * (S.mineOpen - 1)) * (1 - D.stats(S).slow) / D.barLen(S));
   for (let i = V.later.length - 1; i >= 0; i--) { const l = V.later[i]; l[0] -= dt; if (l[0] <= 0) { V.later.splice(i, 1); l[1](); } }
   // 자동화
-  const st = D.stats(S); if (st.spirit) { G.spirit += dt; const e = D.spiritEvery(S) / (g.fever > 0 && st.fspirit ? 4 : 1); if (G.spirit >= e) { G.spirit = Math.min(e, G.spirit - e); if (G.rock.hp > 0 && V.mine === S.mine) { damageRock(D.spiritHit(S), 'spirit'); if (S.tab === 'mine') { sfx.play('spirit'); sparks(roomX(0) + 106, FY - 28, 4, W.HOLY); } V.spiritHit = 1; } } }
+  const st = D.stats(S); if (st.spirit) { G.spirit += dt; const e = D.spiritEvery(S) / (g.fever > 0 && st.fspirit ? 4 : 1); if (G.spirit >= e) { G.spirit = Math.min(e, G.spirit - e); if (G.rock.hp > 0 && V.mine === S.mineOpen - 1) { damageRock(D.spiritHit(S), 'spirit'); if (S.tab === 'mine') { sfx.play('spirit'); sparks(roomX(0) + 106, FY - 28, 4, W.HOLY); } V.spiritHit = 1; } } }
   V.spiritHit = Math.max(0, (V.spiritHit ?? 0) - dt * 5);
   const F = S.furnace, ap = D.autoPump(S);
   if (F.n) { F.heat = Math.min(1, F.heat + dt * D.warmth(S)); if (ap && (G.autoP += dt) >= ap) { G.autoP = 0; G.pump(true); } if (st.pour && G.melted()) G.pour(true); }

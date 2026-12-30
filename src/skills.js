@@ -31,7 +31,7 @@ for (let k = 0; k < 6; k++) {
   const y = -(2 * k + 1), root = k ? `pick${k}` : '', [a, b, c, d] = SIDE[k];
   add('mine', `edge${k}`, -1, y, root, mineCost(k, 1), ['pick', k], EDGE[k][0], '곡괭이 데미지가 1.4배가 됩니다', { dmg: 1.4 });
   add('mine', `heft${k}`, 1, y, root, mineCost(k, 1.4), ['pick', k], EDGE[k][1], '곡괭이 데미지가 1.4배가 됩니다', { dmg: 1.4 });
-  add('mine', `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ['pick', k + 1], PICKS[k], k < 5 ? '곡괭이 데미지가 1.7배가 되고, 다음 광산을 열 수 있습니다' : '곡괭이 데미지가 1.7배가 됩니다', { dmg: 1.7, pick: 1 });
+  add('mine', `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ['pick', k + 1], PICKS[k], '곡괭이 데미지가 1.7배가 됩니다', { dmg: 1.7, pick: 1 });
   for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add('mine', n[0], x, y, from, mineCost(k, m), [n[1], n[1] === 'ore' ? k : 0], n[2], n[3], n[4]);
 }
 // 막대를 짧게: 세로줄의 빠르기와 붉은 구간의 크기는 그대로인데 오가는 길이 줄어 더 자주 때립니다

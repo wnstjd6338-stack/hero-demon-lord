@@ -13312,6 +13312,7 @@ void main() {
   __export(data_exports, {
     BRANCHES: () => BRANCHES,
     MINES: () => MINES,
+    MINE_MAX: () => MINE_MAX,
     MIX: () => MIX,
     MIX_COST: () => MIX_COST,
     MON: () => MON,
@@ -13319,6 +13320,7 @@ void main() {
     NAMED: () => NAMED,
     NODE: () => NODE,
     NODES: () => NODES,
+    OPEN_AT: () => OPEN_AT,
     ORE_PER_INGOT: () => ORE_PER_INGOT,
     PLUS: () => PLUS,
     QUALITY: () => QUALITY,
@@ -13327,6 +13329,7 @@ void main() {
     RISK: () => RISK,
     SET_POWER: () => SET_POWER,
     SLOTS: () => SLOTS,
+    addXp: () => addXp,
     autoLoad: () => autoLoad,
     autoPump: () => autoPump,
     barLen: () => barLen,
@@ -13346,10 +13349,13 @@ void main() {
     itemName: () => itemName,
     itemPower: () => itemPower,
     meltValue: () => meltValue,
-    mineNeed: () => mineNeed,
+    mineXp: () => mineXp,
     monHp: () => monHp,
     monOf: () => monOf,
     namedWait: () => namedWait,
+    nextOre: () => nextOre,
+    oreOdds: () => oreOdds,
+    oreOpen: () => oreOpen,
     pickPower: () => pickPower,
     pickTier: () => pickTier,
     poured: () => poured,
@@ -13360,6 +13366,7 @@ void main() {
     restore: () => restore,
     rockHp: () => rockHp,
     rockLoot: () => rockLoot,
+    rockXp: () => rockXp,
     spiritEvery: () => spiritEvery,
     spiritHit: () => spiritHit,
     stats: () => stats,
@@ -13454,7 +13461,7 @@ void main() {
     const y = -(2 * k + 1), root = k ? `pick${k}` : "", [a, b, c, d] = SIDE2[k];
     add("mine", `edge${k}`, -1, y, root, mineCost(k, 1), ["pick", k], EDGE[k][0], "곡괭이 데미지가 1.4배가 됩니다", { dmg: 1.4 });
     add("mine", `heft${k}`, 1, y, root, mineCost(k, 1.4), ["pick", k], EDGE[k][1], "곡괭이 데미지가 1.4배가 됩니다", { dmg: 1.4 });
-    add("mine", `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ["pick", k + 1], PICKS[k], k < 5 ? "곡괭이 데미지가 1.7배가 되고, 다음 광산을 열 수 있습니다" : "곡괭이 데미지가 1.7배가 됩니다", { dmg: 1.7, pick: 1 });
+    add("mine", `pick${k + 1}`, 0, y - 1, `edge${k} heft${k}`, mineCost(k, 3), ["pick", k + 1], PICKS[k], "곡괭이 데미지가 1.7배가 됩니다", { dmg: 1.7, pick: 1 });
     for (const [n, x, from, m] of [[a, -2, `edge${k}`, 1.8], [b, -3, a[0], 3], [c, 2, `heft${k}`, 1.8], [d, 3, c[0], 3]]) add("mine", n[0], x, y, from, mineCost(k, m), [n[1], n[1] === "ore" ? k : 0], n[2], n[3], n[4]);
   }
   [["short1", "calm1", 0, "모여드는 빛", 0.15], ["short2", "short1", 1, "응축된 빛", 0.15], ["short3", "short2", 2, "찰나의 성소", 0.15], ["short4", "short3", 3, "신의 찰나", 0.1]].reduce((left, [id, from, k, name, n]) => {
@@ -13610,7 +13617,8 @@ void main() {
   var pickTier = (S4) => stats(S4).pick;
   var pickPower = (S4) => 5 * stats(S4).dmg;
   var barLen = (S4) => 1 - stats(S4).short;
-  var rockHp = (t) => Math.round(85 * Math.pow(7, t));
+  var ROCKS = [[120, 0.4, 3], [900, 0.42, 10], [3600, 0.5, 32], [8e3, 0.6, 90], [16e3, 0.8, 260], [3e4, 1, 800]];
+  var rockHp = (t) => ROCKS[t][0];
   var feverGain = (S4, perfect) => (1 + stats(S4).fgain) * (perfect ? 1.5 + stats(S4).fperf : 1) / 40;
   var feverMiss = (S4) => stats(S4).keep ? 0 : 0.05;
   var feverTime = (S4) => 5 + stats(S4).flen;
@@ -13622,12 +13630,37 @@ void main() {
   }
   var spiritEvery = (S4) => [3, 1.8, 0.6][Math.round(stats(S4).haste / 0.4)];
   var spiritHit = (S4) => pickPower(S4) * 0.5 * stats(S4).spiritMul;
-  var STONE = 4;
   var rockLoot = (S4, t, gold, rnd = Math.random, fever = false) => {
-    const s = stats(S4), k = (gold ? 5 : 1) * (fever ? 1 + s.fore : 1);
-    return { ore: Math.round((7 + Math.floor(rnd() * 3)) * 0.5 * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3, t) * (1 + s.stone) * k) };
+    const s = stats(S4), k = (gold ? 5 : 1) * (fever ? 1 + s.fore : 1), old = 1 + 1.2 * Math.max(0, S4.mineOpen - 1 - t);
+    return { ore: Math.round((7 + Math.floor(rnd() * 3)) * ROCKS[t][1] * old * (1 + s.ore) * k), stone: Math.round(ROCKS[t][2] * (1 + s.stone) * k) };
   };
-  var mineNeed = (t) => ({ pick: t, ore: 30 + 40 * t });
+  var OPEN_AT = [1, 6, 11, 16, 21, 26];
+  var MINE_MAX = 30;
+  var oreOpen = (lv) => OPEN_AT.filter((x) => lv >= x).length;
+  var mineXp = (lv) => Math.round(5 * Math.pow(1.2, lv - 1));
+  function oreOdds(lv) {
+    const top = oreOpen(lv) - 1;
+    if (!top) return [1, 0, 0, 0, 0, 0];
+    const best = 0.3 + 0.12 * Math.min(4, lv - OPEN_AT[top]), low = 0.06 * Math.max(0, top - 1);
+    return MINES.map((_, i) => i > top ? 0 : i === top ? best : i === top - 1 ? 1 - best - low : 0.06);
+  }
+  var nextOre = (S4, rnd = Math.random) => {
+    const o = oreOdds(S4.mlv);
+    let x = rnd();
+    for (let i = o.length - 1; i > 0; i--) if ((x -= o[i]) < 0) return i;
+    return 0;
+  };
+  var rockXp = (t, gold) => 2 ** t * (gold ? 3 : 1);
+  function addXp(S4, n) {
+    const at = S4.mlv;
+    S4.mxp += n;
+    while (S4.mlv < MINE_MAX && S4.mxp >= mineXp(S4.mlv)) S4.mxp -= mineXp(S4.mlv++);
+    if (S4.mlv >= MINE_MAX) S4.mxp = 0;
+    const open2 = oreOpen(S4.mlv);
+    if (open2 > S4.mineOpen) S4.load = open2 - 1;
+    S4.mineOpen = open2;
+    return S4.mlv - at;
+  }
   var furnaceCap = (S4) => 6 + stats(S4).room;
   var pumps = (S4) => 10 - stats(S4).pump;
   var warmth = (S4) => (1 + stats(S4).ember) / 45;
@@ -13637,7 +13670,7 @@ void main() {
     return Math.floor(x) + (rnd() < x % 1 ? 1 : 0);
   };
   function autoLoad(S4) {
-    const cap = furnaceCap(S4), can = (m2) => Math.min(cap, Math.floor((S4.ore[m2] - (m2 === S4.mineOpen - 1 && S4.mineOpen < 6 ? mineNeed(S4.mineOpen).ore : 0)) / ORE_PER_INGOT));
+    const cap = furnaceCap(S4), can = (m2) => Math.min(cap, Math.floor(S4.ore[m2] / ORE_PER_INGOT));
     let m = S4.load, n = can(m);
     if (n < cap / 2) {
       for (let k = 5; k >= 0; k--) if (can(k) > n) {
@@ -13680,6 +13713,8 @@ void main() {
     tree: {},
     mine: 0,
     mineOpen: 1,
+    mlv: 1,
+    mxp: 0,
     stone: 0,
     fever: 0,
     ore: [0, 0, 0, 0, 0, 0],
@@ -13711,6 +13746,9 @@ void main() {
     Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: "train1", faith2: "road1" }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
     if (o.tree?.fmore) S4.stone += 49e3;
     if (S4.tree.loader) S4.tree.sift = 1;
+    if (!o.mlv) S4.mlv = OPEN_AT[S4.mineOpen - 1];
+    S4.mineOpen = oreOpen(S4.mlv);
+    S4.mine = Math.min(S4.mine, S4.mineOpen - 1);
     let st = 0, fa = faith ?? 0;
     if (up || pick) {
       const OLD = { eye: [6, 1.9], calm: [8, 2], spirit: [30, 2.3], furnace: [10, 1.9], bellows: [18, 2.1], loader: [60, 1], pour: [90, 1], hammer: [40, 3], sense: [24, 2.2], grace: [14, 2], luck: [20, 2.2] };
@@ -13751,7 +13789,7 @@ void main() {
     METAL: () => METAL,
     ROCK: () => ROCK,
     ROOMS: () => ROOMS,
-    STONE: () => STONE2,
+    STONE: () => STONE,
     TOP: () => TOP,
     VH: () => VH,
     VW: () => VW,
@@ -13776,7 +13814,7 @@ void main() {
   var ROCK = R4(3813196, 5589094, 7693956, 10128548, 12892360);
   var CAVE = R4(2366262, 3089733, 3878998, 4931434);
   var BRICK = R4(7091270, 10244180, 13137e3, 15508616);
-  var STONE2 = R4(6051960, 8946852, 11973071, 14867946, 16316154);
+  var STONE = R4(6051960, 8946852, 11973071, 14867946, 16316154);
   var WOOD = R4(6043192, 9066052, 12090452, 14724212);
   var IRON = R4(3946584, 6315136, 9210540, 11973071, 14867946, 16316154);
   var FIRE = R4(12074040, 15494204, 16557132, 16702592, 16774860);
@@ -13792,7 +13830,7 @@ void main() {
     R4(11559984, 14981176, 16565328, 16771208, 16775892),
     R4(9210044, 12631268, 15658236, 16775388, 16777215)
   ];
-  var COMMON = [[INK], ROCK, CAVE, BRICK, STONE2, WOOD, IRON, FIRE, HOLY, GOLD, BLOOD, ...METAL];
+  var COMMON = [[INK], ROCK, CAVE, BRICK, STONE, WOOD, IRON, FIRE, HOLY, GOLD, BLOOD, ...METAL];
   var R2 = (a, n) => rampFrom(a, n);
   var BIOMES = [
     { sky: R2([4161488, 7320040, 11132146, 15136484], 7), cloud: [13888756, 16777215, 12180462, 9749220], far: [8828632, 10274781, 11851997], mid: [6266778, 7976853, 10014098], near: [4161368, 5939029, 8634201], ground: R2([2233626, 4861222, 8015412, 11040583, 13870950], 6), top: R2([1522220, 2845237, 5020220, 9227083, 14217340], 6), kind: "meadow", light: 1 },
@@ -14016,7 +14054,7 @@ void main() {
           }
           continue;
         }
-        const i = Math.floor(x / VW), t = i === 3 ? [STONE2[0], 4999272, 7104652] : [CAVE[1], CAVE[0], CAVE[2]];
+        const i = Math.floor(x / VW), t = i === 3 ? [STONE[0], 4999272, 7104652] : [CAVE[1], CAVE[0], CAVE[2]];
         let c = t[0];
         if (i === 0) {
           const [e, id] = stone(x, y, 24, 15, seed + 5);
@@ -14117,13 +14155,13 @@ void main() {
         form(c - 44, FY - 60, c + 44, FY - 1, dome, (x, y) => x > c + 27 ? bk(x, y, 1) : bk(x, y, 2));
         z(Z.PROP - 0.01);
         box(c - 42, FY - 40, 84, 3, IRON, 3);
-        box(c - 45, FY - 5, 90, 5, STONE2, 2);
+        box(c - 45, FY - 5, 90, 5, STONE, 2);
         const arch = (r, h) => (x, y) => {
           const dy = Math.max(0, FY - 18 - y);
           return y < FY - 5 && (x - c) ** 2 / (r * r) + dy * dy / (h * h) < 1;
         };
         z(Z.PROP - 0.012);
-        form(c - 24, FY - 40, c + 24, FY - 6, arch(21, 18), (x, y) => (x * 3 + y * 5) % 17 < 2 ? STONE2[1] : STONE2[3]);
+        form(c - 24, FY - 40, c + 24, FY - 6, arch(21, 18), (x, y) => (x * 3 + y * 5) % 17 < 2 ? STONE[1] : STONE[3]);
         z(Z.PROP - 0.014);
         form(c - 18, FY - 36, c + 18, FY - 6, arch(15.5, 13), () => CAVE[0]);
         crate(VW + 24, FY, 18, 13);
@@ -14135,9 +14173,9 @@ void main() {
       {
         const x0 = VW * 2, c = x0 + 120;
         z(Z.PROP);
-        box(x0 + 24, FY - 22, 42, 22, STONE2, 2);
-        for (const [x, y] of [[30, 16], [46, 16], [37, 10], [55, 10], [30, 4], [47, 4]]) P.rect(x0 + x, FY - y, 9, 1, STONE2[1]);
-        box(x0 + 21, FY - 26, 48, 4, STONE2, 3);
+        box(x0 + 24, FY - 22, 42, 22, STONE, 2);
+        for (const [x, y] of [[30, 16], [46, 16], [37, 10], [55, 10], [30, 4], [47, 4]]) P.rect(x0 + x, FY - y, 9, 1, STONE[1]);
+        box(x0 + 21, FY - 26, 48, 4, STONE, 3);
         z(Z.WALL - 0.05);
         form(x0 + 18, TOP - 2, x0 + 72, TOP + 27, (x, y) => y > TOP - 3 && y < TOP + 26 && Math.abs(x - x0 - 45) < 9 + Math.max(0, y - TOP - 2) * 0.68, (x, y) => IRON[y > TOP + 22 ? 4 : x < x0 + 38 ? 2 : 1]);
         z(Z.PROP);
@@ -14168,17 +14206,17 @@ void main() {
         const x0 = VW * 3, c = x0 + 120;
         for (const x of [27, 58, 173, 204]) {
           z(Z.WALL - 0.04);
-          box(x0 + x, TOP + 12, 9, FY - TOP - 12, STONE2, 3);
-          P.rect(x0 + x + 3, TOP + 14, 1, FY - TOP - 18, STONE2[2]);
-          P.rect(x0 + x + 6, TOP + 14, 1, FY - TOP - 18, STONE2[2]);
+          box(x0 + x, TOP + 12, 9, FY - TOP - 12, STONE, 3);
+          P.rect(x0 + x + 3, TOP + 14, 1, FY - TOP - 18, STONE[2]);
+          P.rect(x0 + x + 6, TOP + 14, 1, FY - TOP - 18, STONE[2]);
           z(Z.WALL - 0.05);
-          box(x0 + x - 3, TOP + 8, 15, 4, STONE2, 3);
-          box(x0 + x - 2, FY - 5, 13, 5, STONE2, 3);
+          box(x0 + x - 3, TOP + 8, 15, 4, STONE, 3);
+          box(x0 + x - 2, FY - 5, 13, 5, STONE, 3);
         }
         z(Z.PROP);
-        box(c - 46, FY - 4, 92, 4, STONE2, 2);
-        box(c - 34, FY - 9, 68, 4, STONE2, 3);
-        box(c - 23, FY - 16, 46, 6, STONE2, 2);
+        box(c - 46, FY - 4, 92, 4, STONE, 2);
+        box(c - 34, FY - 9, 68, 4, STONE, 3);
+        box(c - 23, FY - 16, 46, 6, STONE, 2);
         z(Z.WALL - 0.06);
         for (const s of [-1, 1]) {
           const w = (x, y) => {
@@ -16234,7 +16272,7 @@ void main() {
     if (kind === "goblin") return GOLD;
     if (kind === "golem") return FIRE;
     if (kind === "hound" || kind === "rabbit") return MON_RAMPS.skeleton[0];
-    if (kind === "spider") return STONE2;
+    if (kind === "spider") return STONE;
     if (MON_RAMPS[kind]) return MON_RAMPS[kind][0];
     return tier === -1 ? kind === "sword" ? WOOD : IRON : METAL[tier ?? 0];
   }
@@ -17467,14 +17505,14 @@ void main() {
     const mixTag = (g) => g?.mix ? `<em class="mix" style="color:#${D2.MIX[g.mix].color.toString(16).padStart(6, "0")}">${D2.MIX[g.mix].name}</em>` : "";
     const PAGES = {
       mine() {
-        const t = S4.mineOpen, n = t < 6 ? D2.mineNeed(t) : null;
-        return `<section class="row">${icon("pick", Math.min(6, D2.pickTier(S4)), 33)}<div class="grow"><h3>곡괭이 데미지 ${f(D2.pickPower(S4))}</h3><p>피버타임 ${+D2.feverTime(S4).toFixed(1)}초, 데미지 ${+((2 + D2.stats(S4).perfect) * (1 + D2.stats(S4).fpow)).toFixed(1)}배</p></div><button ${esc("tab:bless", false, "gold")}>능력</button></section>
+        const odds = D2.oreOdds(S4.mlv), top = S4.mlv >= D2.MINE_MAX, need2 = D2.mineXp(S4.mlv), next = D2.OPEN_AT[S4.mineOpen];
+        return `<section class="row mlv"><div class="grow"><h3>광산 레벨 ${S4.mlv} <small>${top ? "최고 레벨" : `경험치 ${f(S4.mxp)}/${f(need2)}`}</small></h3><div class="xp"><i style="width:${top ? 100 : S4.mxp / need2 * 100}%"></i></div><p>${next ? `레벨 ${next}부터 ${D2.MINES[S4.mineOpen].ore} 광석이 나옵니다` : top ? "가장 깊은 곳까지 내려왔습니다" : "레벨이 오를수록 오리하르콘이 더 자주 나옵니다"}</p></div></section>
+      <section class="row">${icon("pick", Math.min(6, D2.pickTier(S4)), 33)}<div class="grow"><h3>곡괭이 데미지 ${f(D2.pickPower(S4))}</h3><p>피버타임 ${+D2.feverTime(S4).toFixed(1)}초, 데미지 ${+((2 + D2.stats(S4).perfect) * (1 + D2.stats(S4).fpow)).toFixed(1)}배</p></div><button ${esc("tab:bless", false, "gold")}>능력</button></section>
       ${(() => {
           const p = D2.power(S4), m = D2.NAMED.find((x) => x.id === S4.hunt?.id) ?? D2.bestNamed(S4) ?? D2.NAMED.find((x) => p < x.need);
           return m ? `<h2>네임드 토벌 <small>곡괭이를 키울 신성석을 많이 줍니다</small></h2>${namedRow(m)}` : "";
         })()}
-      <h2>광산</h2><div class="mines">${D2.MINES.map((m, i) => i < S4.mineOpen ? `<button data-act="mine:${i}" data-key="mine:${i}" class="mine ${i === S4.mine ? "on" : ""}" aria-pressed="${i === S4.mine}">${icon("ore", i, 33)}<span>${m.ore}<b>${f(S4.ore[i])}</b></span></button>` : `<div class="mine off">${icon("ore", i, 33)}<span>${i === t ? "다음" : "잠김"}</span></div>`).join("")}</div>
-      ${n ? `<section class="row"><div class="grow"><h3>${D2.MINES[t].place}</h3><p><span class="${D2.pickTier(S4) >= n.pick ? "ok" : "no"}">${D2.NODE[`pick${n.pick}`].name}</span> · <span class="${S4.ore[t - 1] >= n.ore ? "ok" : "no"}">${D2.MINES[t - 1].ore} 광석 ${f(S4.ore[t - 1])}/${n.ore}</span></p></div><button ${esc("open", D2.pickTier(S4) < n.pick || S4.ore[t - 1] < n.ore)}>개방</button></section>` : ""}`;
+      <h2>나오는 광석 <small>광산 레벨에 따라 달라집니다</small></h2><div class="mines">${D2.MINES.map((m, i) => i < S4.mineOpen ? `<div class="mine">${icon("ore", i, 33)}<span>${m.ore} <small>${Math.round(odds[i] * 100)}%</small><b>${f(S4.ore[i])}</b></span></div>` : `<div class="mine off">${icon("ore", i, 33)}<span>레벨 ${D2.OPEN_AT[i]}</span></div>`).join("")}</div>`;
       },
       smelt() {
         const busy2 = S4.furnace.n > 0;
@@ -17518,7 +17556,7 @@ void main() {
       bless: () => ""
     };
     const tree = createTree(G2, D2), bar = createBarFx(calm2), forge = createForge2(G2, D2, sfx, calm2);
-    const ACT2 = { unlock: tree.unlock, zin: () => tree.zoom(1), zout: () => tree.zoom(-1), open: G2.openMine, auto: () => {
+    const ACT2 = { unlock: tree.unlock, zin: () => tree.zoom(1), zout: () => tree.zoom(-1), auto: () => {
       S4.autoLoad = !S4.autoLoad;
     }, give: () => {
       G2.give();
@@ -17530,7 +17568,7 @@ void main() {
     }, wipe: G2.wipe, sound: () => G2.setSound(!S4.sound), close: () => {
       $2("#modal").hidden = true;
     } };
-    const ACT1 = { mine: (v) => G2.setMine(+v), load: (v) => G2.loadFurnace(+v), tier: (v) => {
+    const ACT1 = { load: (v) => G2.loadFurnace(+v), tier: (v) => {
       craftTier = +v;
     }, craft: (v) => {
       G2.startCraft(v, craftTier);
@@ -17651,13 +17689,13 @@ void main() {
       } else if (forging) {
         const J = S4.forging;
         const ph = G2.ui.forge.phase();
-        const up = ph === "extra", fg = G2.ui.forge, n2 = fg.shown;
-        set("#f-name", D2.fullName({ ...J, plus: n2 }));
+        const up = ph === "extra", fg = G2.ui.forge, n = fg.shown;
+        set("#f-name", D2.fullName({ ...J, plus: n }));
         show("#f-ask", up);
         show("#f-btn", !up);
         if (up) {
-          const r = D2.failRisk(n2), pc = (v) => Math.round(v * 100), end = n2 >= D2.RISK.length;
-          html("#f-odds", end ? "<h3>더는 강화할 수 없습니다</h3>" : `<div><h3>강화할까요? +${n2} → +${n2 + 1}</h3><p>전투력 보너스 +${pc(n2 * D2.PLUS)}% → <span class="ok">+${pc((n2 + 1) * D2.PLUS)}%</span></p></div><div class="rate"><b class="${r > 0.4 ? "no" : "ok"}">성공 ${100 - pc(r)}%</b><p class="${r ? "no" : "dim"}">${r ? `실패 ${pc(r)}% · 장비 파괴` : "실패하지 않습니다"}</p></div>`);
+          const r = D2.failRisk(n), pc = (v) => Math.round(v * 100), end = n >= D2.RISK.length;
+          html("#f-odds", end ? "<h3>더는 강화할 수 없습니다</h3>" : `<div><h3>강화할까요? +${n} → +${n + 1}</h3><p>전투력 보너스 +${pc(n * D2.PLUS)}% → <span class="ok">+${pc((n + 1) * D2.PLUS)}%</span></p></div><div class="rate"><b class="${r > 0.4 ? "no" : "ok"}">성공 ${100 - pc(r)}%</b><p class="${r ? "no" : "dim"}">${r ? `실패 ${pc(r)}% · 장비 파괴` : "실패하지 않습니다"}</p></div>`);
           for (const q of ["#f-yes", "#f-no"]) $2(q).disabled = fg.busy || end;
         }
         set("#f-side", ph === "shape" ? J.heat < 0.3 ? "쇠가 식었습니다. 다시 달구세요" : `빛나는 곳을 두드리세요 ${J.hits.length}/${J.n}` : ph === "extra" ? "모양 완성!" : ph === "mix" ? "아래에서 재료를 고르세요" : ph === "quench" ? "하늘색 칸에서 담그세요" : "");
@@ -17674,7 +17712,7 @@ void main() {
         const g = S4.gift, now2 = S4.gear[g.slot], a = D2.worth(S4, g.slot, g), b = D2.worth(S4, g.slot, now2);
         html("#a-gift", `<div class="row0">${icon(g.slot, g.tier, 55)}<div class="grow"><h3><i class="q${g.q}">${D2.QUALITY[g.q].name}</i> ${D2.fullName(g)}</h3>${g.mix ? `<p>${D2.MIX[g.mix].desc}</p>` : ""}<p>전투력 ${f(a)} <span class="${a >= b ? "ok" : "no"}">${a >= b ? "+" : "-"}${f(Math.abs(a - b))}</span></p></div></div><div class="two"><button ${esc("give", false, "gold")}>용사에게 하사</button><button ${esc("offer", false)}>녹이기 ${icon("stone", 0, 22)}+${f(D2.meltValue(S4, g))}</button></div>`);
       }
-      const n = S4.mineOpen < 6 ? D2.mineNeed(S4.mineOpen) : null, top = Math.min(6, S4.mineOpen === 6 ? 6 : S4.mineOpen - 1), dot = { mine: n && D2.pickTier(S4) >= n.pick && S4.ore[S4.mineOpen - 1] >= n.ore, smelt: G2.melted() || !S4.furnace.n && G2.canLoad(S4.mineOpen - 1) >= 2, craft: !!S4.gift || !!S4.forging || D2.SLOTS.some((s) => {
+      const top = Math.min(6, S4.mineOpen === 6 ? 6 : S4.mineOpen - 1), dot = { mine: false, smelt: G2.melted() || !S4.furnace.n && G2.canLoad(S4.mineOpen - 1) >= 2, craft: !!S4.gift || !!S4.forging || D2.SLOTS.some((s) => {
         for (let t = top; t > (S4.gear[s.id]?.tier ?? -1); t--) if ((t < 6 || s.id === "sword") && G2.canCraft(s.id, t)) return true;
         return false;
       }), hero: P >= D2.MON.demon.need && !S4.won || !S4.hunt && !!D2.bestNamed(S4), bless: D2.NODES.some((x) => D2.canUnlock(S4, x)) };
@@ -17854,7 +17892,7 @@ void main() {
         const a = G2.away;
         if (a) {
           G2.away = null;
-          ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ""}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.got.map(([id, n]) => `${icon(id, 0, 33)} ${D2.MON[id].part} +${f(n)}<br>`).join("")}${a.ore ? `${icon("ore", S4.mine, 33)} ${D2.MINES[S4.mine].ore} 광석 +${f(a.ore)}` : ""}</p><button class="btn gold" data-act="close">받기</button>`);
+          ui.modal(`<h1>용사가 기다렸습니다</h1><p>자리를 비운 ${a.sec >= 3600 ? `${Math.floor(a.sec / 3600)}시간 ` : ""}${Math.floor(a.sec % 3600 / 60)}분 동안의 수확입니다.</p><p class="haul">${a.got.map(([id, n]) => `${icon(id, 0, 33)} ${D2.MON[id].part} +${f(n)}<br>`).join("")}${a.ore.map(([i, n]) => `${icon("ore", i, 33)} ${D2.MINES[i].ore} 광석 +${f(n)}<br>`).join("")}${a.lv ? `광산 레벨 ${S4.mlv} 달성` : ""}</p><button class="btn gold" data-act="close">받기</button>`);
         }
       }
     };
@@ -17887,7 +17925,7 @@ void main() {
     }
   }
   if (Q4.get("dev")) try {
-    Object.assign(S3, JSON.parse(Q4.get("dev")));
+    Object.assign(S3, restore(JSON.parse(Q4.get("dev"))));
   } catch {
   }
   var G = {
@@ -17921,6 +17959,7 @@ void main() {
   };
   newRed();
   G.newRock = (hurt = 0) => {
+    S3.mine = nextOre(S3);
     const m = rockHp(S3.mine), gold = Math.random() < stats(S3).gold;
     G.rock = { hp: m * (1 - hurt), max: m, seed: Math.floor(Math.random() * 900) + 1, born: 0, gold };
     V3.rockFig = createRock(gold ? "gold" : S3.mine, G.rock.seed);
@@ -17929,6 +17968,15 @@ void main() {
       ring(roomX2(0) + 120, FY2 - 20, 44, GOLD[4]);
     }
   };
+  function levelUp(deeper) {
+    const t = S3.mineOpen - 1, c = METAL[t], x = roomX2(0) + 120, say = () => G.ui.pop(deeper ? `광산 레벨 ${S3.mlv}! 이제 ${josa(MINES[t].ore, "이", "가")} 나옵니다` : `광산 레벨 ${S3.mlv}!`, 50, 54, "gold");
+    sfx.play("level");
+    for (const n of [46, 84]) ring(x, FY2 - 20, n, c[4]);
+    burst(x, FY2 - 18, 30, [16777215, ...c.slice(2)], 220);
+    save();
+    if (deeper) rebuild(say);
+    else say();
+  }
   function damageRock(d, kind) {
     const R3 = G.rock;
     if (R3.hp <= 0 || V3.breaking > 0) return;
@@ -17940,7 +17988,7 @@ void main() {
       const { ore, stone } = rockLoot(S3, S3.mine, R3.gold, Math.random, G.gauge.fever > 0), n = Math.min(R3.gold ? 14 : 8, ore), hue = R3.gold ? GOLD : METAL[S3.mine];
       S3.ore[S3.mine] += ore;
       S3.stone += stone;
-      V3.breaking = G.gauge.fever > 0 ? 0.17 : 0.34;
+      V3.breaking = G.gauge.fever > 0 || R3.max < pickPower(S3) * 4 ? 0.17 : 0.34;
       sfx.play("break");
       burst(roomX2(0) + 120, FY2 - 18, R3.gold ? 34 : 22, [...ROCK.slice(2, 6), ...hue.slice(2)], 190);
       ring(roomX2(0) + 120, FY2 - 16, 38, hue[4]);
@@ -17948,6 +17996,8 @@ void main() {
       for (let i = 0; i < n; i++) loot("ore", S3.mine, roomX2(0) + 120, FY2 - 26);
       for (let i = 0; i < 3; i++) loot("stone", 0, roomX2(0) + 120, FY2 - 26);
       G.ui.pop(`${MINES[S3.mine].ore} 광석 +${fmt(ore)}   신성석 +${fmt(stone)}`, 50, 62, R3.gold ? "gold" : "good");
+      const was = S3.mineOpen;
+      if (addXp(S3, rockXp(S3.mine, R3.gold))) levelUp(S3.mineOpen > was);
     }
   }
   function feverStart() {
@@ -18030,25 +18080,6 @@ void main() {
     if (n.fx.pick) V3.pickFig = createPick(pickLook());
     save();
     return true;
-  };
-  G.setMine = (t) => {
-    if (t >= S3.mineOpen || t === S3.mine) return;
-    S3.mine = t;
-    save();
-    rebuild();
-  };
-  G.openMine = () => {
-    const t = S3.mineOpen;
-    if (t > 5) return;
-    const n = mineNeed(t);
-    if (pickTier(S3) < n.pick || S3.ore[t - 1] < n.ore) return;
-    S3.ore[t - 1] -= n.ore;
-    S3.mineOpen++;
-    S3.mine = t;
-    S3.load = t;
-    sfx.play("level");
-    save();
-    rebuild(() => G.ui.pop(`${MINES[t].place} 개방!`, 50, 55, "gold"));
   };
   G.canLoad = (m) => Math.min(furnaceCap(S3), Math.floor(S3.ore[m] / ORE_PER_INGOT));
   G.loadFurnace = (m, quiet, n = G.canLoad(m)) => {
@@ -18236,7 +18267,10 @@ void main() {
     const t = Math.min(7200, sec), a = { sec: t, got: (
       /** @type {any[]} */
       []
-    ), ore: 0 };
+    ), ore: (
+      /** @type {any[]} */
+      []
+    ), xp: 0, lv: 0 };
     for (const h of [S3.hunt, ...S3.asks]) if (h && !isBig(h.id)) {
       const n = Math.max(h.got, h.want);
       S3.parts[h.id] = part2(h.id) + n;
@@ -18246,13 +18280,16 @@ void main() {
     }
     S3.asks = S3.asks.filter((h) => isBig(h.id));
     if (S3.hunt && !isBig(S3.hunt.id)) S3.hunt = null;
-    if (st.spirit) {
-      const rocks = Math.floor(t * Math.min(0.5, spiritHit(S3) / spiritEvery(S3) / rockHp(S3.mine)) * 0.5), l = rockLoot(S3, S3.mine, false, () => 0.5);
-      a.ore = rocks * l.ore;
-      S3.ore[S3.mine] += a.ore;
+    if (st.spirit) oreOdds(S3.mlv).forEach((p, i) => {
+      const rocks = Math.floor(t * p * Math.min(0.5, spiritHit(S3) / spiritEvery(S3) / rockHp(i)) * 0.5), l = rockLoot(S3, i, false, () => 0.5);
+      if (!rocks) return;
+      a.ore.push([i, rocks * l.ore]);
+      S3.ore[i] += rocks * l.ore;
       S3.stone += rocks * l.stone;
-    }
-    if (a.got.length || a.ore) G.away = a;
+      a.xp += rocks * rockXp(i);
+    });
+    a.lv = a.xp ? addXp(S3, a.xp) : 0;
+    if (a.got.length || a.ore.length) G.away = a;
   }
   if (S3.at && !Q4.get("dev")) offline((Date.now() - S3.at) / 1e3);
   var josa = (w, a, b) => {
@@ -18279,10 +18316,7 @@ void main() {
     const boss = !S3.hunt && bestNamed(S3);
     if (boss && boss.region >= S3.mineOpen - 1 && NODES.some((n) => reachable(S3, n) && S3.stone < n.cost)) return `${josa(boss.name, "이", "가")} 나타났습니다. 용사에게 토벌을 부탁하면 신성석 ${fmt(bounty(S3, boss))}개를 얻습니다.`;
     const name = itemName(slot, tier), r = recipe(S3, slot, tier);
-    if (r.metal >= S3.mineOpen) {
-      const n = mineNeed(S3.mineOpen);
-      return pickTier(S3) < n.pick ? `능력 창에서 '${NODE[`pick${n.pick}`].name}'까지 해금하면 ${MINES[S3.mineOpen].place}에 들어갈 수 있습니다.` : `채광 창에서 ${MINES[S3.mineOpen].place}을 여세요. ${MINES[S3.mineOpen - 1].ore} 광석 ${n.ore}개가 듭니다.`;
-    }
+    if (r.metal >= S3.mineOpen) return `광산 레벨 ${OPEN_AT[r.metal]}부터 ${josa(MINES[r.metal].ore, "이", "가")} 나옵니다. 광석을 캐서 광산 레벨을 올리세요.`;
     for (const [k, n] of Object.entries(r.parts)) {
       const m = monOf(Math.min(tier, 6), k);
       if (part2(m.id) < n) return S3.hunt?.id === m.id || S3.asks.some((a) => a.id === m.id) ? `용사가 ${josa(m.part, "을", "를")} 구하러 갔습니다. 그동안 광석을 캐고 주괴를 만드세요.` : power(S3) >= m.need ? `${name}에 쓸 ${josa(m.part, "이", "가")} ${n - part2(m.id)}개 더 필요합니다. 제작 창에서 용사에게 부탁하세요.` : `${josa(m.name, "을", "를")} 잡으려면 전투력이 ${fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`;
@@ -18530,15 +18564,15 @@ void main() {
   for (const p of stack.planes) if (p.name in zOf) zOf[p.name] = p.z;
   var place = S3.hunt ? MON[S3.hunt.id].region : 1;
   function bakeNow() {
-    const region = place, same2 = V3.mine === S3.mine;
+    const region = place, deep = S3.mineOpen - 1, same2 = V3.mine === deep;
     V3.biome = region - 1;
-    V3.mine = S3.mine;
+    V3.mine = deep;
     const b = BIOMES[V3.biome], mons = MONSTERS.filter((m) => m.region === region).flatMap((m) => MON_RAMPS[m.id]);
     const loose = [INK, 16777215, 16774848, 16756800, 16776160, 16774064, 15332800, 16050904, 14207168, 16765040, 16097340, 16053486, 15759992, 14697540, 10231344, 1837600, 15764020, 16762970, 15764100, 12600424];
     const mobs = MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
     const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};
     const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(MIX).map((x) => x.color), ...namedColors(NAMED.find((m) => m.region === region))], ramps: [...COMMON.slice(1), ...HERO_RAMPS, ...mons, ...biomeColors(b).filter((r) => r.length > 1)] });
-    const baked = bakeScene({ layers: stack.layers, stages: stages(V3.biome, S3.mine), size: [WW, VH2], view: [app.width, VH2], seed: 3 });
+    const baked = bakeScene({ layers: stack.layers, stages: stages(V3.biome, deep), size: [WW, VH2], view: [app.width, VH2], seed: 3 });
     app.setScene(baked.layers, colors);
     if (!same2) {
       G.newRock();
@@ -18580,7 +18614,7 @@ void main() {
     if (g.fever > 0 && S3.tab === "mine" && !busy && (g.fever -= dt) <= 0) feverEnd();
     V3.fever += ((g.fever > 0 ? 1 : 0) - V3.fever) * Math.min(1, dt * 8);
     if (g.lock > 0) g.lock -= dt;
-    else sweep(g, dt, 0.72 * (1 + 0.05 * S3.mine) * (1 - stats(S3).slow) / barLen(S3));
+    else sweep(g, dt, 0.72 * (1 + 0.05 * (S3.mineOpen - 1)) * (1 - stats(S3).slow) / barLen(S3));
     for (let i = V3.later.length - 1; i >= 0; i--) {
       const l = V3.later[i];
       l[0] -= dt;
@@ -18595,7 +18629,7 @@ void main() {
       const e = spiritEvery(S3) / (g.fever > 0 && st.fspirit ? 4 : 1);
       if (G.spirit >= e) {
         G.spirit = Math.min(e, G.spirit - e);
-        if (G.rock.hp > 0 && V3.mine === S3.mine) {
+        if (G.rock.hp > 0 && V3.mine === S3.mineOpen - 1) {
           damageRock(spiritHit(S3), "spirit");
           if (S3.tab === "mine") {
             sfx.play("spirit");
