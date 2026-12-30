@@ -35,7 +35,7 @@ https://wnstjd6338-stack.github.io/hero-demon-lord/
 - `src/smith.js` 룰렛과 대장간의 규칙, `src/forge-art.js` 대장간과 대장장이 그림, `src/wheel.js` 룰렛 창
 - `src/dig.js` 천벌 채굴 규칙(땅, 천벌, 흘러내림, 드워프), `src/dig-art.js` 땅과 천벌, 드워프 그림
 - `src/village.js` 마을 재건 규칙, `src/village-art.js` 마을 그림
-- `src/art.js` 받은 그림을 옮긴 도트(허수아비, 야영지, 마왕, 몬스터 10종)
+- `src/art.js` 받은 그림을 옮긴 도트(허수아비, 마왕, 몬스터 10종), `src/town-art.js` 마을 건물 10채와 야영지
 - `src/soft.js` 240x200 도트 전용 렌더러
 - `src/ui.js` 창과 버튼, `src/icons.js` 아이콘, `src/sfx.js` 소리
 - `engine/` 픽셀코어, `src/px.js` 엔진을 불러오는 유일한 곳

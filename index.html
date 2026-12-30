@@ -5,7 +5,7 @@
 <title>용사의 마왕 토벌기</title>
 <meta name="claude:search" content="신이 되어 천벌로 땅을 부수고, 캔 광물을 룰렛에 부어 불리고, 대장장이가 벼린 장비를 두른 용사가 마왕을 토벌하는 픽셀 도트 인크리멘탈 게임.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="style.css?v=2600072739">
+<link rel="stylesheet" href="style.css?v=1578125622">
 </head>
 <body>
 <div id="app">
@@ -44,7 +44,7 @@
     const say = (t) => { const d = document.getElementById('trouble'); if (!document.querySelector('#loading[hidden]') && d.hidden) { d.textContent = t; d.hidden = false; } };
     addEventListener('error', (e) => say('게임을 불러오지 못했습니다. ' + (e.message || '파일이 빠졌거나 막혔습니다.')), true);
     const s = document.createElement('script');
-    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) s.src = 'play.js?v=2600072739'; else { s.type = 'module'; s.src = 'src/main.js'; }
+    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) s.src = 'play.js?v=1578125622'; else { s.type = 'module'; s.src = 'src/main.js'; }
     document.body.append(s);
   }
 </script>

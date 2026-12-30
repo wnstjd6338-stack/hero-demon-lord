@@ -10,12 +10,12 @@ function play(seed, verbose, acc = 0.75) {
   let towerStone = 0; const homes = [], climbs = [], m1 = (t) => (t / 60).toFixed(0);
   const rnd = seeded(seed), S = D.fresh(), B = createBattle(S, (t, e) => { if (t === 'travel') B.arrive(e.home); if (t === 'floor') { towerStone += e.stone; } if (t === 'wall') climbs.push(`${m1(S.play)}분 ${e.from}→${S.tower}`); if (t === 'travel' && e.home) trips++; }, rnd), M = D.MONSTERS, log = [], got = [];
   let last = 0, trips = 0, away = 0, T = 0, busy = Number(process.env.BUSY) || 1, hand = 0, dots = 0, layers = 0, hold = 0, dice = 0, muls = [], tierAt = -1, idle = 0, goal = /** @type {any} */ (null), stoneIn = 0;
-  const field = createGround(S, (t, e) => { if (t === 'store') dots += e.count; if (t === 'layer') layers++; if (t === 'next' && D.spinDue(S)) { const r = D.spin(S, rnd); stoneIn += r.stone; muls.push(r.mul); hold = 5.6; } }, rnd);
+  const field = createGround(S, (t, e) => { if (t === 'store') dots += e.count; if (t === 'layer') layers++; if (t === 'next' && D.spinDue(S)) { hold = 5.6 / D.spinSpeed(S); const r = D.spin(S, rnd); stoneIn += r.stone; muls.push(r.mul); } }, rnd);
   while (!S.won && T < (Number(process.env.MAX) || 240) * 60) {
     const dt = 1 / 30; T += dt; S.play = T; B.tick(dt); const p = D.power(S); if (B.away) away += dt; if (!S.forging && !S.gift) idle += dt;
     D.forgeTick(S, dt, () => {}, rnd);
     if (S.dice && !hold) { D.rollSlot(S, D.lowSlot(S), rnd); dice++; }
-    if (!S.hunt && B.free) { const h = p >= D.MON.demon.need ? { id: 'demon', want: 1 } : D.errand(S); if (h) { S.hunt = { ...h, got: 0 }; B.go(); } else if (D.canClimb(S)) B.climbUp(); }
+    if (!S.hunt && B.free) { const h = p >= D.MON.demon.need ? { id: 'demon', want: 1 } : D.errand(S); if (h) { S.hunt = { ...h, got: 0 }; B.go(h.id !== 'demon'); } else if (D.canClimb(S)) B.climbUp(); }
     // 룰렛이 도는 동안은 땅도 멈춥니다. 조이스틱으로 광맥을 좇습니다
     if (hold > 0) { if ((hold -= dt) <= 0) { hold = 0; D.bankPour(S); } } else {
       if ((hand -= dt) <= 0) { hand = 0.35 + 0.25 * (1 - acc); if (rnd() < busy) goal = field.aim(); }

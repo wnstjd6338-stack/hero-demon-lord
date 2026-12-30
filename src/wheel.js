@@ -1,7 +1,7 @@
 // 룰렛 창: 지반이 무너지면 올라옵니다. 쌓인 광물이 도는 판에 쏟아져 칸마다 불어나고, 가운데 문이 열리면 대장간 굴뚝으로 떨어집니다.
 // 결과는 smith.js의 spin()이 미리 정하고, 여기서는 보여 주기만 합니다. 판은 비스듬히 눕힌 원판이라, 화면의 도트마다 원판 위의 거리와 각도를 미리 구해 두고 칸을 찾아 그립니다
 import { CAVE, GOLD, GY, HOLY, INK, IRON, METAL, WOOD } from './world.js';
-import { CHIM, PT, PW, SMITH, drawFire, drawSmith, drawSmoke } from './forge-art.js';
+import { CHIM, PT, PW, SMITH, drawFire, drawSmith, drawSmoke, smithPose } from './forge-art.js';
 import { FONT_BOLD, FONT_UI, font } from './px.js';
 export const WW = 196, WH = 150;
 // 원판의 반지름들(도트), 눕힌 정도, 기울기, 옆면의 두께, 블랙홀의 높이
@@ -77,22 +77,22 @@ mouth(t);
     }
     if (go > 0) {
       dy = WH - go; for (let j = 0; j < WH - dy; j++) for (let i = 0; i < WW; i++) { const c = i + CUT < PW ? run.plate[j * PW + i + CUT] : -1; if (c >= 0) out[(j + dy) * WW + i] = abgr(c); }
-      dy += PT; const X = -CUT, hot = clamp((t - AT.fall - 0.35) / 0.3); drawFire(brush, X, 0.6 + hot * 1.1, t); drawSmith(brush, X + SMITH, GY - 2, 1, 0); let n = 0; for (const b of run.drop) { const u = (t - AT.fall - b.wait) / 0.42; if (u <= 0) continue; if (u >= 1) { n++; continue; } ore(Math.round(CX + b.x * (1 - u * 0.6)), Math.round(-PT - 8 + (CHIM.y + PT + 8) * u * u), b.m); }
+      dy += PT; const X = -CUT, hot = clamp((t - AT.fall - 0.35) / 0.3); drawFire(brush, X, 0.6 + hot * 1.1, t); drawSmith(brush, X + SMITH, GY - 2, smithPose(t, -1, 0, 1)); let n = 0; for (const b of run.drop) { const u = (t - AT.fall - b.wait) / 0.42; if (u <= 0) continue; if (u >= 1) { n++; continue; } ore(Math.round(CX + b.x * (1 - u * 0.6)), Math.round(-PT - 8 + (CHIM.y + PT + 8) * u * u), b.m); }
       if (n > run.fell) { run.fell = n; if (n % 4 === 1) sfx.play('store', Math.min(12, n / 5)); } drawSmoke(brush, X, 1, t, hot);
       if (t > AT.coin - 0.25) for (let i = 0; i < 12; i++) { const u = (t - AT.coin + 0.25) / 0.7 - (i % 4) * 0.08, a = -Math.PI / 2 + (i - 5.5) * 0.24; if (u <= 0 || u >= 1) continue; const x = CX + Math.cos(a) * 66 * ease(u), y = CHIM.y - 4 + Math.sin(a) * 40 * ease(u) + u * u * 34; rect(x - 2, y, 5, 1, HOLY[2]); rect(x, y - 2, 1, 5, HOLY[2]); rect(x - 1, y - 1, 3, 3, HOLY[3]); }   // 신성석의 빛
     }
     dy = 0; g.putImageData(img, 0, 0);
   }
   return {
-    get on() { return !!run; }, get t() { return run?.t ?? 0; }, hurry() { if (run) run.speed = Math.max(run.speed, 3.2); },
+    get on() { return !!run; }, get t() { return run?.t ?? 0; }, /** 채굴하던 손이 스쳐서 넘어가지 않게, 뜨고 나서 조금 뒤부터 받습니다 */ hurry() { if (run && run.age > 1) run.speed = Math.max(run.speed, 3.2); },
     /** r은 spin()의 결과, plate는 대장간 그림. cue(이름)는 창의 글을 바꿀 때 */
     start(r, plate, speed, cue) {
       const n = r.balls.length; const balls = r.balls.map((b, i) => ({ ...b, id: i, t0: AT.pour + i / n * 0.95, off: (Math.random() - 0.5) * 0.6, r: R2 + 7 + Math.random() * 14, r0: R2 + 6 + Math.random() * 34, a0: Math.random() * TAU, dx: (Math.random() - 0.5) * 26, wait: Math.random() * 0.2 })), more = /** @type {any[]} */ ([]), drop = /** @type {any[]} */ ([]);
       for (const b of balls) { const k = Math.floor(b.mul - 1 + (b.id & 1 ? 0.5 : 0)); for (let i = 0; i < k; i++) { const a = Math.random() * TAU; more.push({ b, d: Math.random() * 0.4, x: Math.cos(a) * (3 + i * 1.5), y: Math.sin(a) * (3 + i * 1.5) }); } }
-      for (const b of [...balls, ...more.map((c) => c.b)].slice(0, 90)) drop.push({ m: b.m, wait: Math.random() * 0.5, x: (Math.random() - 0.5) * 22 }); run = { t: 0, speed, cue, balls, more, drop, wheel: r.wheel, plate, sat: 0, fell: 0, w0: Math.random() * TAU }; last = -1; draw(0); cue('pour');
+      for (const b of [...balls, ...more.map((c) => c.b)].slice(0, 90)) drop.push({ m: b.m, wait: Math.random() * 0.5, x: (Math.random() - 0.5) * 22 }); run = { t: 0, age: 0, speed, cue, balls, more, drop, wheel: r.wheel, plate, sat: 0, fell: 0, w0: Math.random() * TAU }; last = -1; draw(0); cue('pour');
     },
     tick(dt) {
-      if (!run) return; const was = run.t, t = (run.t += dt * run.speed), hit = (k) => was < AT[k] && t >= AT[k], cue = run.cue; if (hit('pour')) sfx.play('rumble'); if (hit('mul')) { sfx.play(run.more.length > run.balls.length ? 'jackpot' : 'level'); cue('mul'); } if (hit('open')) sfx.play('slam'); if (hit('fall')) sfx.play('pour'); if (hit('coin')) { sfx.play('gift'); cue('coin'); }
+      if (!run) return; run.age += dt; const was = run.t, t = (run.t += dt * run.speed), hit = (k) => was < AT[k] && t >= AT[k], cue = run.cue; if (hit('pour')) sfx.play('rumble'); if (hit('mul')) { sfx.play(run.more.length > run.balls.length ? 'jackpot' : 'level'); cue('mul'); } if (hit('open')) sfx.play('slam'); if (hit('fall')) sfx.play('pour'); if (hit('coin')) { sfx.play('gift'); cue('coin'); }
       if (t >= AT.end) { run = null; cue('end'); return; } 
     },
     /** 화면을 그릴 때 한 번만 */ draw() { if (run && run.t !== last) { last = run.t; draw(last); } },

@@ -3,7 +3,7 @@ import { icon } from './icons.js';
 import { createHeroFig } from './hero.js';
 import { createMonster } from './actors.js';
 import { createTree } from './tree.js';
-import { boundsOf, paintRise } from './village-art.js';
+import { picOf } from './village-art.js';
 
 const $ = (s) => /** @type {HTMLElement} */ (document.querySelector(s));
 export function createUi(G, D) {
@@ -13,7 +13,7 @@ export function createUi(G, D) {
   const face = (id) => { let u = faces.get(id); if (!u) { const m = createMonster(id); m.build({ act: 'idle', t: 0, x: 0, y: 0, face: 1, seed: 0.55, gone: 0, portrait: true }, 0, 0); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; m.fig.draw({ rect: (x, y, w, h) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x + w); d = Math.max(d, y + h); } }, 0, 0); const s = Math.max(c - a, d - b), v = document.createElement('canvas'); v.width = v.height = s; const g = v.getContext('2d'); m.fig.draw({ rect: (x, y, w, h, col) => { g.fillStyle = `#${col.toString(16).padStart(6, '0')}`; g.fillRect(x - a + ((s - (c - a)) >> 1), y - b + (s - (d - b)), w, h); } }, 0, 0); u = v.toDataURL(); faces.set(id, u); } return `<img class="face" alt="" src="${u}">`; };
   /** 건물 그림 */
   const setup = (sure = false) => ui.modal(sure ? `<h1>처음부터 다시 할까요?</h1><p>장비, 능력, 광맥, 탑, 마을까지 지금까지의 기록이 모두 지워집니다. 되돌릴 수 없습니다.</p><div class="two"><button ${esc('setup', false)}>취소</button><button ${esc('wipe', false, 'red')}>모두 지우기</button></div>` : `<h1>설정</h1><div class="opts"><div><span>소리</span><button ${esc('sound', false, S.sound ? 'gold' : '')} aria-pressed="${S.sound}">${S.sound ? '켬' : '끔'}</button></div><div><span>게임 초기화<small>모든 기록을 지우고 처음부터</small></span><button ${esc('reset', false, 'red')}>초기화</button></div></div><button ${esc('close', false)}>닫기</button>`);
-  const homes = new Map(), home = (id) => { let u = homes.get(id); if (!u) { const [a, y, c, d] = boundsOf(id), w = Math.min(c - a, 46), v = document.createElement('canvas'); v.width = w; v.height = d - y; const g = v.getContext('2d'), x0 = a + Math.round((c - a - w) / 2); paintRise({ rect: (x, z, i, j, k) => { g.fillStyle = `#${k.toString(16).padStart(6, '0')}`; g.fillRect(x - x0, z - y, i, j); } }, id, 1); homes.set(id, (u = `<span class="bld"><img src="${v.toDataURL()}" width="${w}" height="${d - y}" alt=""></span>`)); } return u; };
+  const homes = new Map(), home = (id) => { let u = homes.get(id); if (!u) { const { w, h, paint } = picOf(id), d = devicePixelRatio || 1, m = Math.max(1, Math.floor(60 * d / Math.max(w, h))) / d, v = document.createElement('canvas'); v.width = w; v.height = h; const g = v.getContext('2d'); paint({ rect: (x, z, i, j, k) => { g.fillStyle = `#${k.toString(16).padStart(6, '0')}`; g.fillRect(x, z, i, j); } }); homes.set(id, (u = `<span class="bld"><img src="${v.toDataURL()}" width="${w * m}" height="${h * m}" alt=""></span>`)); } return u; };
   /** 지금 장비를 입은 용사 */
   let bodyKey = '', bodyUrl = ''; const wearing = () => { const k = JSON.stringify(S.gear); if (k !== bodyKey) { bodyKey = k; const h = createHeroFig(S.gear), v = document.createElement('canvas'); v.width = 52; v.height = 46; const g = v.getContext('2d'); h.build({ act: 'idle', face: 1, t: 0, k: 0, x: 0, y: 0, dist: 0 }, 0.1, 0, 0); h.fig.draw({ rect: (x, y, w, hh, c) => { g.fillStyle = `#${c.toString(16).padStart(6, '0')}`; g.fillRect(x + 25, y + 44, w, hh); } }, 0, 0); bodyUrl = v.toDataURL(); } return `<img class="wearing" alt="장비를 입은 용사" width="156" height="138" src="${bodyUrl}">`; };
   const esc = (k, dis, cls = '') => `data-act="${k}" data-key="${k}" class="btn ${cls}"${dis ? ' disabled' : ''}`;
@@ -73,7 +73,7 @@ export function createUi(G, D) {
     tree.draw(); const P = D.power(S), tab = S.tab, J = S.forging;
     html('#coins', `<span title="신성석">${icon('stone', 0, 22)}<em>신성석</em> <b>${f(S.stone)}</b></span>`);
     set('#power', f(P)); set('#stones', f(S.stone)); html('#h-stone', icon('stone', 0, 22));
-    const m = G.B.mon, hu = S.hunt, bs = G.B.state; set('#where', G.B.climb && (G.B.away || bs === 'wait') ? `마왕의 탑 ${m.floor}층 · ${m.name}` : G.B.away || (bs === 'wait' && hu) ? `${D.REGIONS[m.region - 1].name} · ${m.name}${hu && hu.id !== 'demon' ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ''}` : `${D.placeName(S)} · ${bs === 'home' ? (G.B.mood === 'train' ? '수련 중' : '쉬는 중') : bs === 'return' ? '귀환' : '출발'}`);
+    const m = G.B.mon, hu = S.hunt, bs = G.B.state; set('#where', G.B.climb && (G.B.away || bs === 'wait') ? `마왕의 탑 ${m.floor}층 · ${m.name}` : G.B.away || (bs === 'wait' && hu) ? `${D.REGIONS[m.region - 1].name} · ${m.name}${hu && hu.id !== 'demon' ? ` ${Math.min(hu.got, hu.want)}/${hu.want}` : ''}` : `${D.placeName(S)} · ${bs === 'home' ? (G.B.mood === 'train' ? '수련 중' : '쉬는 중') : bs === 'fetch' || bs === 'take' || bs === 'ask' ? '대장간' : bs === 'return' ? '귀환' : '출발'}`);
     set('#hint', G.advice());
     show('#a-forge', tab === 'forge'); show('#pile', tab === 'mine'); { const cell = (k, i, n, name) => `<span title="${name}"${n > 0 ? '' : ' class="none"'}>${icon(k, i, 22)}<b>${f(n)}</b></span>`, l = [cell('stone', 0, S.pile.stone, '신성석'), ...S.pile.ore.slice(0, S.mineOpen).map((n, i) => cell('ore', i, n, D.MINES[i].ore))]; html('#pile', l.join('')); $('#pile').style.setProperty('--n', `${Math.min(4, l.length)}`); }   // 블랙홀이 삼킨 것들
     if (tab === 'mine') {
@@ -92,8 +92,8 @@ export function createUi(G, D) {
   }
   // 바뀐 값만 씁니다
   const wrote = {}; const put = (sel, k, v) => { const id = sel + k; if (wrote[id] !== v) { wrote[id] = v; $(sel).style[k] = v; } };
-  let sayT = 0, sayW = 0;
-  function follow() { const c = $('#view'), k = c.offsetWidth / G.viewW, off = (240 - G.viewW) / 2, x = c.offsetLeft + (G.heroX() - off) * k, half = sayW / 2, X = Math.max(c.offsetLeft + half + 4, Math.min(c.offsetLeft + c.offsetWidth - half - 4, x)); $('#say').style.transform = `translate(${Math.round(X - half)}px, ${Math.round(Math.max(40, c.offsetTop + (50 + G.sky) * k))}px) translateY(-100%)`; $('#say').style.setProperty('--tail', `${Math.round(Math.max(10, Math.min(sayW - 10, half + x - X)))}px`); }
+  let sayT = 0, sayW = 0, sayer = 'hero';
+  function follow() { const c = $('#view'), k = c.offsetWidth / G.viewW, off = (240 - G.viewW) / 2, x = c.offsetLeft + (G.whoX(sayer) - off) * k, half = sayW / 2, X = Math.max(c.offsetLeft + half + 4, Math.min(c.offsetLeft + c.offsetWidth - half - 4, x)); $('#say').style.transform = `translate(${Math.round(X - half)}px, ${Math.round(Math.max(40, c.offsetTop + (50 + G.sky) * k))}px) translateY(-100%)`; $('#say').style.setProperty('--tail', `${Math.round(Math.max(10, Math.min(sayW - 10, half + x - X)))}px`); }
   function frame() {                                        // 게이지는 매 프레임, 나머지는 초당 7번쯤
     if (sayT > 0) { if (--sayT <= 0) $('#say').hidden = true; else follow(); }
     if (S.tab === 'forge') { const F1 = S.furnace; put('#heat', 'width', `${F1.n ? Math.min(100, F1.heat * 100) : 0}%`); }
@@ -124,7 +124,7 @@ export function createUi(G, D) {
     veil(v, sky) { const e = $('#veil'); e.classList.toggle('sky', !!sky); e.classList.toggle('on', v); },
     hush() { sayT = 0; $('#say').hidden = true; },
     /** 용사의 말풍선. 용사를 따라다닙니다 */
-    say(text) { if (S.tab === 'bless' || G.heroX() < -20 || G.heroX() > 260) return; const e = $('#say'); e.textContent = text; e.hidden = false; sayT = 2.6 * 60; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); sayW = e.offsetWidth; follow(); },
+    say(text, who = 'hero') { if (S.tab === 'bless' || (who === 'hero' && (G.heroX() < -20 || G.heroX() > 260))) return; sayer = who; const e = $('#say'); e.textContent = text; e.hidden = false; sayT = 2.6 * 60; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); sayW = e.offsetWidth; follow(); },
     pop(text, x, y, cls = '') { const box = $('#pops'); if (box.children.length > 5) box.firstElementChild.remove(); for (const o of box.children) if (/** @type {any} */ (o).dataset.y === String(y)) o.remove(); const e = document.createElement('div'); e.className = `pop ${cls}`; e.dataset.y = String(y); e.textContent = text; e.style.top = `${y}%`; box.append(e); setTimeout(() => e.remove(), calm ? 1500 : 1300); void x; },
     modal(h) { $('#sheet').innerHTML = h; $('#modal').hidden = false; /** @type {HTMLElement} */ ($('#sheet').querySelector('button'))?.focus(); },
     ending() { ui.modal(`${face('demon')}<h1>마왕을 토벌했습니다</h1><p>당신이 벼린 장비를 두른 용사가 마왕의 뿔을 바쳤습니다. 세상에 여명이 찾아옵니다.</p><p class="log">${Math.floor(S.play / 60)}분 동안 몬스터 ${f(S.total)}마리를 토벌하고 장비 ${f(S.crafted)}개를 만들었습니다.</p><button class="btn gold" data-act="close">계속 다스리기</button>`); },

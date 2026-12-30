@@ -6,10 +6,12 @@ import * as D from './data.js';
 export const wheel0 = () => [1, 1.5, 1, 2, 1, 1, 1.5, 1, 2, 1, 1.5, 1];
 /** 주사위로 칸을 굴렸을 때 [배수, 확률] */
 export const ODDS = [[1, 0.3], [1.5, 0.28], [2, 0.22], [3, 0.12], [4, 0.055], [5, 0.025]];
-export const TOP_MUL = 5, SPIN_GAP = 20;                   // 룰렛은 아무리 빨리 무너져도 20초에 한 번. 그동안의 광물은 함께 쌓입니다
+export const TOP_MUL = 5;
 export const wheelMean = (S) => S.wheel.reduce((a, b) => a + b, 0) / S.wheel.length;
 export const pileSum = (S) => S.pile.ore.reduce((a, b) => a + b, 0);
-export const spinDue = (S) => S.play - S.spun >= SPIN_GAP && pileSum(S) > 0;
+export const spinDue = (S) => S.play >= S.spun && pileSum(S) > 0;
+/** 룰렛의 빠르기: 무너질 때마다 빠짐없이 돌리되, 잇달아 무너지면 짧게 */
+export const spinSpeed = (S) => (S.play - S.spun < 14 ? 2.4 : S.spins > 24 ? 1.5 : 1);
 /** 쌓인 광물을 룰렛에 붓습니다. 알마다 칸이 정해지고, 불어난 몫은 S.pour에 담겼다가 굴뚝으로 떨어집니다 */
 export function spin(S, rnd = Math.random) {
   bankPour(S); const { ore, stone } = S.pile, sum = pileSum(S), n = Math.max(10, Math.min(44, Math.round(9 * Math.log10(sum + 1)))), balls = /** @type {any[]} */ ([]), out = ore.map(() => 0); let all = 0;

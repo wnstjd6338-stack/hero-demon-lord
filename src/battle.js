@@ -4,7 +4,8 @@
 import { MON, TOWER_TOP, floorMon, floorStone, power, monHp, stats, takeGift } from './data.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const HOME = 58, CAMP = { left: 8, fire: 39, seat: 72, dummy: 176 }, COUNTER = 240 + 50;   // COUNTER: 대장간에서 장비를 받는 자리
+export const HOME = 58, CAMP = { left: 14, seat: 84, dummy: 176 }, COUNTER = 240 + 50;   // COUNTER: 대장간에서 장비를 받는 자리
+const EDGE = 236;                                  // 야영지와 대장간의 경계: 대장간에서 이 밖으로 나가면 바로 사냥터로 바뀝니다
 const SAFE = { dash: 1, blink: 1, rise: 1, slam: 1 };
 const DMG = 0.62;                                  // 기본 타격 하나의 세기 (전투력 배율)
 
@@ -13,7 +14,7 @@ export function createBattle(S, on, rnd = Math.random) {
   const hero = { x: HOME, y: 0, face: 1, act: 'run', k: 0, t: 0, hurt: 0, swing: 0, from: 0, dist: 0 };
   /** @type {any[]} */ let foes = [];
   /** @type {any[]} */ let queue = [];
-  let state = 'home', clock = 0, mon = MON[S.hunt?.id ?? 'slime'], mood = 'rest', moodT = 3, cur = null, entered = false, smite = 0;
+  let state = 'home', called = false, clock = 0, mon = MON[S.hunt?.id ?? 'slime'], mood = 'rest', moodT = 3, cur = null, entered = false, smite = 0;
   let climb = /** @type {any} */ (null), over = 1;               // 탑을 오르는 중: { from }. over: 이 층에 필요한 힘의 몇 배인가
   const rush = () => (climb && over > 1 ? Math.min(4, Math.sqrt(over)) : 1);
   const big = () => mon.side === 'boss' || mon.side === 'guard', alive = () => foes.filter((f) => f.hp > 0);
@@ -127,9 +128,10 @@ export function createBattle(S, on, rnd = Math.random) {
   const B = {
     hero, get foes() { return foes; }, get state() { return state; }, get mon() { return mon; }, /** 탑을 오르는 중 */ get climb() { return climb; }, /** 지금 싸우는 곳: 지역 1~7, 탑은 11~16 */ get place() { return mon.region + (climb ? 10 : 0); }, get clock() { return clock; },
     get mood() { return mood; }, get away() { return state === 'march' || state === 'fight' || state === 'clear' || state === 'wall' || state === 'back'; },
-    /** 새 부탁을 바로 들을 수 있는지 */ get free() { return state === 'home' && hero.act !== 'pose' && !S.gift; }, /** 야영지가 보이는지 */ /** 대장간에 다녀오는 중 */ get errand() { return state === 'fetch' || state === 'take' || state === 'stroll'; }, get camp() { return state === 'home' || state === 'fetch' || state === 'take' || state === 'stroll' || state === 'answer' || state === 'leave' || state === 'return' || (state === 'wait' && !!S.hunt && S.hunt.got < S.hunt.want); },
-    /** S.hunt를 정한 뒤 부르면 대답하고 떠납니다 */
-    go() { if (state !== 'home') return; mon = MON[S.hunt.id]; state = 'answer'; clock = 0; queue = []; cur = null; hero.y = 0; hero.act = 'pose'; hero.t = 0; hero.face = 1; },
+    /** 새 부탁을 바로 들을 수 있는지 */ get free() { return state === 'home' && hero.act !== 'pose' && !S.gift; }, /** 야영지가 보이는지 */ /** 대장간 쪽에 있는지: 화면이 대장간을 비춥니다 */ get visit() { return state === 'fetch' || state === 'take' || state === 'ask' || ((state === 'stroll' || state === 'leave') && hero.x > EDGE); },
+    /** 지상을 걷는 중 */ get errand() { return state === 'fetch' || state === 'take' || state === 'ask' || state === 'stroll' || state === 'leave'; }, get camp() { return state === 'home' || state === 'fetch' || state === 'take' || state === 'ask' || state === 'stroll' || state === 'answer' || state === 'leave' || state === 'return' || (state === 'wait' && !!S.hunt && S.hunt.got < S.hunt.want); },
+    /** S.hunt를 정한 뒤 부르면 대답하고 떠납니다. call이면 대장장이가 불러서, 대장간에 들러 부탁을 듣고 갑니다 */
+    go(call = false) { if (state !== 'home' && state !== 'stroll') return; mon = MON[S.hunt.id]; if (call) { called = true; state = 'fetch'; clock = 0; queue = []; cur = null; hero.y = 0; on('call', { mon }); return; } state = 'answer'; clock = 0; queue = []; cur = null; hero.y = 0; hero.act = 'pose'; hero.t = 0; hero.face = 1; },
     /** 탑으로. 막힐 때까지, 또는 다른 부탁이 올 때까지 오릅니다 */
     climbUp() { if (state !== 'home' || S.tower >= TOWER_TOP) return; climb = { from: S.tower }; mon = floorMon(S.tower + 1); over = 1; state = 'answer'; clock = 0; queue = []; cur = null; hero.y = 0; hero.act = 'pose'; hero.t = 0; hero.face = 1; },
     /** 지금 층만 끝내고 내려옵니다 */ comeDown() { if (climb) climb.stop = true; },
@@ -163,8 +165,9 @@ export function createBattle(S, on, rnd = Math.random) {
       }
       const v = 180 * dt * fast * (1 + stats(S).travel);
       if (state === 'home' && S.gift && !cur && !queue.length && hero.act !== 'pose') { state = 'fetch'; clock = 0; hero.y = 0; on('fetch'); }
-      if (state === 'fetch') { if (walk(COUNTER, v * 0.75 / dt, dt)) { state = 'take'; clock = 0; hero.act = 'idle'; hero.t = 0; hero.face = 1; on('take', { x: hero.x }); } }
+      if (state === 'fetch') { if (walk(COUNTER, v * 0.75 / dt, dt)) { state = 'take'; clock = 0; hero.act = 'idle'; hero.t = 0; hero.face = 1; if (called) { called = false; state = 'ask'; on('ask', { mon }); } else on('take', { x: hero.x }); } }
       else if (state === 'take') { if (clock > 0.75 && hero.act !== 'pose') { hero.act = 'pose'; hero.t = 0; const gift = S.gift; on('wear', { x: hero.x, gift, dice: takeGift(S) }); } if (clock > 1.5) { state = 'stroll'; clock = 0; } }
+      else if (state === 'ask') { if (clock > 1.5 && hero.act !== 'pose') { hero.act = 'pose'; hero.t = 0; on('accept', { mon }); } if (clock > 2.3) { state = 'leave'; clock = 0; } }
       else if (state === 'stroll') { if (walk(CAMP.seat + 30, v * 0.75 / dt, dt)) home(); }
       else if (state === 'home') {
         if ((moodT -= dt) <= 0 && !cur && !queue.length) { mood = mood === 'rest' ? 'train' : 'rest'; moodT = mood === 'rest' ? 7 + rnd() * 4 : 13 + rnd() * 5; }
@@ -173,8 +176,8 @@ export function createBattle(S, on, rnd = Math.random) {
         else if (walk(CAMP.seat, 62, dt)) { hero.act = 'sit'; hero.face = -1; }
       } else if (state === 'answer') { if (clock > 1) { state = 'leave'; hero.act = 'run'; } }
       else if (state === 'leave' || state === 'back') {      // 사냥터는 왼쪽에 있습니다 (오른쪽은 대장간)
-        const out = state === 'leave'; hero.face = -1; hero.act = 'run'; hero.dist += v; hero.x += hero.face * v;
-        if (hero.x < -24) { state = 'wait'; on('travel', { home: !out }); }
+        const out = state === 'leave'; hero.face = -1; hero.act = 'run'; hero.dist += v; const was = hero.x; hero.x += hero.face * v;
+        if (hero.x < -24 || (out && !climb && was > EDGE && hero.x <= EDGE)) { state = 'wait'; hero.x = Math.min(hero.x, -24); on('travel', { home: !out }); }
       } else if (state === 'return') {
         hero.act = 'run'; hero.face = 1; hero.dist += v; hero.x += v;
         if (hero.x >= 100) { const h = S.hunt, up = climb; S.hunt = null; if (h) { S.parts[h.id] = (S.parts[h.id] ?? 0) + h.got; } home(); hero.act = 'pose'; queue.push(pause('pose', 0.9)); on('deliver', { x: hero.x, hunt: h, climb: up }); }
