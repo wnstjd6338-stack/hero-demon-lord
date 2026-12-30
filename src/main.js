@@ -126,8 +126,8 @@ if (S.at && !Q.get('dev')) offline((Date.now() - S.at) / 1000);
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
 G.advice = () => {
   const p = D.plan(S), g = D.goal(S);
-  if (S.spins < 1) return S.pile.ore[0] < 1 ? '천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 아래 상자에 담깁니다.' : '상자를 눌러 룰렛을 돌리세요. 광물과 신성석이 불어나 대장간으로 갑니다.';
-  if (D.needSpin(S)) return `대장장이가 광석을 기다립니다. ${S.tab === 'mine' ? '' : '채굴 창에서 '}상자를 눌러 룰렛을 돌리세요.`;
+  if (S.spins < 1) return S.pile.ore[0] < 1 ? '천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 아래 상자에 담깁니다.' : '상자를 눌러 보상을 받으세요. 룰렛에서 광물과 신성석이 불어납니다.';
+  if (D.needSpin(S)) return `대장장이가 광석을 기다립니다. ${S.tab === 'mine' ? '' : '채굴 창에서 '}상자를 눌러 보상을 받으세요.`;
   if (S.dice > 0) return `주사위가 ${S.dice}개 있습니다. 대장간에서 룰렛 칸을 굴리세요.`;
   if (S.gift) return `${josa(D.fullName(S.gift), '이', '가')} 완성되어 용사를 기다립니다.`;
   if (D.power(S) >= D.MON.demon.need && !S.won) return '이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 부탁하세요.';

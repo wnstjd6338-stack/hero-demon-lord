@@ -18517,7 +18517,7 @@ void main() {
       {
         const cell2 = (k, i, n, name) => `<span title="${name}"${n > 0 ? "" : ' class="none"'}>${icon(k, i, 22)}<b>${f(n)}</b></span>`, l = [cell2("stone", 0, S4.pile.stone, "신성석"), ...S4.pile.ore.slice(0, S4.mineOpen).map((n, i) => cell2("ore", i, n, D2.MINES[i].ore))];
         const go = D2.canSpin(S4);
-        html("#pile", `${l.join("")}<em>${go ? "눌러서 룰렛 돌리기" : "부서진 광물이 여기에 담깁니다"}</em>`);
+        html("#pile", `${l.join("")}<em>${go ? "눌러서 보상받기" : "부서진 광물이 여기에 담깁니다"}</em>`);
         $2("#pile").classList.toggle("hot", D2.needSpin(S4));
         if ($2("#pile").disabled === go) $2("#pile").disabled = !go;
         $2("#pile").style.setProperty("--n", `${Math.min(4, l.length)}`);
@@ -18731,7 +18731,7 @@ void main() {
           const n = S4.news;
           delete S4.news;
           if (!S4.refund) {
-            ui.modal(`<h1>대장장이가 왔습니다</h1><p>이제 녹이고 벼리는 일은 지상의 대장장이가 알아서 합니다. 캔 광물은 블랙홀 아래 상자에 담깁니다. 상자를 눌러 룰렛을 돌리면 불어나서 대장간 굴뚝으로 떨어집니다.</p>${n ? `<p>지금까지 만든 장비만큼 주사위를 드립니다. 대장간에서 룰렛 칸을 굴리세요.</p><p class="haul">${icon("dice", 0, 33)} 주사위 +${n}</p>` : ""}<button class="btn gold" data-act="close">시작하기</button>`);
+            ui.modal(`<h1>대장장이가 왔습니다</h1><p>이제 녹이고 벼리는 일은 지상의 대장장이가 알아서 합니다. 캔 광물은 블랙홀 아래 상자에 담깁니다. 상자를 눌러 보상을 받으면 룰렛에서 불어나 대장간 굴뚝으로 떨어집니다.</p>${n ? `<p>지금까지 만든 장비만큼 주사위를 드립니다. 대장간에서 룰렛 칸을 굴리세요.</p><p class="haul">${icon("dice", 0, 33)} 주사위 +${n}</p>` : ""}<button class="btn gold" data-act="close">시작하기</button>`);
             return;
           }
         }
@@ -20420,8 +20420,8 @@ void main() {
   };
   G.advice = () => {
     const p = plan(S3), g = goal(S3);
-    if (S3.spins < 1) return S3.pile.ore[0] < 1 ? "천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 아래 상자에 담깁니다." : "상자를 눌러 룰렛을 돌리세요. 광물과 신성석이 불어나 대장간으로 갑니다.";
-    if (needSpin(S3)) return `대장장이가 광석을 기다립니다. ${S3.tab === "mine" ? "" : "채굴 창에서 "}상자를 눌러 룰렛을 돌리세요.`;
+    if (S3.spins < 1) return S3.pile.ore[0] < 1 ? "천벌로 광맥을 부수세요. 부서진 광물은 블랙홀 아래 상자에 담깁니다." : "상자를 눌러 보상을 받으세요. 룰렛에서 광물과 신성석이 불어납니다.";
+    if (needSpin(S3)) return `대장장이가 광석을 기다립니다. ${S3.tab === "mine" ? "" : "채굴 창에서 "}상자를 눌러 보상을 받으세요.`;
     if (S3.dice > 0) return `주사위가 ${S3.dice}개 있습니다. 대장간에서 룰렛 칸을 굴리세요.`;
     if (S3.gift) return `${josa(fullName(S3.gift), "이", "가")} 완성되어 용사를 기다립니다.`;
     if (power(S3) >= MON.demon.need && !S3.won) return "이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 부탁하세요.";
