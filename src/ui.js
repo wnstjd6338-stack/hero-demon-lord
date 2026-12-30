@@ -77,7 +77,7 @@ export function createUi(G, D) {
     set('#hint', G.advice());
     show('#a-forge', tab === 'forge'); show('#pile', tab === 'mine'); { const l = S.pile.ore.map((n, i) => [n, i]).filter(([n]) => n > 0).reverse().map(([n, i]) => `<span title="${D.MINES[i].ore}">${icon('ore', i, 22)}${f(n)}</span>`), h = Math.ceil(l.length / 2); html('#pile', `<div>${l.slice(0, h).join('')}</div><div>${l.slice(h).join('')}</div>`); }
     if (tab === 'mine') {
-      const done = F.done, vein = D.NODE[`vein${S.mineOpen}`], rank = vein && !S.tree[vein.from[0]] ? D.NODE[vein.from[0]] : null; set('#d-hint', S.layer < 2 && S.pile.ore[0] < 20 && S.mineOpen < 2 ? `천벌은 저절로 떨어집니다. ${$('#app').classList.contains('touch') ? '조이스틱' : '마우스나 WASD'}로 광맥을 겨누세요. 부서진 광물은 블랙홀 옆에 쌓입니다.` : G.advice());
+      const done = F.done, vein = D.NODE[`vein${S.mineOpen}`], rank = vein && !S.tree[vein.from[0]] ? D.NODE[vein.from[0]] : null; set('#d-hint', S.layer < 2 && S.pile.ore[0] < 20 && S.mineOpen < 2 ? `천벌은 저절로 떨어집니다. ${$('#app').classList.contains('touch') ? '조이스틱으로' : '마우스나 WASD로'} 광맥을 겨누세요.` : G.advice());
       set('#m-name', `지층 ${f(S.layer)}`); set('#m-side', F.ending ? '무너집니다!' : `붕괴까지 ${100 - Math.floor(done * 100)}%`); $('#m-bar').style.width = `${F.ending ? 100 : done * 100}%`;
       const can = vein && !rank && S.stone >= vein.cost; set('#l-name', vein ? vein.name : '모든 광맥을 열었습니다'); set('#l-side', !vein ? '' : rank ? `'${rank.name}' 다음에` : can ? '지금 열기' : `${$('#app').classList.contains('compact') ? '' : '신성석 '}${f(S.stone)}/${f(vein.cost)}`); $('#l-bar').style.width = `${vein ? (rank ? 0 : Math.min(100, S.stone / vein.cost * 100)) : 100}%`; $('.gauge.lv').classList.toggle('can', !!can);
     }

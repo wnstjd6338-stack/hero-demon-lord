@@ -17237,7 +17237,7 @@ void main() {
       }
       if (tab === "mine") {
         const done = F.done, vein = D2.NODE[`vein${S4.mineOpen}`], rank = vein && !S4.tree[vein.from[0]] ? D2.NODE[vein.from[0]] : null;
-        set("#d-hint", S4.layer < 2 && S4.pile.ore[0] < 20 && S4.mineOpen < 2 ? `천벌은 저절로 떨어집니다. ${$2("#app").classList.contains("touch") ? "조이스틱" : "마우스나 WASD"}로 광맥을 겨누세요. 부서진 광물은 블랙홀 옆에 쌓입니다.` : G2.advice());
+        set("#d-hint", S4.layer < 2 && S4.pile.ore[0] < 20 && S4.mineOpen < 2 ? `천벌은 저절로 떨어집니다. ${$2("#app").classList.contains("touch") ? "조이스틱으로" : "마우스나 WASD로"} 광맥을 겨누세요.` : G2.advice());
         set("#m-name", `지층 ${f(S4.layer)}`);
         set("#m-side", F.ending ? "무너집니다!" : `붕괴까지 ${100 - Math.floor(done * 100)}%`);
         $2("#m-bar").style.width = `${F.ending ? 100 : done * 100}%`;
