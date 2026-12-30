@@ -46,15 +46,16 @@ add('smelt', 'cap2', -3, 1, 'cap1', depthCost(3), ['furnace', 0], '깊은 용광
 add('smelt', 'bel3', -3, 0, 'bel2', depthCost(2.6), ['bellows', 0], '쌍둥이 풀무', '풀무질이 4번으로 줄어듭니다', { pump: 2 });
 add('smelt', 'pour', -4, 0, 'bel3', depthCost(3.8), ['mold', 0], '자동 거푸집', '다 녹은 쇳물을 스스로 부어 주괴로 만듭니다', { pour: 1 });
 add('smelt', 'ember', -4, 1, 'pour', depthCost(4), ['flame', 0], '꺼지지 않는 불씨', '풀무질하지 않아도 3배 빨리 녹습니다', { ember: 2 });
+add('smelt', 'sift', -5, 1, 'pour', depthCost(4), ['ore', 1], '알뜰한 수레', '용광로가 비면 남아 있는 광석을 스스로 찾아 넣습니다. 다음 광산을 열 광석은 남겨 둡니다', { loader: 1 });
 add('smelt', 'bel4', -5, 0, 'pour', depthCost(4.6), ['bellows', 0], '강철 풀무', '풀무질이 3번으로 줄어듭니다', { pump: 1 });
-add('smelt', 'loader', -6, 0, 'bel4', depthCost(5.4), ['cart', 0], '광석 수레', '빈 용광로에 광석을 스스로 넣습니다. 다음 광산을 열 광석은 남겨 둡니다', { loader: 1 });
+add('smelt', 'loader', -6, 0, 'bel4', depthCost(5.4), ['cart', 0], '달아오른 수레', '광석을 미리 달궈 넣어, 풀무질하지 않아도 훨씬 빨리 녹습니다', { ember: 3 });
 add('smelt', 'cap3', -6, 1, 'loader', depthCost(5.8), ['furnace', 0], '거인의 용광로', '한 번에 녹이는 주괴가 20개 늘어납니다', { room: 20 });
 add('smelt', 'bel5', -7, 0, 'loader', depthCost(6.2), ['bellows', 0], '바람의 풀무', '풀무질이 2번으로 줄어듭니다', { pump: 1 });
 add('smelt', 'yield1', -7, -1, 'bel5', depthCost(6.6), ['ingot', 3], '순도 높은 쇳물', '주괴를 30% 더 얻습니다', { yield: 0.3 });
 add('smelt', 'bel6', -8, 0, 'bel5', depthCost(7), ['bellows', 0], '폭풍의 풀무', '풀무질 한 번이면 모두 녹습니다', { pump: 1 });
 add('smelt', 'auto1', -9, 0, 'bel6', depthCost(7.8), ['spirit', 0], '풀무 정령', '정령이 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다', { auto: 1 });
 add('smelt', 'yield2', -9, 1, 'auto1', depthCost(8.6), ['ingot', 5], '연금술', '주괴를 70% 더 얻습니다', { yield: 0.7 });
-add('smelt', 'auto2', -10, 0, 'auto1', depthCost(9.2), ['furnace', 0], '영원의 용광로', '정령이 1초마다 풀무질하고, 고른 광석이 없으면 다른 광석을 찾아 녹입니다', { auto: 1 });
+add('smelt', 'auto2', -10, 0, 'auto1', depthCost(9.2), ['furnace', 0], '영원의 용광로', '정령이 1초마다 풀무질합니다', { auto: 1 });
 
 // ---- 제작 (오른쪽으로): 망치질은 끝까지 신의 몫입니다 ----
 add('craft', 'ham1', 1, 0, '', depthCost(0.6), ['hammer', 0], '무거운 망치', '쇠가 더 넓게 펴져 망치질이 10번에서 8번으로 줄어듭니다', { hammer: 1 });

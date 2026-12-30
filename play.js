@@ -13468,15 +13468,16 @@ void main() {
   add("smelt", "bel3", -3, 0, "bel2", depthCost(2.6), ["bellows", 0], "쌍둥이 풀무", "풀무질이 4번으로 줄어듭니다", { pump: 2 });
   add("smelt", "pour", -4, 0, "bel3", depthCost(3.8), ["mold", 0], "자동 거푸집", "다 녹은 쇳물을 스스로 부어 주괴로 만듭니다", { pour: 1 });
   add("smelt", "ember", -4, 1, "pour", depthCost(4), ["flame", 0], "꺼지지 않는 불씨", "풀무질하지 않아도 3배 빨리 녹습니다", { ember: 2 });
+  add("smelt", "sift", -5, 1, "pour", depthCost(4), ["ore", 1], "알뜰한 수레", "용광로가 비면 남아 있는 광석을 스스로 찾아 넣습니다. 다음 광산을 열 광석은 남겨 둡니다", { loader: 1 });
   add("smelt", "bel4", -5, 0, "pour", depthCost(4.6), ["bellows", 0], "강철 풀무", "풀무질이 3번으로 줄어듭니다", { pump: 1 });
-  add("smelt", "loader", -6, 0, "bel4", depthCost(5.4), ["cart", 0], "광석 수레", "빈 용광로에 광석을 스스로 넣습니다. 다음 광산을 열 광석은 남겨 둡니다", { loader: 1 });
+  add("smelt", "loader", -6, 0, "bel4", depthCost(5.4), ["cart", 0], "달아오른 수레", "광석을 미리 달궈 넣어, 풀무질하지 않아도 훨씬 빨리 녹습니다", { ember: 3 });
   add("smelt", "cap3", -6, 1, "loader", depthCost(5.8), ["furnace", 0], "거인의 용광로", "한 번에 녹이는 주괴가 20개 늘어납니다", { room: 20 });
   add("smelt", "bel5", -7, 0, "loader", depthCost(6.2), ["bellows", 0], "바람의 풀무", "풀무질이 2번으로 줄어듭니다", { pump: 1 });
   add("smelt", "yield1", -7, -1, "bel5", depthCost(6.6), ["ingot", 3], "순도 높은 쇳물", "주괴를 30% 더 얻습니다", { yield: 0.3 });
   add("smelt", "bel6", -8, 0, "bel5", depthCost(7), ["bellows", 0], "폭풍의 풀무", "풀무질 한 번이면 모두 녹습니다", { pump: 1 });
   add("smelt", "auto1", -9, 0, "bel6", depthCost(7.8), ["spirit", 0], "풀무 정령", "정령이 6초마다 스스로 풀무질합니다. 재련이 완전히 자동이 됩니다", { auto: 1 });
   add("smelt", "yield2", -9, 1, "auto1", depthCost(8.6), ["ingot", 5], "연금술", "주괴를 70% 더 얻습니다", { yield: 0.7 });
-  add("smelt", "auto2", -10, 0, "auto1", depthCost(9.2), ["furnace", 0], "영원의 용광로", "정령이 1초마다 풀무질하고, 고른 광석이 없으면 다른 광석을 찾아 녹입니다", { auto: 1 });
+  add("smelt", "auto2", -10, 0, "auto1", depthCost(9.2), ["furnace", 0], "영원의 용광로", "정령이 1초마다 풀무질합니다", { auto: 1 });
   add("craft", "ham1", 1, 0, "", depthCost(0.6), ["hammer", 0], "무거운 망치", "쇠가 더 넓게 펴져 망치질이 10번에서 8번으로 줄어듭니다", { hammer: 1 });
   add("craft", "sense1", 2, 0, "ham1", depthCost(1.8), ["eye", 0], "장인의 감각", "망치질과 담금질 판정이 25% 너그러워집니다", { tol: 0.25 });
   add("craft", "offer", 2, 1, "sense1", depthCost(2.2), ["mold", 0], "타오르는 제단", "녹인 장비에서 나오는 신성석이 2배가 됩니다", { offer: 1 });
@@ -13623,10 +13624,15 @@ void main() {
     return Math.floor(x) + (rnd() < x % 1 ? 1 : 0);
   };
   function autoLoad(S4) {
-    const can = (m) => Math.min(furnaceCap(S4), Math.floor((S4.ore[m] - (m === S4.mineOpen - 1 && S4.mineOpen < 6 ? mineNeed(S4.mineOpen).ore : 0)) / ORE_PER_INGOT));
-    const list = stats(S4).auto > 1 ? [S4.load, 5, 4, 3, 2, 1, 0] : [S4.load];
-    for (const m of list) if (can(m) >= 1) return { m, n: can(m) };
-    return null;
+    const cap = furnaceCap(S4), can = (m2) => Math.min(cap, Math.floor((S4.ore[m2] - (m2 === S4.mineOpen - 1 && S4.mineOpen < 6 ? mineNeed(S4.mineOpen).ore : 0)) / ORE_PER_INGOT));
+    let m = S4.load, n = can(m);
+    if (n < cap / 2) {
+      for (let k = 5; k >= 0; k--) if (can(k) > n) {
+        m = k;
+        n = can(k);
+      }
+    }
+    return n >= 1 ? { m, n } : null;
   }
   var strikes = (S4) => [10, 8, 6, 5, 4][stats(S4).hammer];
   var recipe = (S4, slot, tier) => {
@@ -13689,6 +13695,7 @@ void main() {
     const S4 = fresh(), { up, pick, dead, target, faith, lv, xp, ...rest2 } = o;
     void dead, target, lv, xp;
     Object.assign(S4, rest2, { gear: { ...S4.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: "train1", faith2: "road1" }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
+    if (S4.tree.loader) S4.tree.sift = 1;
     let st = 0, fa = faith ?? 0;
     if (up || pick) {
       const OLD = { eye: [6, 1.9], calm: [8, 2], spirit: [30, 2.3], furnace: [10, 1.9], bellows: [18, 2.1], loader: [60, 1], pour: [90, 1], hammer: [40, 3], sense: [24, 2.2], grace: [14, 2], luck: [20, 2.2] };
@@ -17455,7 +17462,7 @@ void main() {
           const n = G2.canLoad(i);
           return `<section class="row">${icon("ingot", i, 33)}<div class="grow"><h3>${m.ore} 주괴 ${f(S4.ingot[i])}</h3><p>광석 ${f(S4.ore[i])}</p></div><button ${esc(`load:${i}`, busy2 || n < 1)}>${n ? `${n}개 녹이기` : "광석 부족"}</button></section>`;
         }).reverse().join("")}
-      ${D2.stats(S4).loader ? `<section class="row"><div class="grow"><h3>광석 수레</h3><p>${D2.MINES[S4.load].ore} 광석을 자동으로 넣습니다. 다른 광석을 직접 녹이면 그 광석으로 바뀝니다.</p></div><button ${esc("auto", false)} aria-pressed="${S4.autoLoad}">${S4.autoLoad ? "켜짐" : "꺼짐"}</button></section>` : ""}`;
+      ${D2.stats(S4).loader ? `<section class="row"><div class="grow"><h3>알뜰한 수레</h3><p>남은 광석을 스스로 녹입니다. ${D2.MINES[S4.load].ore} 광석을 먼저 넣고, 직접 녹인 광석이 있으면 그 광석을 먼저 넣습니다.</p></div><button ${esc("auto", false)} aria-pressed="${S4.autoLoad}">${S4.autoLoad ? "켜짐" : "꺼짐"}</button></section>` : ""}`;
       },
       craft() {
         if (S4.forging && !S4.gift && G2.ui.forge.phase() === "mix") return mixPage();

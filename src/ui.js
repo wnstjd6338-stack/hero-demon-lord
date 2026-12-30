@@ -34,7 +34,7 @@ export function createUi(G, D) {
     smelt() {
       const busy = S.furnace.n > 0;
       return `<h2>녹일 광석 <small>광석 2개로 주괴 1개, 한 번에 최대 ${D.furnaceCap(S)}개, 풀무질 ${D.pumps(S)}번</small></h2>${D.MINES.slice(0, S.mineOpen).map((m, i) => { const n = G.canLoad(i); return `<section class="row">${icon('ingot', i, 33)}<div class="grow"><h3>${m.ore} 주괴 ${f(S.ingot[i])}</h3><p>광석 ${f(S.ore[i])}</p></div><button ${esc(`load:${i}`, busy || n < 1)}>${n ? `${n}개 녹이기` : '광석 부족'}</button></section>`; }).reverse().join('')}
-      ${D.stats(S).loader ? `<section class="row"><div class="grow"><h3>광석 수레</h3><p>${D.MINES[S.load].ore} 광석을 자동으로 넣습니다. 다른 광석을 직접 녹이면 그 광석으로 바뀝니다.</p></div><button ${esc('auto', false)} aria-pressed="${S.autoLoad}">${S.autoLoad ? '켜짐' : '꺼짐'}</button></section>` : ''}`;
+      ${D.stats(S).loader ? `<section class="row"><div class="grow"><h3>알뜰한 수레</h3><p>남은 광석을 스스로 녹입니다. ${D.MINES[S.load].ore} 광석을 먼저 넣고, 직접 녹인 광석이 있으면 그 광석을 먼저 넣습니다.</p></div><button ${esc('auto', false)} aria-pressed="${S.autoLoad}">${S.autoLoad ? '켜짐' : '꺼짐'}</button></section>` : ''}`;
     },
     craft() {
       if (S.forging && !S.gift && G.ui.forge.phase() === 'mix') return mixPage(); if (S.gift || S.forging) return ''; const top = Math.min(6, S.mineOpen + (S.mineOpen === 6 ? 1 : 0) - 1); if (craftTier > top) craftTier = top;

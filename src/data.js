@@ -89,10 +89,11 @@ export const pumps = (S) => 10 - stats(S).pump;
 export const warmth = (S) => (1 + stats(S).ember) / 45;                 // 가만히 두어도 초당 오르는 불길
 export const autoPump = (S) => [0, 6, 1][stats(S).auto];                // 정령이 풀무질하는 간격(초), 0이면 없음
 export const poured = (S, n, rnd = Math.random) => { const x = n * (1 + stats(S).yield); return Math.floor(x) + (rnd() < x % 1 ? 1 : 0); };
-/** 수레가 다음에 넣을 광석과 개수. 다음 광산을 열 광석은 남깁니다 */
+/** 수레가 다음에 넣을 광석과 개수. 고른 광석이 용광로의 절반만큼 있으면 그것부터, 아니면 가장 많이 남은 광석. 다음 광산을 열 광석은 남깁니다 */
 export function autoLoad(S) {
-  const can = (m) => Math.min(furnaceCap(S), Math.floor((S.ore[m] - (m === S.mineOpen - 1 && S.mineOpen < 6 ? mineNeed(S.mineOpen).ore : 0)) / ORE_PER_INGOT));
-  const list = stats(S).auto > 1 ? [S.load, 5, 4, 3, 2, 1, 0] : [S.load]; for (const m of list) if (can(m) >= 1) return { m, n: can(m) }; return null;
+  const cap = furnaceCap(S), can = (m) => Math.min(cap, Math.floor((S.ore[m] - (m === S.mineOpen - 1 && S.mineOpen < 6 ? mineNeed(S.mineOpen).ore : 0)) / ORE_PER_INGOT));
+  let m = S.load, n = can(m); if (n < cap / 2) for (let k = 5; k >= 0; k--) if (can(k) > n) { m = k; n = can(k); }
+  return n >= 1 ? { m, n } : null;
 }
 
 // ---- 제작 ----
@@ -136,6 +137,7 @@ export const fresh = () => ({
 /** 저장된 기록을 지금 규칙에 맞춥니다. 예전 강화에 쓴 재화와 신앙은 신성석으로 돌려줍니다 */
 export function restore(o) {
   const S = fresh(), { up, pick, dead, target, faith, lv, xp, ...rest } = o; void dead, target, lv, xp; Object.assign(S, rest, { gear: { ...S.gear, ...o.gear }, tree: Object.fromEntries(Object.entries(o.tree ?? {}).map(([id, v]) => [{ faith1: 'train1', faith2: 'road1' }[id] ?? id, v]).filter(([id]) => NODES.some((n) => n.id === id))) });
+  if (S.tree.loader) S.tree.sift = 1;                     // 예전 광석 수레를 가진 기록은 새 수레도 그대로 씁니다
   let st = 0, fa = faith ?? 0;
   if (up || pick) {
     const OLD = { eye: [6, 1.9], calm: [8, 2], spirit: [30, 2.3], furnace: [10, 1.9], bellows: [18, 2.1], loader: [60, 1], pour: [90, 1], hammer: [40, 3], sense: [24, 2.2], grace: [14, 2], luck: [20, 2.2] };
