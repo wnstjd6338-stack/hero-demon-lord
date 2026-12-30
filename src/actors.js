@@ -1,6 +1,7 @@
 // 몬스터와 신의 도구: 픽셀코어의 createFigure로 매 프레임 조립합니다.
 // 용사와 같은 그림체: 큰 머리, 짧은 몸, 한 도트 외곽선, 색은 네 단계까지, 눈은 세로 막대.
 // 좌표는 u 앞쪽, v 위쪽, (0,0)이 두 발 사이의 땅.
+import { MON } from './data.js';
 import { createFigure, rampFrom } from './px.js';
 import { INK, METAL, WOOD, IRON, HOLY, GOLD, FIRE, ROCK, BLOOD } from './world.js';
 import { DEMON, DEMON_FLAME, MOBS, stamp } from './art.js';
@@ -39,7 +40,7 @@ const DEF = {
   knight() { const f = make([108, 84], { cape: { ramp: C.wing }, far: { ramp: C.dark, dim: 1 }, body: { ramp: C.dark }, gold: flat(GOLD, 3, { outline: false }), near: { ramp: C.dark }, plume: { ramp: C.wing }, horn: { ramp: C.dark, dim: 1 }, head: { ramp: C.dark }, slit: flat([INK], 0, { outline: false }), blade: { ramp: C.dark, base: 2 }, edge: flat(BLOOD, 3, { outline: false }), ...EYES }), P = f.part;
     return { f, r: 16, draw(t, o) { const w = sin(t * 3) * 2; f.poly([[4, 17], [-9, 17], [-17 + w, 2], [-4, 3]], P.cape); chibi(f, P, t, o, 8, 11, (sh) => { f.poly([[-8, sh + 1], [10, sh + 1], [8, 4], [-7, 4]], P.body); f.line(-6, 8, 8, 8, P.gold); f.ellipse(-8, sh, 4.4, 3.8, P.body); }, (sh) => { f.capsule(-2, sh + 19, -14, sh + 20 + w, 3.4, 1.4, P.plume); f.capsule(-9, sh + 14, -15, sh + 19, 2.4, 1, P.horn); f.poly([[-10, sh + 3], [-12, sh + 13], [-5, sh + 20], [8, sh + 20], [14, sh + 13], [13, sh + 4], [8, sh], [-6, sh]], P.head); f.poly([[-1, sh + 6], [13, sh + 6], [13, sh + 11], [-1, sh + 11]], P.slit); bars(f, P, 4, sh + 7, 6, 3, P.red); f.line(6, sh + 13, 6, sh + 18, P.gold); }, (x, y, a) => { const c = cos(a), s = sin(a); f.capsule(x - c * 3, y - s * 3, x + c * 21, y + s * 21, 3, 2.2, P.blade); f.line(x + c * 6, y + s * 6, x + c * 20, y + s * 20, P.edge); f.capsule(x + c * 4 - s * 5, y + s * 4 + c * 5, x + c * 4 + s * 5, y + s * 4 - c * 5, 1.3, 1.3, P.blade); }, 0.7); } }; },
   wyvern() { const f = make([116, 92], { wf: { ramp: C.wing, dim: 1 }, tail: { ramp: C.wyv }, far: { ramp: C.wyv, dim: 1 }, body: { ramp: C.wyv }, belly: flat(GOLD, 4, { outline: false }), near: { ramp: C.wyv }, horn: { ramp: C.bone, dim: 1 }, head: { ramp: C.wyv }, wn: { ramp: C.wing }, fang: flat(C.bone, 3), ...EYES }), P = f.part;
-    return { f, r: 19, fly: 9, draw(t, o) { const b = sin(t * 7) * 12, w = (p, d) => f.poly([[-4, 20], [-12 + d, 34 + b * 0.6], [-32 + d, 35 + b], [-28 + d, 26 + b * 0.7], [-21 + d, 25 + b * 0.5], [-18 + d, 17 + b * 0.3], [-9, 13]], p); w(P.wf, 9); for (let i = 0; i < 4; i++) f.capsule(-8 - i * 5, 10 - i + sin(t * 4 - i * 0.7) * i, -13 - i * 5, 9 - i + sin(t * 4 - (i + 1) * 0.7) * (i + 1), 4.2 - i * 0.8, 3.4 - i * 0.8, P.tail); f.ellipse(-5, 3 + sin(t * 4), 3, 3.4, P.far); f.ellipse(-1, 12, 10.5, 9, P.body); f.ellipse(4, 11, 4.4, 5.4, P.belly); f.ellipse(4, 3 + sin(t * 4 + 1), 3.2, 3.6, P.near); const n = o.wind ? -3 : o.lunge ? 6 * out(o.lunge) : 0; f.capsule(2 + n, 36, -4 + n, 43, 2.4, 1, P.horn); f.capsule(11 + n, 37, 12 + n, 44, 2.2, 1, P.horn); f.ellipse(6 + n, 28, 11.5, 9.6, P.head); f.ellipse(14 + n, 24, 7, 5, P.head); const j = o.wind || o.lunge ? 1.5 : 0; f.capsule(12 + n, 19, 12 + n, 18 - j, 0.9, 0.7, P.fang); f.capsule(18 + n, 19, 18 + n, 18 - j, 0.9, 0.7, P.fang); bars(f, P, 6 + n, 26, 7, 5); f.line(19 + n, 26, 19 + n, 26, P.ink); w(P.wn, -1); } }; },
+    return { f, r: 19, fly: 9, draw(t, o) { const b = sin(t * 7) * 12, w = (p, d) => f.poly([[-4, 20], [-12 + d, 34 + b * 0.6], [-32 + d, 35 + b], [-28 + d, 26 + b * 0.7], [-21 + d, 25 + b * 0.5], [-18 + d, 17 + b * 0.3], [-9, 13]], p); w(P.wf, 9); for (let i = 0; i < 4; i++) f.capsule(-8 - i * 5, 10 - i + sin(t * 4 - i * 0.7) * i, -13 - i * 5, 9 - i + sin(t * 4 - (i + 1) * 0.7) * (i + 1), 4.2 - i * 0.8, 3.4 - i * 0.8, P.tail); f.ellipse(-5, 3 + sin(t * 4), 3, 3.4, P.far); const n = o.wind ? -3 : o.lunge ? 6 * out(o.lunge) : 0; f.capsule(1, 14, 5 + n * 0.8, 26, 6, 5.4, P.body); f.ellipse(-1, 12, 10.5, 9, P.body); f.ellipse(4, 11, 4.4, 5.4, P.belly); f.ellipse(4, 3 + sin(t * 4 + 1), 3.2, 3.6, P.near); f.capsule(2 + n, 36, -4 + n, 43, 2.4, 1, P.horn); f.capsule(11 + n, 37, 12 + n, 44, 2.2, 1, P.horn); f.ellipse(6 + n, 28, 11.5, 9.6, P.head); f.ellipse(14 + n, 24, 7, 5, P.head); const j = o.wind || o.lunge ? 1.5 : 0; f.capsule(12 + n, 19, 12 + n, 18 - j, 0.9, 0.7, P.fang); f.capsule(18 + n, 19, 18 + n, 18 - j, 0.9, 0.7, P.fang); bars(f, P, 6 + n, 26, 7, 5); f.line(19 + n, 26, 19 + n, 26, P.ink); w(P.wn, -1); } }; },
 };
 /** 마왕: 받은 그림을 그대로 쓰고 날개, 숨, 손 위의 불꽃만 움직입니다. 그림은 왼쪽을 봅니다 */
 function createDemon() {
@@ -89,7 +90,27 @@ function createMob(id) {
     build(g, t, q) { f = g; sq = q; s.t = (t + g.seed) * (A.slow ?? 1); s.walk = g.act === 'idle' || g.act === 'enter' ? 1 : 0; s.wind = g.act === 'wind' ? out(Math.min(1, g.t / 0.3)) : 0; s.lunge = g.act === 'lunge' ? out(Math.min(1, g.t / 0.16)) : 0; },
     lift: (g, t) => (A.fly ? A.fly + sin((t + g.seed) * 4) * 2.5 : 0) + (A.hop && (g.act === 'idle' || g.act === 'enter') ? Math.max(0, sin((t + g.seed) * 7 - 0.7)) * 7 * A.hop : 0) };
 }
+// ---- 네임드: 그 지역 몬스터의 색을 바꾸고 왕관을 씌웁니다. 도트 크기는 그대로 ----
+const tints = new Map();
+function tint(c, hue) {
+  const key = c * 400 + hue; let v = tints.get(key); if (v !== undefined) return v;
+  const r = c >> 16, g = c >> 8 & 255, b = c & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, s0 = mx === mn ? 0 : (mx - mn) / (255 * (1 - Math.abs(2 * l - 1)) || 1);
+  if (l < 0.17 || l > 0.96) v = c; else { const s = Math.min(1, Math.max(0.42, s0 * 1.25)), a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + hue / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; v = f(0) << 16 | f(8) << 8 | f(4); }
+  tints.set(key, v); return v;
+}
+const baseColors = (id) => (MOBS[id] ? Object.values(MOBS[id].pal) : MON_RAMPS[id].flat());
+export const namedColors = (m) => (m ? baseColors(m.base).map((c) => tint(c, m.hue)) : []);
+const CROWN = ['k...k...k', 'yk.kyk.ky', 'kykyyykyk', 'kyyyryyyk', 'koooooook', '.kkkkkkk.'], CP = { k: INK, y: GOLD[3] ?? GOLD[2], o: GOLD[1], r: 0xff6484 };
+function createNamed(m) {
+  const M = createMonster(m.base), src = M.fig, [ox, oy] = { slime: [-4, 4], wyvern: [0, 7] }[m.base] ?? [0, 0]; let face = -1; const fig = { draw(b, x, y) {
+    let top = 1e9, sum = 0, n = 0; const all = /** @type {number[][]} */ ([]); src.draw({ rect: (X, Y, w, h, c) => { all.push([X, Y, w, h, tint(c, m.hue)]); if (Y < top) top = Y; } }, x, y);
+    for (const [X, Y, w, h, c] of all) { b.rect(X, Y, w, h, c); if (Y < top + 6) { sum += (X + w / 2) * w; n += w; } }
+    if (!n) return; const cx = Math.round(sum / n - ox * face) - 4, cy = top - 4 + oy; CROWN.forEach((row, j) => { for (let i = 0; i < 9; i++) if (row[i] !== '.') b.rect(cx + i, cy + j, 1, 1, CP[row[i]]); });
+  } };
+  return { ...M, fig, build(f, t, sq) { face = f.face; M.build(f, t, sq); } };
+}
 export function createMonster(id) {
+  if (MON[id]?.base) return createNamed(MON[id]);
   if (id === 'demon') return createDemon(); if (MOBS[id]) return createMob(id);
   const d = DEF[id](), pose = { sy: 1, sx: 1, shear: 0, rot: 0, turn: -1 }, o = { walk: 0, wind: false, lunge: 0 };
   return { fig: d.f, r: d.r, fly: d.fly ?? 0, hop: d.hop ?? 0,

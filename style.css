@@ -91,3 +91,6 @@ h1 { font-size: 24px; line-height: 1.3; } h2 { font-size: 14px; margin: 14px 0 6
 #trouble { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 50; width: max-content; max-width: min(560px, calc(100% - 16px)); padding: 10px 14px; background: #3a1524; color: #ffe9d6; border: 2px solid #e05c60; display: flex; gap: 12px; align-items: center; }
 #trouble[hidden] { display: none; }
 #trouble button { flex: none; min-height: 40px; padding: 0 14px; background: #e05c60; color: #1b1026; border: 0; font: inherit; }
+
+.word.crack { color: #ff8a8a; font-size: 24px; } .word.plus { color: #ffe27a; } .word.plus.hot { color: #fff; } .mix { font-style: normal; } .named { border-color: #d0903c; }
+.fh.risk i { background: linear-gradient(#ffd0d0 0 3px, #e04a5a 3px 9px, #9c1e30 9px); } .fh.risk::after { display: none; } .fh.gone { display: none; }

@@ -79,26 +79,29 @@ G.pump = (quiet) => { const F = S.furnace; if (quiet && (!F.n || G.melted())) re
 G.pour = (quiet) => { const F = S.furnace; if (!G.melted()) return; const n = D.poured(S, F.n); S.ingot[F.metal] += n; V.pour = { t: 0, metal: F.metal, n }; if (!quiet || S.tab === 'smelt') sfx.play('pour'); if (S.tab === 'smelt') G.ui.pop(`${D.MINES[F.metal].ore} 주괴 +${D.fmt(n)}`, 50, 62, 'good'); S.furnace = { metal: F.metal, n: 0, heat: 0 }; save(); };
 // 제작
 G.canCraft = (slot, tier) => { const r = D.recipe(S, slot, tier); if (S.ingot[r.metal] < r.ingot) return false; return Object.entries(r.parts).every(([k, n]) => part(D.monOf(Math.min(tier, 6), k).id) >= n); };
-G.startCraft = (slot, tier) => { if (S.forging || S.gift || !G.canCraft(slot, tier)) return; const r = D.recipe(S, slot, tier); S.ingot[r.metal] -= r.ingot; for (const [k, n] of Object.entries(r.parts)) S.parts[D.monOf(Math.min(tier, 6), k).id] -= n; S.forging = { slot, tier, hits: [], heat: 1, n: D.strikes(S) }; sfx.play('buy'); save(); };
+G.startCraft = (slot, tier) => { if (S.forging || S.gift || !G.canCraft(slot, tier)) return; const r = D.recipe(S, slot, tier); S.ingot[r.metal] -= r.ingot; for (const [k, n] of Object.entries(r.parts)) S.parts[D.monOf(Math.min(tier, 6), k).id] -= n; S.forging = { slot, tier, hits: [], heat: 1, n: D.strikes(S), plus: 0 }; sfx.play('buy'); save(); };
 G.save = () => save();
+/** 담금질 직전에 넣는 재료 */
+G.useMix = (id) => { if (!D.MIX[id] || part(id) < D.MIX_COST) return false; S.parts[id] -= D.MIX_COST; return true; };
 G.forgeTol = () => { const k = 1 + D.stats(S).tol; return { p: 0.022 * k, w: 0.2 * k }; };
 /** 망치가 내려앉을 때 위 화면의 모루 */
 G.forgeFx = (sc) => { V.hammerT = 0.1; V.anvil.v -= 6 + sc * 6; sparks(roomX(2) + 120, FY - 29, 5 + Math.round(sc * 18), W.FIRE); shake(1 + sc * 2); };
 /** 모양과 담금질의 점수로 품질을 정합니다 */
-G.forgeScore = (avg) => { const J = S.forging; let q = 0; D.QUALITY.forEach((x, i) => { if (avg >= x.from) q = i; }); if (q < 4 && Math.random() < D.stats(S).soul) { q++; J.soul = true; } J.q = q; save(); };
+G.forgeScore = (avg) => { const J = S.forging; let q = 0; D.QUALITY.forEach((x, i) => { if (avg >= x.from) q = i; }); if (q < 4 && Math.random() < D.stats(S).soul) { q++; J.soul = true; } if (J.crack) q = Math.max(0, q - 1); J.q = q; save(); };
 G.forgeReveal = (q) => { const J = S.forging; sfx.play('level'); if (q > 2) sfx.play('gift'); if (J.soul) G.ui.pop('장인의 혼: 품질 상승!', 50, 50, 'gold'); ring(roomX(2) + 120, FY - 36, 44, W.METAL[J.tier][4]); burst(roomX(2) + 120, FY - 36, 16, W.METAL[J.tier].slice(2), 150); };
-G.forgeEnd = () => { const J = S.forging; if (!J) return; S.gift = { slot: J.slot, tier: J.tier, q: J.q }; S.forging = null; S.crafted++; save(); };
-G.give = () => { const g = S.gift; if (!g) return; S.gift = null; S.gear[g.slot] = { tier: g.tier, q: g.q }; V.gift = { t: 0, slot: g.slot, tier: g.tier, x0: roomX(2) + 120 - cam.x }; sfx.play('gift'); save(); };
+G.forgeEnd = () => { const J = S.forging; if (!J) return; S.gift = { slot: J.slot, tier: J.tier, q: J.q, plus: J.plus ?? 0, mix: J.mix ?? null }; S.forging = null; S.crafted++; save(); };
+G.give = () => { const g = S.gift; if (!g) return; S.gift = null; S.gear[g.slot] = { tier: g.tier, q: g.q, plus: g.plus ?? 0, mix: g.mix ?? null }; V.gift = { t: 0, slot: g.slot, tier: g.tier, x0: roomX(2) + 120 - cam.x }; sfx.play('gift'); save(); };
 G.offer = () => { const g = S.gift; if (!g) return; S.gift = null; const f = D.meltValue(S, g); S.stone += f; sfx.play('buy'); G.ui.pop(`신성석 +${D.fmt(f)}`, 50, 58, 'gold'); save(); };
 // 용사
 /** 용사에게 부탁합니다. 전투력이 모자라면 가지 않습니다 */
 G.request = (id, want = 1) => {
   const m = D.MON[id]; if (S.hunt?.id === id || S.asks.some((a) => a.id === id)) return;
-  if (D.power(S) < m.need) { G.ui.say(id === 'demon' ? '마왕은 아직 무리예요.. 더 강한 장비가 필요해요!' : '그 몬스터는 너무 강해요..'); sfx.play('miss'); return; }
+  if (D.power(S) < m.need) { G.ui.say(id === 'demon' ? '마왕은 아직 무리예요.. 더 강한 장비가 필요해요!' : m.side === 'named' ? '그 네임드는 아직 무리예요.. 더 강한 장비가 필요해요!' : '그 몬스터는 너무 강해요..'); sfx.play('miss'); return; }
+  if (m.side === 'named' && D.namedWait(S, m) > 0) { G.ui.say('아직 다시 나타나지 않았어요.'); sfx.play('miss'); return; }
   const ask = { id, want, got: 0 }; if (S.hunt || !B.free) { S.asks.push(ask); G.ui.say('이것만 끝내고 바로 갈게요!'); sfx.play('tap'); save(); return; }
   depart(ask);
 };
-function depart(ask) { S.hunt = ask; G.ui.say(ask.id === 'demon' ? '드디어 마왕이군요. 다녀올게요!' : '지금 잡아올게요!'); sfx.play('buy'); B.go(); save(); }
+function depart(ask) { S.hunt = ask; G.ui.say(ask.id === 'demon' ? '드디어 마왕이군요. 다녀올게요!' : D.isBig(ask.id) ? '이름난 녀석이군요. 제가 잡아올게요!' : '지금 잡아올게요!'); sfx.play('buy'); B.go(); save(); }
 G.setTab = (t) => { if (S.tab === t) return; S.tab = t; G.ui.tree.show(t === 'bless'); sfx.play('tap'); };
 G.setSound = (v) => { S.sound = v; sfx.set(v); save(); };
 G.wipe = () => { wiped = true; try { localStorage.removeItem(KEY); } catch { /* 무시 */ } location.reload(); };
@@ -107,10 +110,11 @@ sfx.on = S.sound;
 G.tapStage = () => { if (S.tab === 'mine') G.ui.flash(G.strike()); else if (S.tab === 'smelt') { if (G.melted()) G.pour(); else G.pump(); } else if (S.tab === 'craft' && S.forging) G.ui.forge.auto(); };
 /** 자리를 비운 동안: 절반의 효율로 최대 2시간 */
 function offline(sec) {
+  for (const o of Object.values(S.named)) o.at -= sec;   // 자리를 비운 동안에도 네임드는 돌아옵니다
   if (sec < 20) return; const F = S.furnace, st = D.stats(S); if (F.n) F.heat = Math.min(1, F.heat + sec * D.warmth(S));
   if (sec < 90) return; const t = Math.min(7200, sec), a = { sec: t, got: /** @type {any[]} */ ([]), ore: 0 };
-  for (const h of [S.hunt, ...S.asks]) if (h && h.id !== 'demon') { const n = Math.max(h.got, h.want); S.parts[h.id] = part(h.id) + n; S.total += h.want - h.got > 0 ? h.want - h.got : 0; S.kills[h.id] = (S.kills[h.id] ?? 0) + 1; a.got.push([h.id, n]); }
-  S.asks = S.asks.filter((h) => h.id === 'demon'); if (S.hunt && S.hunt.id !== 'demon') S.hunt = null;
+  for (const h of [S.hunt, ...S.asks]) if (h && !D.isBig(h.id)) { const n = Math.max(h.got, h.want); S.parts[h.id] = part(h.id) + n; S.total += h.want - h.got > 0 ? h.want - h.got : 0; S.kills[h.id] = (S.kills[h.id] ?? 0) + 1; a.got.push([h.id, n]); }
+  S.asks = S.asks.filter((h) => D.isBig(h.id)); if (S.hunt && !D.isBig(S.hunt.id)) S.hunt = null;
   if (st.spirit) { const rocks = Math.floor(t * Math.min(0.5, D.spiritHit(S) / D.spiritEvery(S) / D.rockHp(S.mine)) * 0.5), l = D.rockLoot(S, S.mine, false, () => 0.5); a.ore = rocks * l.ore; S.ore[S.mine] += a.ore; S.stone += rocks * l.stone; }
   if (a.got.length || a.ore) G.away = a;
 }
@@ -122,6 +126,7 @@ G.advice = () => {
   if (S.gear.sword?.tier === 6) return D.power(S) >= D.MON.demon.need ? '이제 마왕을 벨 수 있습니다. 용사 창에서 토벌을 부탁하세요.' : '성검을 얻었습니다. 남은 장비를 높여 마왕에게 도전할 전투력을 채우세요.';
   const all5 = D.SLOTS.every((s) => (S.gear[s.id]?.tier ?? -1) >= 5); let slot = 'sword', tier = 6;
   if (!all5) { let best = 9; for (const s of D.SLOTS) { const t = (S.gear[s.id]?.tier ?? -1) + 1; if (t < best) { best = t; slot = s.id; } } tier = best; }
+  const boss = !S.hunt && D.bestNamed(S); if (boss && boss.region >= S.mineOpen - 1 && D.NODES.some((n) => D.reachable(S, n) && S.stone < n.cost)) return `${josa(boss.name, '이', '가')} 나타났습니다. 용사에게 토벌을 부탁하면 신성석 ${D.fmt(D.bounty(S, boss))}개를 얻습니다.`;
   const name = D.itemName(slot, tier), r = D.recipe(S, slot, tier);
   if (r.metal >= S.mineOpen) { const n = D.mineNeed(S.mineOpen); return D.pickTier(S) < n.pick ? `능력 창에서 '${D.NODE[`pick${n.pick}`].name}'까지 해금하면 ${D.MINES[S.mineOpen].place}에 들어갈 수 있습니다.` : `채광 창에서 ${D.MINES[S.mineOpen].place}을 여세요. ${D.MINES[S.mineOpen - 1].ore} 광석 ${n.ore}개가 듭니다.`; }
   for (const [k, n] of Object.entries(r.parts)) { const m = D.monOf(Math.min(tier, 6), k); if (part(m.id) < n) return S.hunt?.id === m.id || S.asks.some((a) => a.id === m.id) ? `용사가 ${josa(m.part, '을', '를')} 구하러 갔습니다. 그동안 광석을 캐고 주괴를 만드세요.` : D.power(S) >= m.need ? `${name}에 쓸 ${josa(m.part, '이', '가')} ${n - part(m.id)}개 더 필요합니다. 제작 창에서 용사에게 부탁하세요.` : `${josa(m.name, '을', '를')} 잡으려면 전투력이 ${D.fmt(m.need)} 필요합니다. 품질이 좋은 장비를 더 만드세요.`; }
@@ -160,11 +165,12 @@ const hitFlash = () => { if (!calm) V.stop = Math.max(V.stop, 0.03); };
 
 // ---- 전투의 사건 -> 연출 ----
 const rig = (f) => { let s = V.foe.get(f.id); if (!s) V.foe.set(f.id, (s = spring(480, 12))); return s; };
-const bladeRamp = () => rampOf('sword', S.gear.sword ? S.gear.sword.tier : -1);
+const mixRamp = (c) => { const m = (k, w) => [16, 8, 0].reduce((o, i) => o | Math.round((c >> i & 255) * (1 - k) + w * k) << i, 0); return [m(0.5, 20), m(0.2, 20), c, m(0.35, 255), m(0.75, 255)]; }, MIXR = Object.fromEntries(Object.entries(D.MIX).map(([k, v]) => [k, mixRamp(v.color)]));
+const bladeRamp = () => MIXR[S.gear.sword?.mix] ?? rampOf('sword', S.gear.sword ? S.gear.sword.tier : -1);
 let hitCount = 0, hitClock = 0;
 const B = createBattle(S, (type, e) => {
   const mr = V.monFig?.r ?? 14;
-  if (type === 'wave') { V.foe.clear(); if (e.mon.side === 'boss') { V.warn = 1.6; G.ui.pop('마왕 강림', 50, 18, 'bad'); shake(5); } }
+  if (type === 'wave') { V.foe.clear(); if (e.mon.side === 'boss') { V.warn = 1.6; G.ui.pop('마왕 강림', 50, 18, 'bad'); shake(5); } else if (e.mon.side === 'named') { V.warn = 1; G.ui.pop(e.mon.name, 50, 27, 'gold'); shake(4); sfx.play('slam'); } }
   else if (type === 'hit') {
     const y = GY - e.y - mr * 0.9 - (V.monFig?.fly ?? 0) * 0.8; rig(e.foe).v += e.kind === 'slam' ? 9 : -8; hitCount++; hitClock = 1.6; V.combo = hitCount;
     num(e.x + rand(-8, 8), y - mr - 4 - (hitCount % 4) * 8, dig(Math.max(1, e.d)), e.crit ? 0xffdf6c : 0xffffff, e.crit, 1); sparks(e.x, y, e.crit ? 11 : 6, bladeRamp(), { scr: 1 });
@@ -172,15 +178,16 @@ const B = createBattle(S, (type, e) => {
   } else if (type === 'swing') { V.hero.v += 5; add(arcs, { kind: 'arc', i: e.i, x: e.x, y: GY - e.y - 14, f: e.face, t: 0, life: e.i === 4 ? 0.34 : 0.17 }, 24); sfx.play('slash'); }
   else if (type === 'dash') { add(arcs, { kind: 'dash', x: e.x, x1: e.to, y: GY - B.hero.y - 13, t: 0, life: 0.2 }, 24); V.ghosts.push({ x: e.x, x1: e.to, t: 0 }); if (V.ghosts.length > 5) V.ghosts.shift(); V.hero.v -= 6; dust(e.x, GY - 1, 4, 1); sfx.play('slash'); }
   else if (type === 'slam') { ring(e.x, GY, 34, 0xfff0a8, 1); burst(e.x, GY - 2, 12, W.BIOMES[V.biome].ground.slice(2), 150, { scr: 1 }); shake(3.2); V.hero.v -= 13; V.stop = calm ? 0 : 0.05; sfx.play('slam'); }
-  else if (type === 'kill') { const c = A.MON_RAMPS[e.mon.id][0], y = GY - e.y - mr; burst(e.x, y, e.mon.side === 'boss' ? 70 : 14, c.slice(1), 170, { scr: 1 }); ring(e.x, y, mr * 1.9, c[c.length - 2], 1); for (let i = 0; i < e.n; i++) loot(e.mon.id, 0, e.x, y, 1); sfx.play('kill'); }
+  else if (type === 'kill') { const named = e.mon.side === 'named', c = named ? mixRamp(e.mon.aura) : A.MON_RAMPS[e.mon.id][0], y = GY - e.y - mr; burst(e.x, y, e.mon.side === 'boss' ? 70 : named ? 46 : 14, c.slice(1), 170, { scr: 1 }); ring(e.x, y, mr * 1.9, c[c.length - 2], 1); for (let i = 0; i < (named ? 9 : e.n); i++) loot(named ? 'stone' : e.mon.id, 0, e.x, y, 1); if (named) { shake(5); ring(e.x, y, 60, e.mon.aura, 1); } sfx.play('kill'); }
   else if (type === 'hurt') { V.hero.v -= 9; shake(1.2); sfx.play('hurt'); }
   else if (type === 'dodge') num(e.x, GY - 46, 'DODGE', 0x9cccf4, false, 1);
   else if (type === 'lunge' && e.mon.side === 'boss') { shake(3.4); ring(e.x + e.face * 28, GY, 30, 0xf06a5e, 1); }
   else if (type === 'wavecut') { for (const o of [0, 26, 52]) add(arcs, { kind: 'arc', i: 0, x: e.x + e.face * (20 + o), y: GY - e.y - 14, f: e.face, t: -o / 900, life: 0.2 }, 24); }
+  else if (type === 'burn') bit(e.x + rand(-9, 9), GY - e.y - rand(2, mr * 1.6), rand(-6, 6), rand(-40, -16), pick1(W.FIRE.slice(2)), { g: 0, life: rand(0.2, 0.45), scr: 1, s: 2 });
   else if (type === 'smite') { add(arcs, { kind: 'bolt', x: e.x, y: GY, a: Math.random() * 9, t: 0, life: 0.26 }, 24); ring(e.x, GY, 26, 0xfff0a8, 1); shake(3); sfx.play('slam'); }
   else if (type === 'train') { V.dummy.v += e.big ? 11 : 6; sparks(e.x - 6, GY - 20, e.big ? 9 : 4, bladeRamp(), { scr: 1 }); dust(e.x, GY - 1, 2, 1); if (e.big) shake(0.8); if (S.tab === 'hero') sfx.play('hit'); }
   else if (type === 'travel') { G.ui.hush(); rebuild(() => { hitCount = 0; B.arrive(e.home); }, true, e.home); }
-  else if (type === 'deliver') { const h = e.hunt; if (h) { const m = D.MON[h.id]; G.ui.say(h.id === 'demon' ? '마왕을 쓰러뜨렸어요!' : `${m.part} ${h.got}개 가져왔어요!`); for (let i = 0; i < Math.min(8, h.got); i++) loot(h.id, 0, e.x, GY - 18, 1); sfx.play('gift'); } save(); }
+  else if (type === 'deliver') { const h = e.hunt; if (h) { const m = D.MON[h.id]; G.ui.say(h.id === 'demon' ? '마왕을 쓰러뜨렸어요!' : m.side === 'named' ? `${m.name}, 해치웠어요!` : `${m.part} ${h.got}개 가져왔어요!`); if (m.side === 'named') G.ui.pop(`신성석 +${D.fmt(h.stone ?? 0)}`, 50, 30, 'gold'); for (let i = 0; i < (m.side === 'named' ? 9 : Math.min(8, h.got)); i++) loot(m.side === 'named' ? 'stone' : h.id, 0, e.x, GY - 18, 1); sfx.play('gift'); } save(); }
   else if (type === 'won') { shake(6); sfx.play('won'); if (!S.ended) { S.ended = true; V.later.push([2.4, () => G.ui.ending()]); } save(); }
 }); G.B = B;
 
@@ -195,7 +202,7 @@ function bakeNow() {
   const loose = [W.INK, 0xffffff, 0xfff6c0, 0xffb040, 0xfffbe0, 0xfff3b0, 0xe9f5c0, 0xf4ead8, 0xd8c8c0, 0xffd070, 0xf5a03c, 0xf4f4ee, 0xf07a78, 0xe04444, 0x9c1e30, 0x1c0a20, 0xf08a34, 0xffc85a, 0xf08a84, 0xc04468];
   const mobs = D.MONSTERS.filter((m) => m.region === region && MOBS[m.id]).flatMap((m) => Object.values(MOBS[m.id].pal));
   const own = region === 7 ? { ...DEMON.pal, ...DEMON_FLAME.pal } : region === 1 ? { ...CAMP_ART.pal, ...Object.fromEntries(Object.entries(DUMMY.pal).map(([k, v]) => [k + 2, v])), ...Object.fromEntries(Object.entries(FIRE_ART.pal).map(([k, v]) => [k + 3, v])), f: FLAG.pal.s } : {};   // 받은 그림의 색은 그대로 나오게
-  const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs, ...GEMS.flat()], ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
+  const colors = buildPalette({ colors: [...loose, ...Object.values(own), ...mobs, ...GEMS.flat(), ...Object.values(D.MIX).map((x) => x.color), ...A.namedColors(D.NAMED.find((m) => m.region === region))], ramps: [...W.COMMON.slice(1), ...A.HERO_RAMPS, ...mons, ...W.biomeColors(b).filter((r) => r.length > 1)] });
   const baked = bakeScene({ layers: stack.layers, stages: W.stages(V.biome, S.mine), size: [W.WW, VH], view: [app.width, VH], seed: 3 });
   app.setScene(baked.layers, colors);
   if (!same) { G.newRock(); V.breaking = 0; }              // 용사만 오갈 때는 캐던 광석을 그대로 둡니다
@@ -284,7 +291,7 @@ function render(r) {
   // 야영지
   if (B.camp) drawCamp(r, bx, t);
   // 전장
-  for (const f of B.foes) { if (f.act === 'die' && f.gone >= 1) continue; const M = V.monFig, s = rig(f), lift = M.lift(f, t), y = GY - f.y - lift; if (M.aura) { fx.style(FL.back); fx.glow(bx + f.x, y - 32, 56 + Math.sin(t * 3) * 4, 0x9a3cc8, 0.5); fx.glow(bx + f.x - f.face * -26, y - 42, 20, 0xb060e0, 0.4); } const it = foeInk(f.id).shape(beat(f.id), M.fig, () => M.build(f, t, s.x)); batch.style(ST.shadow); batch.ellipse(bx + f.x, GY + 1, M.r * (1 - Math.min(0.5, (f.y + lift) / 90)), 1.6, 0, W.INK); batch.style(ST.foe); it.draw(batch, bx + Math.round(f.x), Math.round(y)); if (f.flash > 0.45) { fx.style(FL.alpha); it.draw(over(r, 0xffffff, M.aura ? 0.25 : 0.55), bx + Math.round(f.x), Math.round(y)); } }
+  for (const f of B.foes) { if (f.act === 'die' && f.gone >= 1) continue; const M = V.monFig, s = rig(f), lift = M.lift(f, t), y = GY - f.y - lift; if (B.mon.side === 'named') { fx.style(FL.back); const R = M.r + 14 + Math.round(Math.sin(t * 3) * 2); fx.glow(bx + f.x, y - M.r, R + 12, B.mon.aura, 0.55); if (!calm && Math.random() < 0.3) bit(f.x + rand(-M.r, M.r), y - rand(0, M.r * 2), 0, -26, B.mon.aura, { g: 0, life: rand(0.3, 0.7), scr: 1, s: 1 }); } if (M.aura) { fx.style(FL.back); fx.glow(bx + f.x, y - 32, 56 + Math.sin(t * 3) * 4, 0x9a3cc8, 0.5); fx.glow(bx + f.x - f.face * -26, y - 42, 20, 0xb060e0, 0.4); } const it = foeInk(f.id).shape(beat(f.id), M.fig, () => M.build(f, t, s.x)); batch.style(ST.shadow); batch.ellipse(bx + f.x, GY + 1, M.r * (1 - Math.min(0.5, (f.y + lift) / 90)), 1.6, 0, W.INK); batch.style(ST.foe); it.draw(batch, bx + Math.round(f.x), Math.round(y)); if (f.flash > 0.45) { fx.style(FL.alpha); it.draw(over(r, 0xffffff, M.aura ? 0.25 : 0.55), bx + Math.round(f.x), Math.round(y)); } }
   {
     const hy = H.y, y = GY - Math.round(hy), x = bx + Math.round(H.x); batch.style(ST.shadow); batch.ellipse(x, GY + 1, 11 * (1 - Math.min(0.5, hy / 80)), 1.6, 0, W.INK);
     const him = ink.hero.shape(beat(), V.heroFig.fig, () => V.heroFig.build(H, t, V.hero.x, V.trail));
@@ -304,6 +311,7 @@ function render(r) {
   for (const q of rings) { const k = q.t / 0.36; fx.ring((q.scr ? bx : 0) + q.x, q.y, q.r * (1 - (1 - k) ** 3), 3.4 * (1 - k) + 0.6, q.c, quant(1 - k, 4), q.scr && q.y >= GY ? 0.3 : 1); }
   for (const b of bits) { batch.style(b.glow ? ST.glow : ST.bit); const s = b.t > b.life * 0.7 ? 1 : b.s; batch.rect(Math.round((b.scr ? bx : 0) + b.x), Math.round(b.y), s, s, b.c); }
   batch.style(ST.bit); for (const l of loots) { let x, y, k = 1; if (l.t < l.wait) { x = (l.scr ? bx : 0) + l.x; y = l.y; } else { const u = (l.t - l.wait) / 0.42, e = u * u * u; x = bx + l.x0 + ((l.kind === 'stone' ? 40 : 200) - l.x0) * e; y = l.y0 + (VH + 6 - l.y0) * e - Math.sin(u * Math.PI) * 14; k = 1 + Math.sin(u * Math.PI) * 0.3; } smallIcon(r, l.kind, l.tier, Math.round(x), Math.round(y), k); }
+  if (S.gear.sword?.mix && !calm && Math.random() < (/slash|dash|spin|slam/.test(H.act) ? 0.7 : 0.16)) bit(H.x + H.face * rand(6, 20), GY - H.y - rand(3, 20), 0, rand(-26, -8), D.MIX[S.gear.sword.mix].color, { g: 0, life: rand(0.25, 0.5), scr: 1, s: Math.random() < 0.3 ? 2 : 1 });   // 검에 깃든 재료의 기운
   if (S.gear.charm && !calm && Math.random() < 0.05 + S.gear.charm.tier * 0.012) bit(H.x + rand(-13, 13), GY - H.y - rand(4, 34), 0, -14, GEMS[Math.min(5, S.gear.charm.tier)][1], { g: 0, life: rand(0.4, 0.8), scr: 1, s: 1 });   // 부적의 빛
   if (V.gift) { const u = V.gift.t / 0.95, e = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, x = bx + V.gift.x0 + (H.x - V.gift.x0) * e, y = FY - 43 + (GY - 20 - FY + 43) * e, m = W.METAL[V.gift.tier]; fx.style(FL.add); fx.glow(x, y, 24, m[3], 0.6); product(batch, V.gift.slot, V.gift.tier, x, y); if (Math.random() < 0.6) sparks(x, y, 1, m); }
   if (V.warn > 0) { fx.style(FL.alpha); const a = quant(Math.abs(Math.sin(V.warn * 6)) * 0.3, 5); fx.rect(bx - 8, -8, VW + 16, GY + 8, 0x7a1730, a); }
@@ -329,7 +337,7 @@ function product(b, slot, tier, x, y, k = 1, ramp = null) {
 function drawUi(raw) {
   const ui = OFF ? shifted(raw) : raw;
   const bar = (x, y, w, k, c, c2) => { ui.rect(x - 1, y - 1, w + 2, 5, W.INK); ui.rect(x, y, w, 3, 0x453b4d); const n = Math.round(w * Math.max(0, k)); if (n > 0) { ui.rect(x, y, n, 3, c); ui.rect(x, y, n, 1, c2); } };
-  for (const f of B.foes) { if (f.hp <= 0 || f.act === 'enter') continue; const boss = B.mon.side === 'boss', w = boss ? 88 : 20, y = boss ? 7 : GY + 5; bar(Math.round(boss ? 100 : f.x - 10), y, w, f.hp / f.max, 0xc22c40, 0xf06a5e); if (f.act === 'wind') { const h = Math.round(GY - V.monFig.r * 2 - 18 - V.monFig.fly - (boss ? 6 : 0)); ui.rect(Math.round(f.x) - 2, h - 1, 4, 11, W.INK); ui.rect(Math.round(f.x) - 1, h, 2, 6, 0xf5c84c); ui.rect(Math.round(f.x) - 1, h + 7, 2, 2, 0xf5c84c); } }
+  for (const f of B.foes) { if (f.hp <= 0 || f.act === 'enter') continue; const boss = B.mon.side === 'boss' || B.mon.side === 'named', w = boss ? 88 : 20, y = boss ? 7 : GY + 5; bar(Math.round(boss ? 100 : f.x - 10), y, w, f.hp / f.max, 0xc22c40, 0xf06a5e); if (f.act === 'wind') { const h = Math.round(GY - V.monFig.r * 2 - 18 - V.monFig.fly - (boss ? 6 : 0)); ui.rect(Math.round(f.x) - 2, h - 1, 4, 11, W.INK); ui.rect(Math.round(f.x) - 1, h, 2, 6, 0xf5c84c); ui.rect(Math.round(f.x) - 1, h + 7, 2, 2, 0xf5c84c); } }
   const bx = Math.round(cam.x), R = G.rock, rx = roomX(0) + 120 - bx;
   if (V.breaking <= 0 && Math.abs(rx - 120) < VW) { ui.rect(rx - 32, FY + 3, 64, 7, W.INK); ui.rect(rx - 31, FY + 4, 62, 5, 0x453b4d); const n = Math.ceil(62 * Math.max(0, R.hp / R.max)); if (n > 0) { ui.rect(rx - 31, FY + 4, n, 5, R.gold ? 0xd99a30 : 0xc8503c); ui.rect(rx - 31, FY + 4, n, 2, R.gold ? 0xffe08a : 0xf59a6c); } }
   for (const n of nums) { const k = n.t / 0.62, e = 1 - (1 - k) ** 3; font.draw(ui, n.text, Math.round((n.scr ? 0 : -bx) + n.x + n.vx * e), Math.round(n.y - 15 * e - (n.big ? Math.sin(Math.min(1, k * 5) * Math.PI) * 5 : 0)), { font: n.big ? FONT_BOLD : FONT_UI, color: n.c, outline: W.INK, align: 'center', alpha: k > 0.7 ? 0.5 : 1 }); }

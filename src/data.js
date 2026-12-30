@@ -1,6 +1,8 @@
 // 게임 데이터: 숫자를 바꾸면 밸런스가 바뀝니다. 검증은 tools/balance.mjs
 import { stats, NODES } from './skills.js';
+import { MIX, MIX_COST } from './mix.js';
 export * from './skills.js';
+export { MIX, MIX_COST };
 export const MINES = [
   { ore: '구리', place: '얕은 구리 광산' }, { ore: '철', place: '붉은 철 광산' }, { ore: '은', place: '달빛 은 광산' },
   { ore: '미스릴', place: '푸른 미스릴 갱도' }, { ore: '아다만트', place: '심층 아다만트 갱도' }, { ore: '오리하르콘', place: '별의 오리하르콘 광맥' },
@@ -35,9 +37,26 @@ export const MONSTERS = [
   { id: 'yeti', name: '설인', region: 5, side: 'b', need: 2500, part: '설인 털가죽' },
   { id: 'knight', name: '흑기사', region: 6, side: 'a', need: 4700, part: '어둠의 갑주 조각' },
   { id: 'wyvern', name: '와이번', region: 6, side: 'b', need: 8400, part: '와이번 역린' },
-  { id: 'demon', name: '마왕', region: 7, side: 'boss', need: 20000, part: '마왕의 뿔' },
+  { id: 'demon', name: '마왕', region: 7, side: 'boss', need: 26000, part: '마왕의 뿔' },
 ];
-export const MON = Object.fromEntries(MONSTERS.map((m) => [m.id, m]));
+/** 네임드: 지역마다 하나. 신성석을 덩어리로 주고, 시간이 지나면 다시 나타납니다. hue는 몸 색(도), aura는 기운의 색 */
+export const NAMED = [
+  { id: 'n1', base: 'slime', name: '슬라임 왕 몰캉', region: 1, side: 'named', need: 58, stone: 170, hue: 44, aura: 0xffc84a },
+  { id: 'n2', base: 'goblin', name: '고블린 두목 가르크', region: 2, side: 'named', need: 170, stone: 760, hue: 2, aura: 0xff5a3c },
+  { id: 'n3', base: 'skeleton', name: '백골 기사 모르간', region: 3, side: 'named', need: 480, stone: 3400, hue: 276, aura: 0xb060e0 },
+  { id: 'n4', base: 'golem', name: '푸른 불의 이그니스', region: 4, side: 'named', need: 1350, stone: 15000, hue: 205, aura: 0x4aa8ff },
+  { id: 'n5', base: 'yeti', name: '만년설의 왕 오르그', region: 5, side: 'named', need: 4300, stone: 68000, hue: 345, aura: 0xff5a7c },
+  { id: 'n6', base: 'wyvern', name: '핏빛 날개 자칸', region: 6, side: 'named', need: 13000, stone: 300000, hue: 0, aura: 0xff3030 },
+];
+export const MON = Object.fromEntries([...MONSTERS, ...NAMED].map((m) => [m.id, m]));
+export const RESPAWN = 180;
+/** 다시 나타나기까지 남은 시간(초). 0이면 지금 있습니다 */
+export const namedWait = (S, m) => Math.max(0, (S.named[m.id]?.at ?? 0) - S.play);
+/** 네임드가 주는 신성석. 처음 잡으면 2.5배 */
+export const bounty = (S, m) => Math.round(m.stone * (S.named[m.id]?.n ? 1 : 2.5) * (1 + stats(S).bounty) * (1 + stats(S).stone));
+/** 지금 부탁하면 이길 수 있는 가장 강한 네임드 */
+export const bestNamed = (S) => { const p = power(S); return NAMED.filter((m) => p >= m.need && !namedWait(S, m) && S.hunt?.id !== m.id && !S.asks.some((a) => a.id === m.id)).pop(); };
+export const isBig = (id) => MON[id]?.side === 'boss' || MON[id]?.side === 'named';
 export const monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);
 
 // ---- 채광: 광석마다 체력이 있어 여러 번 내려쳐야 부서집니다 ----
@@ -59,8 +78,9 @@ export function strikeOf(S, combo, perfect, rnd = Math.random) {
 export const missCombo = (S, combo) => (stats(S).keep ? Math.floor(Math.min(combo, Math.ceil((1 + stats(S).cap) / (0.1 + stats(S).step))) / 2) : 0);
 export const spiritEvery = (S) => [3, 1.8, 0.6][Math.round(stats(S).haste / 0.4)];
 export const spiritHit = (S) => pickPower(S) * 0.5 * stats(S).spiritMul;
+const STONE = 7;                                         // 채광의 신성석은 적게: 큰 몫은 네임드가 줍니다
 /** 부순 광석의 보상 */
-export const rockLoot = (S, t, gold, rnd = Math.random) => { const s = stats(S), k = gold ? 5 : 1; return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(17 * Math.pow(3.3, t) * (1 + s.stone) * k) }; };
+export const rockLoot = (S, t, gold, rnd = Math.random) => { const s = stats(S), k = gold ? 5 : 1; return { ore: Math.round((7 + Math.floor(rnd() * 3)) * (1 + s.ore) * k), stone: Math.round(STONE * Math.pow(3.3, t) * (1 + s.stone) * k) }; };
 export const mineNeed = (t) => ({ pick: t, ore: 30 + 40 * t });          // t번 광산을 여는 조건: 곡괭이 능력, 이전 광석 수
 
 // ---- 재련: 불길은 0에서 1까지. 풀무질 pumps()번이면 다 녹습니다 ----
@@ -87,24 +107,31 @@ const ITEM_NAMES = { sword: '검', helm: '투구', armor: '갑옷', charm: '부�
 export const itemName = (slot, tier) => (tier === 6 ? '여명의 성검' : `${MINES[tier].ore} ${ITEM_NAMES[slot]}`);
 export const itemPower = (slot, tier, q) => SET_POWER[tier] * SLOTS.find((x) => x.id === slot).share * QUALITY[q].mul;
 
+/** 모양을 다 편 뒤 한 번 더 두드리기: n번째에 금이 갈 확률. 성공마다 전투력 +8% */
+export const RISK = [0.03, 0.07, 0.13, 0.21, 0.31, 0.42, 0.54, 0.66, 0.78, 0.88], PLUS = 0.08;
+/** 박자가 맞으면 위험이 0.4배, 어긋나면 1.5배 */
+export const crackRisk = (plus, beat) => Math.min(0.95, (RISK[plus] ?? 1) * (beat === 'good' ? 0.4 : beat === 'bad' ? 1.5 : 1));
+export const fullName = (g) => `${g.mix ? `${MIX[g.mix].name} ` : ''}${itemName(g.slot, g.tier)}${g.plus ? ` +${g.plus}` : ''}`;
+
 // ---- 용사 ----
 /** 장비 하나가 용사에게 주는 전투력: 능력으로 받은 장비의 축복까지 */
-export const gearPower = (S, slot, tier, q) => { const t = stats(S); return itemPower(slot, tier, q) * (1 + t[`b_${slot}`]) * (1 + t.b_all); };
+export const gearPower = (S, slot, tier, q, plus = 0) => { const t = stats(S); return itemPower(slot, tier, q) * (1 + PLUS * plus) * (1 + t[`b_${slot}`]) * (1 + t.b_all); };
+export const worth = (S, slot, g) => (g ? gearPower(S, slot, g.tier, g.q, g.plus) : 0);
 /** 필요 없는 장비를 녹였을 때의 신성석: 그 등급 광석 몇 개 몫 */
-export const meltValue = (S, g) => Math.round(26 * Math.pow(3.3, Math.min(5, g.tier)) * QUALITY[g.q].mul * (1 + stats(S).offer));
+export const meltValue = (S, g) => Math.round(12 * Math.pow(3.3, Math.min(5, g.tier)) * QUALITY[g.q].mul * (1 + stats(S).offer));
 export const power = (S) => {
   let p = 10;                                            // 용사는 장비로만 강해집니다
-  for (const s of SLOTS) { const g = S.gear[s.id]; if (g) p += gearPower(S, s.id, g.tier, g.q); }
-  return p;
+  for (const s of SLOTS) { const g = S.gear[s.id]; p += worth(S, s.id, g); }
+  return p * (1 + stats(S).might);
 };
-export const monHp = (m) => Math.max(12, m.need) * (m.side === "boss" ? 60 : 11);
+export const monHp = (m) => Math.max(12, m.need) * (m.side === 'boss' ? 60 : m.side === 'named' ? 38 : 11);
 
 export const fresh = () => ({
   v: 1, tree: {}, mine: 0, mineOpen: 1, stone: 0,
   ore: [0, 0, 0, 0, 0, 0], ingot: [0, 0, 0, 0, 0, 0], parts: {},
   gear: { sword: null, helm: null, armor: null, charm: null }, gift: null,
   furnace: { metal: 0, n: 0, heat: 0 }, load: 0,
-  forging: null, autoLoad: true, tab: 'mine', ended: false, hunt: null, asks: [], kills: {}, total: 0, won: false, crafted: 0, play: 0, seen: 0, sound: true, at: 0,
+  forging: null, autoLoad: true, tab: 'mine', ended: false, hunt: null, asks: [], kills: {}, named: {}, total: 0, won: false, crafted: 0, play: 0, seen: 0, sound: true, at: 0,
 });
 
 /** 저장된 기록을 지금 규칙에 맞춥니다. 예전 강화에 쓴 재화와 신앙은 신성석으로 돌려줍니다 */
