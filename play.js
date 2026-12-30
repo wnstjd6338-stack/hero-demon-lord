@@ -13502,10 +13502,10 @@ void main() {
   ];
   var SET_POWER = [40, 110, 300, 820, 2200, 6e3, 16e3];
   var SLOTS = [
-    { id: "sword", name: "검", share: 0.4, ingot: 6, parts: (n) => ({ b: 5 + 7 * n }) },
-    { id: "helm", name: "투구", share: 0.2, ingot: 5, parts: (n) => ({ a: 6 + 7 * n }) },
-    { id: "armor", name: "갑옷", share: 0.25, ingot: 8, parts: (n) => ({ a: 5 + 7 * n, b: 4 + 5 * n }) },
-    { id: "charm", name: "부적", share: 0.15, ingot: 4, parts: (n) => ({ a: 4 + 5 * n, b: 4 + 5 * n }) }
+    { id: "sword", name: "검", share: 0.4, ingot: 11, parts: (n) => ({ b: 5 + 7 * n }) },
+    { id: "helm", name: "투구", share: 0.2, ingot: 10, parts: (n) => ({ a: 6 + 7 * n }) },
+    { id: "armor", name: "갑옷", share: 0.25, ingot: 15, parts: (n) => ({ a: 5 + 7 * n, b: 4 + 5 * n }) },
+    { id: "charm", name: "부적", share: 0.15, ingot: 8, parts: (n) => ({ a: 4 + 5 * n, b: 4 + 5 * n }) }
   ];
   var QUALITY = [
     { name: "일반", mul: 1, from: 0 },
@@ -13528,15 +13528,15 @@ void main() {
     { id: "rabbit", name: "뿔토끼", region: 1, side: "b", need: 22, part: "토끼 가죽" },
     { id: "goblin", name: "고블린", region: 2, side: "a", need: 66, part: "고블린 귀걸이" },
     { id: "spider", name: "숲거미", region: 2, side: "b", need: 108, part: "거미 비단" },
-    { id: "bat", name: "묘지박쥐", region: 3, side: "a", need: 185, part: "박쥐 날개막" },
-    { id: "skeleton", name: "해골 병사", region: 3, side: "b", need: 300, part: "저주받은 뼈" },
-    { id: "hound", name: "지옥견", region: 4, side: "a", need: 510, part: "불타는 송곳니" },
-    { id: "golem", name: "용암 골렘", region: 4, side: "b", need: 830, part: "용암 핵" },
-    { id: "wisp", name: "서리 정령", region: 5, side: "a", need: 1400, part: "얼음 결정" },
-    { id: "yeti", name: "설인", region: 5, side: "b", need: 2100, part: "설인 털가죽" },
-    { id: "knight", name: "흑기사", region: 6, side: "a", need: 3900, part: "어둠의 갑주 조각" },
-    { id: "wyvern", name: "와이번", region: 6, side: "b", need: 7e3, part: "와이번 역린" },
-    { id: "demon", name: "마왕", region: 7, side: "boss", need: 17e3, part: "마왕의 뿔" }
+    { id: "bat", name: "묘지박쥐", region: 3, side: "a", need: 220, part: "박쥐 날개막" },
+    { id: "skeleton", name: "해골 병사", region: 3, side: "b", need: 360, part: "저주받은 뼈" },
+    { id: "hound", name: "지옥견", region: 4, side: "a", need: 610, part: "불타는 송곳니" },
+    { id: "golem", name: "용암 골렘", region: 4, side: "b", need: 1e3, part: "용암 핵" },
+    { id: "wisp", name: "서리 정령", region: 5, side: "a", need: 1700, part: "얼음 결정" },
+    { id: "yeti", name: "설인", region: 5, side: "b", need: 2500, part: "설인 털가죽" },
+    { id: "knight", name: "흑기사", region: 6, side: "a", need: 4700, part: "어둠의 갑주 조각" },
+    { id: "wyvern", name: "와이번", region: 6, side: "b", need: 8400, part: "와이번 역린" },
+    { id: "demon", name: "마왕", region: 7, side: "boss", need: 2e4, part: "마왕의 뿔" }
   ];
   var MON = Object.fromEntries(MONSTERS.map((m) => [m.id, m]));
   var monOf = (region, side) => MONSTERS.find((m) => m.region === region && m.side === side);
@@ -13544,7 +13544,7 @@ void main() {
   var pickTier = (S4) => stats(S4).pick;
   var pickPower = (S4) => 5 * stats(S4).dmg;
   var barLen = (S4) => 1 - stats(S4).short;
-  var rockHp = (t) => Math.round(52 * Math.pow(5.1, t));
+  var rockHp = (t) => Math.round(90 * Math.pow(5.5, t));
   var comboMul = (S4, combo) => 1 + Math.min(1 + stats(S4).cap, combo * (0.1 + stats(S4).step));
   function strikeOf(S4, combo, perfect, rnd = Math.random) {
     const t = stats(S4), crush = t.crush > 0 && combo > 0 && combo % 5 === 0, smash = perfect && rnd() < t.smash;
@@ -13577,7 +13577,7 @@ void main() {
   var strikes = (S4) => [10, 8, 6, 5, 4][stats(S4).hammer];
   var recipe = (S4, slot, tier) => {
     const s = SLOTS.find((x) => x.id === slot), t = stats(S4), cut2 = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, Math.ceil(n * (1 - t.savePart))])), ing = (n) => Math.ceil(n * (1 - t.save));
-    if (tier === 6) return { ingot: ing(240), metal: 5, parts: cut2({ a: 100, b: 100 }) };
+    if (tier === 6) return { ingot: ing(480), metal: 5, parts: cut2({ a: 100, b: 100 }) };
     return { ingot: ing(Math.round(s.ingot * (1 + 1.3 * tier + 0.3 * tier * tier))), metal: tier, parts: tier ? cut2(s.parts(tier)) : {} };
   };
   var ITEM_NAMES = { sword: "검", helm: "투구", armor: "갑옷", charm: "부적" };
