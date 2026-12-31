@@ -3,30 +3,25 @@
 <head>
 <meta charset="utf-8">
 <title>용사의 마왕 토벌기</title>
-<meta name="claude:search" content="신이 되어 천벌로 땅을 부수고, 캔 광물을 룰렛에 부어 불리고, 대장장이가 벼린 장비를 두른 용사가 마왕을 토벌하는 픽셀 도트 인크리멘탈 게임.">
+<meta name="claude:search" content="신이 징과 망치로 거대한 신성석 바위를 부수고, 그 조각으로 만든 장비를 두른 용사가 마왕을 토벌하는 픽셀 도트 인크리멘탈 게임.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="style.css?v=1829485750">
+<link rel="stylesheet" href="style.css?v=3543499864">
 </head>
 <body>
 <div id="app">
   <div id="stage">
     <canvas id="view" aria-label="위에서는 용사가 싸우고 아래에서는 신이 일하는 게임 화면"></canvas>
-    <div id="hud"><div class="who"><span class="pw">전투력 <b id="power"></b></span><span class="st" title="신성석"><i id="h-stone"></i> <b id="stones"></b></span><span id="where"></span></div><button id="snd" data-act="setup">설정</button></div>
+    <div id="hud"><div class="who"><span class="pw">전투력 <b id="power"></b></span><span class="st"><i id="h-faith" title="신앙"></i> <b id="faiths"></b> <i id="h-stone" title="신성석 조각"></i> <b id="stones"></b></span><span id="where"></span></div><button id="snd" data-act="setup">설정</button></div>
     <button id="pile" data-act="spin" hidden></button><div id="pops" aria-live="polite"></div><div id="veil"></div><div id="say" role="status" hidden></div>
-    <div id="wheel" hidden><div id="w-box"><canvas id="w-view" aria-label="광물 룰렛"></canvas><div id="w-sum"></div></div></div>
+    <div id="wheel" hidden><div id="w-box"><canvas id="w-view" aria-label="조각 룰렛"></canvas><div id="w-sum"></div></div></div>
     <div id="loading">하늘을 여는 중</div>
   </div>
   <main id="side">
-    <div id="coins"></div>
     <p id="hint"></p>
-    <div id="act">
-      <div id="a-forge" hidden><div class="cap"><span id="f-name"></span><span id="f-side"></span></div><div class="heat fh"><i id="f-heat"></i></div><div class="cap"><span id="s-name"></span><span id="s-side"></span></div><div class="heat fh"><i id="heat"></i></div></div>
-    </div>
     <div id="scroll"><div id="panel"></div></div>
   </main>
   <section id="dock" hidden>
-    <div id="d-info"><p id="d-hint"></p><button class="gauge" data-act="info"><i id="m-bar"></i><span id="m-name"></span><span id="m-side"></span></button><button class="gauge lv" data-act="vein"><i id="l-bar"></i><span id="l-name"></span><span id="l-side"></span></button></div>
-    <div id="stick" aria-label="조이스틱: 밀어서 조준점을 옮깁니다"><i></i></div>
+    <div id="d-info"><p id="d-hint"></p><button class="gauge rk" data-act="info"><i id="m-bar"></i><span id="m-name"></span><span id="m-side"></span></button><div id="u-gauge" class="gauge ul" hidden><i id="u-bar"></i></div><button class="gauge lv" data-act="want"><i id="l-bar"></i><span id="l-name"></span><span id="l-side"></span></button></div>
   </section>
   <nav id="tabs"></nav>
   <div id="tree" hidden>
@@ -44,7 +39,7 @@
     const say = (t) => { const d = document.getElementById('trouble'); if (!document.querySelector('#loading[hidden]') && d.hidden) { d.textContent = t; d.hidden = false; } };
     addEventListener('error', (e) => say('게임을 불러오지 못했습니다. ' + (e.message || '파일이 빠졌거나 막혔습니다.')), true);
     const s = document.createElement('script');
-    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) s.src = 'play.js?v=1829485750'; else { s.type = 'module'; s.src = 'src/main.js'; }
+    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) s.src = 'play.js?v=3543499864'; else { s.type = 'module'; s.src = 'src/main.js'; }
     document.body.append(s);
   }
 </script>

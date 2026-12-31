@@ -7,14 +7,14 @@ const BITS = 6, SIDE = 1 << BITS;                          // 팔레트 표: 색
 const TO = new Uint8Array(4097); for (let i = 0; i <= 4096; i++) { const c = i / 4096; TO[i] = Math.round((c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055) * (SIDE - 1)); }
 const abgr = (c) => (0xff000000 | (c & 255) << 16 | (c & 0xff00) | c >> 16 & 255) >>> 0;
 const lab = (r, g, b) => { const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b); return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]; };
-const RECT = 0, TRI = 1, DISC = 2, RING = 3, GLOW = 4, LINE = 5, REC = 12;
+const RECT = 0, TRI = 1, DISC = 2, RING = 3, GLOW = 4, LINE = 5, REC = 13;
 
 /** top: 위로 더 보여 줄 하늘의 줄 수 */
 export function createSoft(canvas, W, H, top = 0) {
   const g2 = canvas.getContext('2d', { alpha: false }), img = g2.createImageData(W, H), out = new Uint32Array(img.data.buffer), N = W * H;
   const col = new Uint32Array(N), zb = new Uint8Array(N), bgC = new Uint32Array(N), bgZ = new Uint8Array(N);
   const lr = new Float32Array(N), lg = new Float32Array(N), lb = new Float32Array(N), hit = new Uint8Array(N), touched = new Int32Array(N); let nt = 0;
-  let layers = [], bgKey = '', ox = 0, lim = H, low = 0, high = 0, cut = 0;   // 위아래가 다른 곳을 비출 때: 위는 high에서 cut줄까지, 아래는 low
+  let layers = [], bgKey = '', ox = 0, lim = H, low = 0, high = 0, cut = 0, tip = 0, seam = 0;   // 위아래가 다른 곳을 비출 때: 위는 high에서 cut줄까지, 아래는 low
   const oy = -top;
   // ---- 팔레트 ----
   let pal = [], palLab = new Float32Array(0), exact = new Map(); const lut = new Uint32Array(SIDE ** 3);
@@ -49,7 +49,7 @@ export function createSoft(canvas, W, H, top = 0) {
 
   // ---- 반투명한 붓: 적어 두었다가 불투명한 것이 다 놓인 뒤 그립니다 ----
   let rec = new Float64Array(REC * 2048), nr = 0, fz = 0, fadd = 0;
-  const put = (t, a, b, c, d, e, f, color, al) => { if (!(al > 0)) return fx; b -= oy; if (t === RECT || t === LINE || t === TRI) d -= oy; if (t === TRI) f -= oy; if ((nr + 1) * REC > rec.length) { const n = new Float64Array(rec.length * 2); n.set(rec); rec = n; } const i = nr++ * REC; rec[i] = t; rec[i + 1] = a; rec[i + 2] = b; rec[i + 3] = c; rec[i + 4] = d; rec[i + 5] = e; rec[i + 6] = f; rec[i + 7] = color; rec[i + 8] = al; rec[i + 9] = fz; rec[i + 10] = fadd; rec[i + 11] = lim; return fx; };
+  const put = (t, a, b, c, d, e, f, color, al) => { if (!(al > 0)) return fx; b -= oy; if (t === RECT || t === LINE || t === TRI) d -= oy; if (t === TRI) f -= oy; if ((nr + 1) * REC > rec.length) { const n = new Float64Array(rec.length * 2); n.set(rec); rec = n; } const i = nr++ * REC; rec[i] = t; rec[i + 1] = a; rec[i + 2] = b; rec[i + 3] = c; rec[i + 4] = d; rec[i + 5] = e; rec[i + 6] = f; rec[i + 7] = color; rec[i + 8] = al; rec[i + 9] = fz; rec[i + 10] = fadd; rec[i + 11] = lim; rec[i + 12] = tip; return fx; };
   const fx = {
     style(s) { fz = Math.max(1, Math.round(s.z * 255)); fadd = s.blend === 'add' ? 1 : 0; return fx; },
     rect(x, y, w, h, c, a = 1) { return w > 0 && h > 0 ? put(RECT, x - ox, y, x - ox + w, y + h, 0, 0, c, a) : fx; },
@@ -63,12 +63,12 @@ export function createSoft(canvas, W, H, top = 0) {
     line(x0, y0, x1, y1, w, c, a = 1) { return put(LINE, x0 - ox, y0, x1 - ox, y1, 0, 0, c, a); },
     star(x, y, r, c, a = 1) { x = Math.floor(x); y = Math.floor(y); const R = Math.max(0, Math.round(r)); fx.rect(x, y, 1, 1, c, a); if (R) { const n = Math.ceil(R / 2), m = R - n, h = a / 2; fx.rect(x - n, y, n, 1, c, a).rect(x + 1, y, n, 1, c, a).rect(x, y - n, 1, n, c, a).rect(x, y + 1, 1, n, c, a); if (m) fx.rect(x - R, y, m, 1, c, h).rect(x + 1 + n, y, m, 1, c, h).rect(x, y - R, 1, m, c, h).rect(x, y + 1 + n, 1, m, c, h); } return fx; },
   };
-  let cr = 0, cg = 0, cb = 0, ca = 0, keep = 0, cz = 0, cl = H;      // 지금 그리는 붓: 빛으로 바꾼 색 x 세기, 바탕이 남는 몫, 깊이
-  const dot = (i, k) => { if (zb[i] < cz) return; if (!hit[i]) { hit[i] = 1; touched[nt++] = i; const c = col[i]; lr[i] = LIN[c & 255]; lg[i] = LIN[c >> 8 & 255]; lb[i] = LIN[c >> 16 & 255]; } const m = keep ? 1 : 1 - ca * k; lr[i] = lr[i] * m + cr * k; lg[i] = lg[i] * m + cg * k; lb[i] = lb[i] * m + cb * k; };
+  let cr = 0, cg = 0, cb = 0, ca = 0, keep = 0, cz = 0, cl = H, ct = 0;      // 지금 그리는 붓: 빛으로 바꾼 색 x 세기, 바탕이 남는 몫, 깊이
+  const dot = (i, k) => { if (i < ct || zb[i] < cz) return; if (!hit[i]) { hit[i] = 1; touched[nt++] = i; const c = col[i]; lr[i] = LIN[c & 255]; lg[i] = LIN[c >> 8 & 255]; lb[i] = LIN[c >> 16 & 255]; } const m = keep ? 1 : 1 - ca * k; lr[i] = lr[i] * m + cr * k; lg[i] = lg[i] * m + cg * k; lb[i] = lb[i] * m + cb * k; };
   const soft = (y, x0, x1) => { if (y < 0 || y >= cl) return; if (x0 < 0) x0 = 0; if (x1 > W) x1 = W; for (let i = y * W + x0, e = y * W + x1; i < e; i++) dot(i, 1); };
   function flush() {
     for (let q = 0; q < nr; q++) {
-      const i = q * REC, t = rec[i], a = rec[i + 1], b = rec[i + 2], c = rec[i + 3], d = rec[i + 4], e = rec[i + 5], f = rec[i + 6], k = rec[i + 7]; ca = rec[i + 8]; cz = rec[i + 9]; keep = rec[i + 10]; cl = rec[i + 11]; cr = LIN[k >> 16 & 255] * ca; cg = LIN[k >> 8 & 255] * ca; cb = LIN[k & 255] * ca;
+      const i = q * REC, t = rec[i], a = rec[i + 1], b = rec[i + 2], c = rec[i + 3], d = rec[i + 4], e = rec[i + 5], f = rec[i + 6], k = rec[i + 7]; ca = rec[i + 8]; cz = rec[i + 9]; keep = rec[i + 10]; cl = rec[i + 11]; ct = rec[i + 12] * W; cr = LIN[k >> 16 & 255] * ca; cg = LIN[k >> 8 & 255] * ca; cb = LIN[k & 255] * ca;
       if (t === RECT) { const x0 = Math.ceil(a - 0.5), x1 = Math.ceil(c - 0.5), y1 = Math.ceil(d - 0.5); for (let y = Math.ceil(b - 0.5); y < y1; y++) soft(y, x0, x1); }
       else if (t === TRI) { P[0] = a; P[1] = b; P[2] = c; P[3] = d; P[4] = e; P[5] = f; fill(3, soft); }
       else if (t === RING) { const ry = c * e, ri = c - d, y1 = Math.floor(b + ry - 0.5); for (let y = Math.ceil(b - ry - 0.5); y <= y1; y++) { const v = (y + 0.5 - b) / e, h = Math.sqrt(Math.max(0, c * c - v * v)), x0 = Math.ceil(a - h - 0.5), x1 = Math.floor(a + h - 0.5) + 1; if (ri > 0 && Math.abs(v) <= ri) { const n = Math.sqrt(ri * ri - v * v); soft(y, x0, Math.ceil(a - n - 0.5)); soft(y, Math.max(x0, Math.floor(a + n - 0.5) + 1), x1); } else soft(y, x0, x1); } }
@@ -99,9 +99,9 @@ export function createSoft(canvas, W, H, top = 0) {
       pal = [...new Set(colors)].map(abgr); palLab = new Float32Array(pal.length * 3); pal.forEach((c, i) => palLab.set(lab(LIN[c & 255], LIN[c >> 8 & 255], LIN[c >> 16 & 255]), i * 3)); exact = new Map(); lut.fill(0); bgKey = '';
       layers = [...baked].sort((a, b) => b.z - a.z).map((l) => { const n = l.width * l.height, c = new Uint32Array(n), z = new Uint8Array(n); let solid = true; for (let i = 0; i < n; i++) { if (l.albedo[i * 4 + 3] < 128 && !l.aux[i * 4]) { solid = false; continue; } c[i] = snap(l.albedo[i * 4] << 16 | l.albedo[i * 4 + 1] << 8 | l.albedo[i * 4 + 2]); z[i] = l.aux[i * 4] || Math.round(l.z * 255); } return { w: l.width, h: l.height, par: Array.isArray(l.parallax) ? l.parallax[0] : l.parallax, c, z, solid }; });
     },
-    begin(cam, top_ = cam, line = 0) { low = Math.floor(cam); high = Math.floor(top_); cut = low === high ? 0 : line - oy; ox = low; lim = H; background(); col.set(bgC); zb.set(bgZ); style = null; },
+    begin(cam, top_ = cam, line = 0) { low = Math.floor(cam); high = Math.floor(top_); cut = line ? line - oy : 0; seam = line ? Math.max(0, line - oy) : 0; tip = 0; ox = low; lim = H; background(); col.set(bgC); zb.set(bgZ); style = null; },
     /** 붓이 닿을 곳: 1이면 위쪽(지상), 0이면 아래쪽(땅속) */
-    zone(up) { if (up) { ox = high; lim = cut || H; } else { ox = low; lim = H; } },
+    zone(up) { if (up) { ox = high; lim = cut || H; tip = 0; } else { ox = low; lim = H; tip = seam; } },   // 땅속의 빛은 땅 위로 새지 않습니다
     /** 반투명 붓을 풀고, 흔들어서, 글자를 얹어 올립니다 */
     end(sx, sy, drawUi) {
       flush();

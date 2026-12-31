@@ -1,4 +1,4 @@
-// 배경 굽기: 지상(야영지와 전장, 그 오른쪽의 대장간 터)과 천벌로 파는 땅을 한 장의 단면으로 그립니다. 대장간의 집은 forge-art.js
+// 배경 굽기: 지상(야영지와 전장)과 신이 바위를 부수는 땅속 방을 한 장의 단면으로 그립니다.
 // 화면은 240 x 200 도트. 용사(36도트)와 같은 크기의 도트, 한 도트 외곽선, 서너 단계의 평평한 색만 씁니다.
 import { rampFrom, skyGradient, starField, Plate, hash2, paintLobes, mottled, Z } from './px.js';
 

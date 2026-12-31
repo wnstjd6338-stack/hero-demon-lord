@@ -22,10 +22,10 @@ const BOOT = S(13, 34, [' WW ', 'vvvw', 'WWvv']);
 const CLOTH = S(29, 31, ['   B', '  BBB', '  BBBB', ' BBBBB', 'BBBBBB', ' BBBB']);
 const SHIELD = S(22, 23, ['    HHH', '  hHBBhh', 'hhhBBBBBhh', 'HBBBBHhBBH', 'hBBBBHhBBh', 'hBBHHHHHBh', 'hBBBBHhBBh', ' hBBBHhBBh', ' hhBBHhBhh', '  hHBHhBh', '   hHHHh', '    hhh']);
 
-const W = 96, H = 92, RX = 48, RY = 70, sin = Math.sin, cos = Math.cos, mix = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) ** 3, TAU = Math.PI * 2;
+const sin = Math.sin, cos = Math.cos, mix = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) ** 3, TAU = Math.PI * 2;
 
 /** 도트 격자 위의 인형. draw(붓, x, y)는 createFigure의 것과 같은 방식으로 씁니다 */
-function grid() {
+export function grid(W = 96, H = 92, RX = 48, RY = 70) {
   const px = new Int32Array(W * H).fill(-1), own = new Uint8Array(W * H); let M = [1, 0, 0, 1, 0, 0], bb = [W, H, 0, 0];
   const mark = (x0, y0, x1, y1, at) => {                 // 한 부위: 속을 칠하고, 바깥에 외곽선 한 도트
     x0 = Math.max(1, Math.floor(x0) - 1); y0 = Math.max(1, Math.floor(y0) - 1); x1 = Math.min(W - 2, Math.ceil(x1) + 1); y1 = Math.min(H - 2, Math.ceil(y1) + 1);
@@ -39,7 +39,7 @@ function grid() {
   return {
     begin(p) {                                           // u 앞, v 위 -> 화면: 회전 다음에 좌우 뒤집기
       px.fill(-1); bb = [W, H, 0, 0]; const c = cos(p.rot), s = sin(p.rot), t = p.turn;
-      M = [t * p.sx * c, -p.sx * s, t * (p.shear * c - p.sy * s), -(p.shear * s + p.sy * c), RX, RY];
+      M = [t * p.sx * c, -p.sx * s, t * (p.shear * c - p.sy * s), -(p.shear * s + p.sy * c), RX + (p.dx ?? 0), RY + (p.dy ?? 0)];
     },
     /** 옮겨 적은 도트. du, dv 옮김, a 회전(축 pu, pv), wave 흔들림 */
     sprite(s, du = 0, dv = 0, a = 0, pu = 0, pv = 0, wave = null) {
@@ -56,6 +56,10 @@ function grid() {
     },
     /** 하사받은 검: 도안 그대로 */
     sword(u, v, a, w) { const cu = cos(a), sv = sin(a), r = w.reach, L = w.len + 1, [x0, y0, x1, y1] = box([[u - r, v - r], [u + r, v + r], [u + cu * L - r, v + sv * L - r], [u + cu * L + r, v + sv * L + r]]); mark(x0, y0, x1, y1, (p, q) => w.at((p - u) * cu + (q - v) * sv, -(p - u) * sv + (q - v) * cu)); },
+    /** 자루가 달린 물건: l은 손에서 끝으로, k는 자루의 왼쪽(+)과 오른쪽(-). at이 -1이면 빈 곳 */
+    tool(u, v, a, l0, l1, w, at) { const cu = cos(a), sv = sin(a), P = (l, k) => [u + cu * l - sv * k, v + sv * l + cu * k], [x0, y0, x1, y1] = box([P(l0, -w), P(l0, w), P(l1, -w), P(l1, w)]); mark(x0, y0, x1, y1, (p, q) => at((p - u) * cu + (q - v) * sv, -(p - u) * sv + (q - v) * cu)); },
+    /** 팔다리: 두 점을 잇는 둥근 막대 */
+    limb(u0, v0, u1, v1, r, c) { const du = u1 - u0, dv = v1 - v0, L = du * du + dv * dv || 1, [x0, y0, x1, y1] = box([[u0 - r, v0 - r], [u0 + r, v0 + r], [u1 - r, v1 - r], [u1 + r, v1 + r], [u0 - r, v0 + r], [u1 + r, v1 - r]]); mark(x0, y0, x1, y1, (p, q) => { const k = Math.max(0, Math.min(1, ((p - u0) * du + (q - v0) * dv) / L)); return (p - u0 - du * k) ** 2 + (q - v0 - dv * k) ** 2 <= r * r ? (typeof c === 'number' ? c : c(k)) : -1; }); },
     dot(u, v, r, c) { const [x0, y0, x1, y1] = box([[u - r, v - r], [u + r, v + r]]); mark(x0, y0, x1, y1, (p, q) => ((p - u) ** 2 + (q - v) ** 2 <= r * r ? c : -1)); },
     at(u, v) { return [M[0] * u + M[2] * v, M[1] * u + M[3] * v]; },
     draw(b, x, y) { for (let j = bb[1]; j <= bb[3]; j++) for (let i = bb[0]; i <= bb[2];) { const c = px[j * W + i]; if (c < 0) { i++; continue; } let n = i + 1; while (n <= bb[2] && px[j * W + n] === c) n++; b.rect(x + i - RX, y + j - RY, n - i, 1, c); i = n; } },

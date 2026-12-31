@@ -1,11 +1,11 @@
-// 룰렛 창: 상자를 누르면 올라옵니다. 쌓인 광물이 도는 판에 쏟아져 칸마다 불어나고, 가운데 문이 열리면 대장간 굴뚝으로 떨어집니다.
-// 결과는 smith.js의 spin()이 미리 정하고, 여기서는 보여 주기만 합니다. 판은 비스듬히 눕힌 원판이라, 화면의 도트마다 원판 위의 거리와 각도를 미리 구해 두고 칸을 찾아 그립니다
-import { CAVE, GOLD, GY, HOLY, INK, IRON, METAL, WOOD } from './world.js';
-import { CHIM, PT, PW, SMITH, drawFire, drawSmith, drawSmoke, smithPose } from './forge-art.js';
+// 룰렛 창: 상자를 누르면 올라옵니다. 쌓인 조각이 도는 판에 쏟아져 칸마다 불어나고, 가운데 문이 열리면 신의 앞에 쏟아집니다.
+// 결과는 roulette.js의 spin()이 미리 정하고, 여기서는 보여 주기만 합니다. 판은 비스듬히 눕힌 원판이라, 화면의 도트마다 원판 위의 거리와 각도를 미리 구해 두고 칸을 찾아 그립니다
+import { CAVE, GOLD, HOLY, INK, IRON, METAL, ROCK, WOOD } from './world.js';
+import { createGodFig, godPose } from './god.js';
 import { FONT_BOLD, FONT_UI, font } from './px.js';
 export const WW = 196, WH = 150;
 // 원판의 반지름들(도트), 눕힌 정도, 기울기, 옆면의 두께, 블랙홀의 높이
-const CX = 98, CY = 92, R = 86, R1 = 76, R2 = 32, GATE = 20, FLAT = 0.54, TILT = -0.11, SIDE = 9, HOLE = 17, TAU = Math.PI * 2, CUT = CHIM.x - CX;
+const CX = 98, CY = 92, R = 86, R1 = 76, R2 = 32, GATE = 20, FLAT = 0.54, TILT = -0.11, SIDE = 9, HOLE = 17, TAU = Math.PI * 2, FLOOR = 128;
 /** 장면이 바뀌는 때(초) */
 export const AT = { pour: 0.3, stop: 2.35, mul: 2.45, open: 3.2, scroll: 3.95, fall: 4.15, coin: 4.85, end: 5.6 };
 /** 배수마다 칸의 색: 어두운, 바탕, 밝은 */
@@ -19,7 +19,7 @@ export function createWheel(canvas, sfx) {
     for (let j = Math.max(0, y); j < y1; j++) { const r = j * WW; if (a >= 1) { for (let i = r + x0; i < r + x1; i++) out[i] = k; continue; } for (let i = r + x0; i < r + x1; i++) { const o = out[i], m = (s) => ((o >> s & 255) + ((k >> s & 255) - (o >> s & 255)) * a) & 255; out[i] = (0xff000000 | m(16) << 16 | m(8) << 8 | m(0)) >>> 0; } }
   };
   const ui = { width: WW, height: WH, rect: (...a) => { rect(...a); return ui; }, bitmap(bits, w, h, x, y, c, a = 1) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (bits[j * w + i]) rect(Math.round(x) + i, Math.round(y) + j, 1, 1, c, a); return ui; } };
-  const brush = { rect, tri(ax, ay, bx, by, cx, cy, c) { const top = Math.min(ay, cy), h = Math.max(1, Math.round(ay - top)); for (let j = 0; j < h; j++) { const u = j / h, l = cx + (ax - cx) * u, r = cx + (bx - cx) * u; rect(l, top + j, Math.max(1, r - l), 1, c); } } };
+  const brush = { rect };
   // 화면의 도트마다: 원판 위의 거리와 각도, 원판 밖이면 옆면의 깊이(1~SIDE)
   const dist = new Float32Array(WW * WH), ang = new Float32Array(WW * WH), side = new Uint8Array(WW * WH), flat = (x, y) => { const X = x - CX, Y = y - CY; return [X * CT + Y * ST, (Y * CT - X * ST) / FLAT]; };
   for (let y = 0, i = 0; y < WH; y++) for (let x = 0; x < WW; x++, i++) { let [u, v] = flat(x, y); dist[i] = Math.hypot(u, v); if (dist[i] > R) for (let k = 1; k <= SIDE + 1; k++) { const [a, b] = flat(x, y - k); if (Math.hypot(a, b) <= R) { side[i] = k; u = a; v = b; break; } } ang[i] = (Math.atan2(v, u) + TAU) % TAU; }
@@ -35,8 +35,8 @@ export function createWheel(canvas, sfx) {
   const N = list.length, col = (T, k) => T.from(list, (e) => e[k]), PX = col(Int32Array, 0), KIND = col(Uint8Array, 1), BASE = col(Uint32Array, 2), DIST = col(Float32Array, 3), TURN = col(Float32Array, 4), SWIRL = col(Float32Array, 5);
   const tint = (wheel) => { const C = new Uint32Array(wheel.length * 3); wheel.forEach((v, s) => { const h = HUE[v]; C[s * 3] = abgr(h[0]); C[s * 3 + 1] = abgr(v === 1 && s & 1 ? h[0] : h[1]); C[s * 3 + 2] = abgr(h[2]); }); return C; };
   const stars = Array.from({ length: 60 }, (_, i) => [(i * 73) % WW, (i * 131) % WH, i % 7 ? CAVE[2] : HOLY[0]]);
-  let run = /** @type {any} */ (null), last = -1;
-  const turn = (t) => run.w0 + TAU * 1.9 * ease(clamp(t / AT.stop)), ore = (x, y, m, k = 0) => { if (m < 0) { for (let j = -5; j <= 5; j++) { const h = 5 - Math.abs(j); rect(x - h, y + j, h * 2 + 1, 1, INK); if (h) rect(x - h + 1, y + j, h * 2 - 1, 1, j < 0 ? HOLY[3] : HOLY[2]); } rect(x, y - 3, 1, 6, 0xffffff); rect(x - 2, y, 5, 1, 0xffffff); if (k) rect(x - 1, y - 1, 3, 3, 0xffffff); return; } const c = METAL[m]; rect(x - 3, y - 2, 6, 5, INK); rect(x - 2, y - 3, 4, 7, INK); rect(x - 2, y - 1, 4, 3, c[2]); rect(x - 1, y - 2, 2, 5, c[2]); rect(x - 1, y - 2, 2, 1, c[4]); rect(x - 2, y - 1, 1, 2, c[3]); if (k) rect(x, y, 1, 1, 0xffffff); };
+  let run = /** @type {any} */ (null), last = -1, maul = 0; const god = createGodFig();
+  const turn = (t) => run.w0 + TAU * 1.9 * ease(clamp(t / AT.stop)), ore = (x, y, k = 0) => { for (let j = -5; j <= 5; j++) { const h = 5 - Math.abs(j); rect(x - h, y + j, h * 2 + 1, 1, INK); if (h) rect(x - h + 1, y + j, h * 2 - 1, 1, j < 0 ? HOLY[3] : HOLY[2]); } rect(x, y - 3, 1, 6, 0xffffff); rect(x - 2, y, 5, 1, 0xffffff); if (k) rect(x - 1, y - 1, 3, 3, 0xffffff); };
   function board(t) {
     const w = turn(t), n = run.wheel.length, open = ease(clamp((t - AT.open) / 0.35)), lit = t > AT.mul && t < AT.open + 0.2, blink = Math.floor(t * 12) & 1, k = TAU / n;
     const C = tint(run.wheel), hot = lit && blink, hole = open * GATE, ring = FIRED[Math.floor(t * 14) & 1], w1 = 1 - w % TAU / TAU, lift = dy * WW, end = WH * WW;
@@ -69,27 +69,32 @@ export function createWheel(canvas, sfx) {
     if (go < WH) {
       dy = -go; for (const [x, y, c] of stars) rect(x, y, 1, 1, c);
 mouth(t);
-      board(t); let sat = 0; const show = /** @type {any[]} */ ([]); for (const b of run.balls) { const p = place(b, t); if (t > b.t0 + FALL) sat++; if (p) show.push([p[0], p[1], p[2], b.m, 0]); }
-      for (const c of run.more) { const p = place(c.b, t); if (p && t > AT.mul + c.d) { const u = ease(clamp((t - AT.mul - c.d) / 0.22)); show.push([p[0] + c.x * u, p[1] + c.y * u * 0.6, p[2] + Math.sin(u * Math.PI) * 9, c.b.m, u < 1 ? 1 : 0]); } }
-      show.sort((a, b) => a[1] - b[1]); for (const q of show) if (q[2] < 40) shade(Math.round(q[0]), Math.round(q[1])); for (const q of show) if (q[2] < 26) ore(Math.round(q[0]), Math.round(q[1] - q[2]), q[3], q[4]);
-      digits(t); for (const q of show) if (q[2] >= 26) ore(Math.round(q[0]), Math.round(q[1] - q[2]), q[3]);
+      board(t); let sat = 0; const show = /** @type {any[]} */ ([]); for (const b of run.balls) { const p = place(b, t); if (t > b.t0 + FALL) sat++; if (p) show.push([p[0], p[1], p[2], 0]); }
+      for (const c of run.more) { const p = place(c.b, t); if (p && t > AT.mul + c.d) { const u = ease(clamp((t - AT.mul - c.d) / 0.22)); show.push([p[0] + c.x * u, p[1] + c.y * u * 0.6, p[2] + Math.sin(u * Math.PI) * 9, u < 1 ? 1 : 0]); } }
+      show.sort((a, b) => a[1] - b[1]); for (const q of show) if (q[2] < 40) shade(Math.round(q[0]), Math.round(q[1])); for (const q of show) if (q[2] < 26) ore(Math.round(q[0]), Math.round(q[1] - q[2]), q[3]);
+      digits(t); for (const q of show) if (q[2] >= 26) ore(Math.round(q[0]), Math.round(q[1] - q[2]));
       if (sat > run.sat) { run.sat = sat; sfx.play('gem'); }
     }
     if (go > 0) {
-      dy = WH - go; for (let j = 0; j < WH - dy; j++) for (let i = 0; i < WW; i++) { const c = i + CUT < PW ? run.plate[j * PW + i + CUT] : -1; if (c >= 0) out[(j + dy) * WW + i] = abgr(c); }
-      dy += PT; const X = -CUT, hot = clamp((t - AT.fall - 0.35) / 0.3); drawFire(brush, X, 0.6 + hot * 1.1, t); drawSmith(brush, X + SMITH, GY - 2, smithPose(t, -1, 0, 1)); let n = 0; for (const b of run.drop) { const u = (t - AT.fall - b.wait) / 0.42; if (u <= 0) continue; if (u >= 1) { n++; continue; } ore(Math.round(CX + b.x * (1 - u * 0.6)), Math.round(-PT - 8 + (CHIM.y + PT + 8) * u * u), b.m); }
-      if (n > run.fell) { run.fell = n; if (n % 4 === 1) sfx.play('store', Math.min(12, n / 5)); } drawSmoke(brush, X, 1, t, hot);
-      if (t > AT.coin - 0.25) for (let i = 0; i < 12; i++) { const u = (t - AT.coin + 0.25) / 0.7 - (i % 4) * 0.08, a = -Math.PI / 2 + (i - 5.5) * 0.24; if (u <= 0 || u >= 1) continue; const x = CX + Math.cos(a) * 66 * ease(u), y = CHIM.y - 4 + Math.sin(a) * 40 * ease(u) + u * u * 34; rect(x - 2, y, 5, 1, HOLY[2]); rect(x, y - 2, 1, 5, HOLY[2]); rect(x - 1, y - 1, 3, 3, HOLY[3]); }   // 신성석의 빛
+      dy = WH - go; rect(0, 0, WW, FLOOR, CAVE[0]); for (const [x, y, c] of stars) rect(x, y, 1, 1, c); for (let i = 0; i < 5; i++) { const w = 74 - i * 13; rect(CX + 14 - w, 0, w * 2, FLOOR, 0xffd45c, 0.035 + clamp((t - AT.fall) / 0.6) * 0.03); }
+      rect(0, FLOOR, WW, WH - FLOOR, ROCK[1]); rect(0, FLOOR, WW, 1, INK); rect(0, FLOOR + 1, WW, 2, ROCK[3]); for (let i = 0; i < 26; i++) rect((i * 47) % WW, FLOOR + 6 + (i * 29) % 16, 5 + i % 4, 2, ROCK[i & 1 ? 0 : 2]);
+      let n = 0; for (const b of run.drop) if ((t - AT.fall - b.wait) / 0.42 >= 1) n++; const all = run.drop.length || 1, full = Math.min(1, n / all), joy = clamp((t - AT.fall - 0.2) / 0.3);
+      { const p = { ...godPose('hit', 0, t, 1), y: 0, wing: joy * (0.5 + Math.sin(t * 16) * 0.4), sq: joy * (1 + Math.sin(t * 16)) }; rect(26, FLOOR + 1, 26, 2, INK, 0.4); god.build(p, t, run.tier); god.fig.draw(brush, 40, FLOOR - Math.round(joy * Math.abs(Math.sin(t * 8)) * 7)); }
+      { const H = Math.round(6 + 34 * Math.sqrt(full) * run.rich), W2 = Math.round(H * 1.5); if (full) for (let j = H, q = 0; j >= 0; j -= 6, q++) { const w = W2 * Math.sqrt(1 - (j / (H + 6)) ** 1.6); for (let i = -Math.floor(w / 7); i <= w / 7; i++) ore(Math.round(CX + 26 + i * 7 + (q & 1) * 3), FLOOR - 3 - j); } run.top = H; }   // 쌓이는 조각 더미
+      for (const b of run.drop) { const u = (t - AT.fall - b.wait) / 0.42; if (u > 0 && u < 1) ore(Math.round(CX + 26 + b.x * (0.6 + u)), Math.round(-8 + (FLOOR - 2 - run.top) * u * u)); }
+      if (n > run.fell) { run.fell = n; if (n % 4 === 1) sfx.play('store', Math.min(12, n / 5)); }
+      if (t > AT.coin - 0.25) for (let i = 0; i < 12; i++) { const u = (t - AT.coin + 0.25) / 0.7 - (i % 4) * 0.08, a = -Math.PI / 2 + (i - 5.5) * 0.24; if (u <= 0 || u >= 1) continue; const x = CX + 26 + Math.cos(a) * 66 * ease(u), y = FLOOR - 24 + Math.sin(a) * 40 * ease(u) + u * u * 34; rect(x - 2, y, 5, 1, HOLY[2]); rect(x, y - 2, 1, 5, HOLY[2]); rect(x - 1, y - 1, 3, 3, HOLY[3]); }   // 신성석의 빛
     }
     dy = 0; g.putImageData(img, 0, 0);
   }
   return {
     get on() { return !!run; }, get t() { return run?.t ?? 0; }, /** 채굴하던 손이 스쳐서 넘어가지 않게, 뜨고 나서 조금 뒤부터 받습니다 */ hurry() { if (run && run.age > 1) run.speed = Math.max(run.speed, 3.2); },
-    /** r은 spin()의 결과, plate는 대장간 그림. cue(이름)는 창의 글을 바꿀 때 */
-    start(r, plate, speed, cue) {
+    /** 신이 든 망치의 단계 */ set maul(v) { maul = v; },
+    /** r은 spin()의 결과. cue(이름)는 창의 글을 바꿀 때 */
+    start(r, speed, cue) {
       const n = r.balls.length; const balls = r.balls.map((b, i) => ({ ...b, id: i, t0: AT.pour + i / n * 0.95, off: (Math.random() - 0.5) * 0.6, r: R2 + 7 + Math.random() * 14, r0: R2 + 6 + Math.random() * 34, a0: Math.random() * TAU, dx: (Math.random() - 0.5) * 26, wait: Math.random() * 0.2 })), more = /** @type {any[]} */ ([]), drop = /** @type {any[]} */ ([]);
       for (const b of balls) { const k = Math.floor(b.mul - 1 + (b.id & 1 ? 0.5 : 0)); for (let i = 0; i < k; i++) { const a = Math.random() * TAU; more.push({ b, d: Math.random() * 0.4, x: Math.cos(a) * (3 + i * 1.5), y: Math.sin(a) * (3 + i * 1.5) }); } }
-      for (const b of [...balls, ...more.map((c) => c.b)].slice(0, 90)) drop.push({ m: b.m, wait: Math.random() * 0.5, x: (Math.random() - 0.5) * 22 }); run = { t: 0, age: 0, speed, cue, balls, more, drop, wheel: r.wheel, plate, sat: 0, fell: 0, w0: Math.random() * TAU }; last = -1; draw(0); cue('pour');
+      for (const b of [...balls, ...more.map((c) => c.b)].slice(0, 90)) drop.push({ wait: Math.random() * 0.5, x: (Math.random() - 0.5) * 22 }); run = { t: 0, age: 0, speed, cue, balls, more, drop, wheel: r.wheel, tier: maul, sat: 0, fell: 0, top: 6, rich: Math.min(1.35, 0.55 + n / 34), w0: Math.random() * TAU }; last = -1; draw(0); cue('pour');
     },
     tick(dt) {
       if (!run) return; run.age += dt; const was = run.t, t = (run.t += dt * run.speed), hit = (k) => was < AT[k] && t >= AT[k], cue = run.cue; if (hit('pour')) sfx.play('rumble'); if (hit('mul')) { sfx.play(run.more.length > run.balls.length ? 'jackpot' : 'level'); cue('mul'); } if (hit('open')) sfx.play('slam'); if (hit('fall')) sfx.play('pour'); if (hit('coin')) { sfx.play('gift'); cue('coin'); }
