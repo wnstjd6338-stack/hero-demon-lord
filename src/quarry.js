@@ -5,16 +5,19 @@ export const HIT = { hit: 0.62, crit: 0.64, ultra: 0.66 };
 export const ULTRA_EVERY = 5, FORM = 1.9;                 // 초치명타가 차는 시간, 바위가 무너지고 새 바위가 솟는 시간
 /** 바위가 바뀌는 차례(0~1): 무너짐이 끝나고 솟기 시작, 다 솟음, 징이 박힘 */
 export const STEP = { rise: 0.45, up: 0.72, nail: 0.84 };
+/** 초치명타가 닿는 순간 시간이 멈추는 길이(초) */
+export const STILL = 0.45;
 export function createQuarry(S, on, rnd = Math.random) {
   let carry = 0;
   const Q = {
-    /** 지금 하는 동작과 그 진행(0~1). form은 새 바위가 솟는 중이면 0~1 */ act: 'hit', k: 0.02, n: 0, form: 1, charge: 0, landed: false,
+    /** 지금 하는 동작과 그 진행(0~1). form은 새 바위가 솟는 중이면 0~1 */ act: 'hit', k: 0.02, n: 0, form: 1, charge: 0, landed: false, still: 0,
     get left() { return Math.max(0, S.rock.hp / D.rockHp(S.rock.n)); },
     tick(dt) {
+      if (Q.still > 0) { Q.still -= dt; if (Q.still <= 0) { Q.still = 0; land(D.stats(S)); } return; }
       const st = D.stats(S); if (st.ultra) Q.charge = Math.min(ULTRA_EVERY, Q.charge + dt);
       if (Q.form < 1) { const was = Q.form; Q.form = Math.min(1, Q.form + dt / FORM); if (was < STEP.nail && Q.form >= STEP.nail) on('nail', {}); if (Q.form < 1) return; Q.k = 0; Q.landed = false; }
-      const dur = Q.act === 'ultra' ? 1.5 : D.swingEvery(S) * (Q.act === 'crit' ? 1.12 : 1); Q.k += dt / dur;
-      if (!Q.landed && Q.k >= HIT[Q.act]) { Q.landed = true; land(st); if (Q.form < 1) return; }
+      const dur = Q.act === 'ultra' ? 1.9 : D.swingEvery(S) * (Q.act === 'crit' ? 1.12 : 1); Q.k += dt / dur;
+      if (!Q.landed && Q.k >= HIT[Q.act]) { Q.landed = true; if (Q.act === 'ultra') { Q.k = HIT.ultra; Q.still = STILL; on('still', {}); return; } land(st); if (Q.form < 1) return; }
       if (Q.k >= 1) { Q.k = Math.min(0.2, Q.k - 1); Q.landed = false; Q.n++; Q.act = st.ultra && Q.charge >= ULTRA_EVERY ? 'ultra' : rnd() < st.crit ? 'crit' : 'hit'; if (Q.act === 'ultra') { Q.charge = 0; on('leap', {}); } }
     },
   };

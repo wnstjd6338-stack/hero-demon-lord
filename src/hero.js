@@ -5,7 +5,7 @@ import { wornHelm, wornArmor, wornSword, ribbonOf } from './gear.js';
 
 export const HC = { K: INK, H: 0xfedeaa, h: 0xfad49c, m: 0xe7b690, b: 0xbd8977, F: 0xfde7e3, W: 0xf3f1f7, w: 0xe2ddea, v: 0xb6b1cf, B: 0x6278cc, D: 0x4358a8, P: 0x4d4c7f };
 export const HERO_RAMPS = [[HC.b, HC.m, HC.h, HC.H], [HC.F], [HC.v, HC.w, HC.W], [HC.P, HC.D, HC.B]];
-const OX = 18.5, OY = 37;                               // 원본 그림에서 두 발 사이의 땅
+export const OX = 18.5, OY = 37;                               // 원본 그림에서 두 발 사이의 땅
 const S = (x, y, rows) => ({ x, y, w: Math.max(...rows.map((r) => r.length)), h: rows.length, rows });
 const HEAD = S(6, 5, [
   '        HHHHHHHH', '      HHHHHHHHHHH', '     HHHHHHHHHHHH', '    HHHHHHHHHHHHHH', '    HHHHHHHHHHHHHHH', '  HHHHHHHHHHHHHHHHHH', '  HHHHHHHHHHHHHHHHHHH', ' HHHHHHHHHHHHHHHHHHHHH',
@@ -46,7 +46,7 @@ export function grid(W = 96, H = 92, RX = 48, RY = 70) {
       const u0 = OX - s.x - s.w, u1 = OX - s.x, v1 = OY - s.y, v0 = v1 - s.h, c = cos(a), n = sin(a), m = wave ? (s.px ? 3 : 7) : 0;
       const fw = (u, v) => [pu + (u - pu) * c - (v - pv) * n + du, pv + (u - pu) * n + (v - pv) * c + dv];
       const [x0, y0, x1, y1] = box([fw(u0 - m, v0 - m), fw(u1 + m, v0 - m), fw(u0 - m, v1 + m), fw(u1 + m, v1 + m)]);
-      mark(x0, y0, x1, y1, (u, v) => { const p = u - du - pu, q = v - dv - pv; let lu = pu + p * c + q * n, lv = pv - p * n + q * c; if (wave) { const w = wave(lu, lv); lu += w[0]; lv += w[1]; } const x = Math.floor(OX - lu - s.x + 1e-6), y = Math.floor(OY - lv - s.y + 1e-6); if (s.px) return x < 0 || y < 0 || x >= s.w || y >= s.h ? -1 : s.px[y * s.w + x]; const ch = s.rows[y]?.[x]; return ch && ch !== ' ' ? s.pal?.[ch] ?? HC[ch] : -1; });
+      mark(x0, y0, x1, y1, (u, v) => { const p = u - du - pu, q = v - dv - pv; let lu = pu + p * c + q * n, lv = pv - p * n + q * c; if (wave) { const w = wave(lu, lv); lu += w[0]; lv += w[1]; } if (s.at) return s.at(lu, lv); const x = Math.floor(OX - lu - s.x + 1e-6), y = Math.floor(OY - lv - s.y + 1e-6); if (s.px) return x < 0 || y < 0 || x >= s.w || y >= s.h ? -1 : s.px[y * s.w + x]; const ch = s.rows[y]?.[x]; return ch && ch !== ' ' ? s.pal?.[ch] ?? HC[ch] : -1; });
     },
     /** 넓적한 검 */
     blade(u, v, a, len, half, c) {

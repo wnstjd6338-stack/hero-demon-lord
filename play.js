@@ -15567,6 +15567,7 @@ void main() {
             lu += w[0];
             lv += w[1];
           }
+          if (s.at) return s.at(lu, lv);
           const x = Math.floor(OX - lu - s.x + 1e-6), y = Math.floor(OY - lv - s.y + 1e-6);
           if (s.px) return x < 0 || y < 0 || x >= s.w || y >= s.h ? -1 : s.px[y * s.w + x];
           const ch = s.rows[y]?.[x];
@@ -17128,6 +17129,7 @@ void main() {
   var ULTRA_EVERY = 5;
   var FORM = 1.9;
   var STEP3 = { rise: 0.45, up: 0.72, nail: 0.84 };
+  var STILL = 0.45;
   function createQuarry(S5, on, rnd = Math.random) {
     let carry = 0;
     const Q5 = {
@@ -17138,10 +17140,19 @@ void main() {
       form: 1,
       charge: 0,
       landed: false,
+      still: 0,
       get left() {
         return Math.max(0, S5.rock.hp / rockHp(S5.rock.n));
       },
       tick(dt) {
+        if (Q5.still > 0) {
+          Q5.still -= dt;
+          if (Q5.still <= 0) {
+            Q5.still = 0;
+            land(stats(S5));
+          }
+          return;
+        }
         const st = stats(S5);
         if (st.ultra) Q5.charge = Math.min(ULTRA_EVERY, Q5.charge + dt);
         if (Q5.form < 1) {
@@ -17152,10 +17163,16 @@ void main() {
           Q5.k = 0;
           Q5.landed = false;
         }
-        const dur = Q5.act === "ultra" ? 1.5 : swingEvery(S5) * (Q5.act === "crit" ? 1.12 : 1);
+        const dur = Q5.act === "ultra" ? 1.9 : swingEvery(S5) * (Q5.act === "crit" ? 1.12 : 1);
         Q5.k += dt / dur;
         if (!Q5.landed && Q5.k >= HIT2[Q5.act]) {
           Q5.landed = true;
+          if (Q5.act === "ultra") {
+            Q5.k = HIT2.ultra;
+            Q5.still = STILL;
+            on("still", {});
+            return;
+          }
           land(st);
           if (Q5.form < 1) return;
         }
@@ -17202,9 +17219,34 @@ void main() {
     return { x: 37 - x - w, y: y - 14, w, h: rows.length, pal: PAL, rows: rows.map((r) => [...r.padEnd(w)].reverse().join("")) };
   };
   var HALO = S3(7, 2, ["            L", "            L", "     YYYY  LLL  YYY", "  YYYYYYY LLLLL YYYYYY", " YYY       LLL     YYYY", "YYY         L       YYY", "YYY         L      YYYY", " YYYY           YYYYYY", "  YYYYYYYYYYYYYYYYY"]);
+  var HEAD_BACK = ["WWWWWWWWWWWW", "WWwWWWWwWWWW", "WwWWWWWWwWWW", "wWWWWwWWWWwW", "WWWWwWWWWWWw", "WWWwWWWWwWWW", "KKKKKKKKKKKK", "BBBBBBBBBBBB", "BBBBBDDBBBBB", "BBDDDBBDDDBB", "DDDDDDDDDDDD", "KKKKKKKKKKKK", "WWwWWWWWwWWW", "WwWWwWWWWwWW", "wWWwWWWwWWwW", "WWwWWWwWWWWw", "wwWWwWWwWWww", " wWwwWwWwWw ", "  wwwwwwww  "];
+  var BODY_BACK = ["UUUUUUUUUUUU", "UUUUUuuUUUUU", "CUUUUYYUUUUC", "CUUUUYYUUUUC", "UUUYYYYYYUUU", "UUUUUYYUUUUU", "UuUUUYYUUUuU", "UuUUUYYUUUuU", "UuUUUUUUUUuU", "RRRRRRRRRRRR", "RRRRRRRRRRRR", "rrUUUUUUUUrr", "UUUUUUUUUUUU"];
+  function wrap3(s, back, d) {
+    const PI = Math.PI, ends = s.ends ??= s.rows.map((r) => {
+      const a = r.search(/\S/);
+      return a < 0 ? null : [a, r.trimEnd().length];
+    });
+    return { ...s, at: (u, v) => {
+      const y = Math.floor(OY - v - s.y + 1e-6), e = ends[y];
+      if (!e) return -1;
+      const c = (e[0] + e[1]) / 2, w = (e[1] - e[0]) / 2, q = (c - (OX - u - s.x)) / w;
+      if (q < -1 || q > 1) return -1;
+      let g = Math.asin(q) - d;
+      g -= Math.round(g / (2 * PI)) * 2 * PI;
+      let ch;
+      if (Math.abs(g) < PI / 2) ch = s.rows[y][Math.min(e[1] - 1, Math.max(e[0], Math.floor(c - w * Math.sin(g))))];
+      else {
+        const r = back[y], b = (g > 0 ? g - PI : g + PI) / PI + 0.5;
+        ch = r[Math.min(r.length - 1, Math.max(0, Math.floor(b * r.length)))];
+      }
+      return !ch || ch === " " ? PAL.w : PAL[ch];
+    } };
+  }
+  var flipped = (s) => ({ ...s, x: 2 * OX - s.x - s.w, rows: s.rows.map((r) => [...r].reverse().join("")) });
   var HEAD4 = S3(8, 16, ["        WWWWWWW", "     WWWWWWwWWWW", "   wwwWWWWWwWWWwW", "  wWWWwwWWWKKKKKWWW", "  WWWWWKKKBBBBBKKWW", "  WwwwWKBBBBBBBBBBKW", "  wwWWKBBBBDDDDDDBBK", " WWWWKBBBBDDKKKKKDDB", " wWWKBBBDDKFFFFFKKDB", " wWKBBDDKFFFFFFFFFKD", " wWKBDDKFFFFFFFFFFFK", " wwKDDKFFFFFFFFFFFFw", "  wKDWFFKKFFFFKKFFWw", "   KWwFFKKFFFFKKFFw", "  FFWwFFKKFFFFKKFFw", "  FFwFFFKKFFFFKKFF", "  FFwFPPFFFFFFFFPP", "    wFFFFFFFFFFFFF", "      FFFFFFFFFFF"]);
   var GRIT = S3(8, 16, ["        WWWWWWW", "     WWWWWWwWWWW", "   wwwWWWWWwWWWwW", "  wWWWwwWWWKKKKKWWW", "  WWWWWKKKBBBBBKKWW", "  WwwwWKBBBBBBBBBBKW", "  wwWWKBBBBDDDDDDBBK", " WWWWKBBBBDDKKKKKDDB", " wWWKBBBDDKFFFFFKKDB", " wWKBBDDKFFFFFFFFFKD", " wWKBDDKFFFFFFFFFFFK", " wwKDDKFFFFFFFFFFFFw", "  wKDWFKFFFFFFFFKFWw", "   KWwFFKKFFFFKKFFw", "  FFWwFKFFFFFFFFKFw", "  FFwFFFFFFFFFFFFF", "  FFwFPPFKKKKFFFPP", "    wFFFKTPTKFFFFF", "      FFFKKKFFFFF"]);
   var PONY2 = S3(1, 16, ["    WWW", "    wWWWW", "   WWWWwWW", " WWWWWWWwW", " WWwwwwWW", "   wWWWwYY", "  WWWWwwYY", "  WWwwwwY", " WWwwww", "  Wwww", "    ww", "    w"]);
+  var PONY22 = flipped(PONY2);
   var WING_L = S3(4, 33, ["WWW", "WWWWW", "WWWWWW", " WWwWWWW", "   WWWWWW", " WWWWWwww", " WWWwww"]);
   var WING_R = S3(25, 34, ["   WWW", "  WWWW", " WWWWW", "WWWW", "wWWWW", " wwWW"]);
   var BODY4 = S3(13, 34, ["  U CCC U", " CUUCCCUUC", "CCUUUUUUUCC", "CCYYUUUYYCC", "CCYYUYUYYCC", " UUUYYYUUU", " UuUUYUUuU", " UuUYUYUuU", " UuUUUUUuU", " RRRYYYRRR", " RRRYKYRYR", " UUUYYYrrr", " UUUUUUUUU"]);
@@ -17255,27 +17297,29 @@ void main() {
   var seg = (k, a, b) => cl((k - a) / (b - a));
   var REST_A = 1.86;
   var A_HIT = 0.95;
-  var GRIP = (a) => [2 + cos3(a) * 7, 12 + sin3(a) * 6];
+  var GRIP = (a, f = 1) => [2 + cos3(a) * 7 * f, 12 + sin3(a) * 6 * f];
   var STRIKE = (() => {
     const [u, v] = GRIP(A_HIT);
     return [u + cos3(A_HIT) * HEAD_AT + sin3(A_HIT) * FACE3, v + sin3(A_HIT) * HEAD_AT - cos3(A_HIT) * FACE3];
   })();
-  var STAND = { a: REST_A, lean: 0, x: 0, y: 0, rot: 0, sq: 0, wing: 0, look: 0, fu: 0, fv: 0, fa: 0, bu: 0, bv: 0, ba: 0, grit: 0 };
+  var STAND = { a: REST_A, lean: 0, x: 0, y: 0, rot: 0, sq: 0, wing: 0, look: 0, fu: 0, fv: 0, fa: 0, bu: 0, bv: 0, ba: 0, grit: 0, psi: 1, el: Math.PI - REST_A, yaw: 0, f: 1, z: 0 };
   var key = (k, o) => ({ ...STAND, ...o, k });
   var POWER = [
     key(0, {}),
-    key(0.13, { a: 1.98, sq: 6, lean: 0.12, rot: -0.04, x: 1, fu: 2, bu: -2, wing: -0.5 }),
-    // 잔뜩 웅크리고
-    key(0.25, { a: 2.75, sq: 1, lean: -0.08, rot: 0.1, x: -3, y: 8, fu: 4, fv: 5, fa: 0.35, bu: -1, ba: -0.25, wing: 0.9, grit: 1 }),
-    // 뒷발로 땅을 차며 앞다리를 들고
-    key(0.38, { a: 3.36, lean: -0.16, rot: 0.22, x: -4, y: 16, fu: 6, fv: 9, fa: 0.6, bu: -3, bv: 1, ba: -0.45, wing: 1, grit: 1 }),
-    // 망치 머리를 비스듬히 뒤쪽 아래로
-    key(0.5, { a: 3.62, lean: -0.2, rot: 0.28, x: -4, y: 19, fu: 7, fv: 10, fa: 0.7, bu: -4, bv: 2, ba: -0.55, wing: 0.7, grit: 1 }),
-    // 몸을 활처럼 젖혀 힘을 모으고
-    key(0.56, { a: 3.4, lean: -0.08, rot: 0.18, x: -4, y: 17, fu: 7, fv: 8, fa: 0.4, bu: -4, bv: 2, ba: -0.6, wing: 0.2, grit: 1 }),
-    key(0.61, { a: 2.35, lean: 0.12, rot: -0.02, x: -4, y: 9, fu: 7, fv: 4, fa: 0.1, bu: -5, bv: 3, ba: -0.8, wing: -0.3, grit: 1 }),
-    // 단숨에 위로 돌려
-    key(HIT2.ultra, { a: 1.12, lean: 0.3, rot: -0.17, x: -7, sq: 5, fu: 8, bu: -7, bv: 5, ba: -1.15, wing: -0.6, grit: 1 }),
+    key(0.12, { el: 0.75, yaw: 0.14, sq: 4, lean: 0.04, x: 1, fu: 1, bu: -2, wing: -0.3 }),
+    // 망치를 뒤로 떨구며
+    key(0.24, { el: -0.05, yaw: 0.5, sq: 7, lean: -0.1, rot: 0.06, x: 1, fu: 2, bu: -3, wing: -0.6, grit: 1 }),
+    // 몸통을 비틀어 감고
+    key(0.35, { psi: 1.03, el: -0.36, yaw: 0.62, lean: -0.16, rot: 0.2, x: 0, y: 12, fu: 6, fv: 9, fa: 0.6, bu: -2, ba: -0.4, wing: 0.8, grit: 1 }),
+    // 뒷발로 뛰며 한쪽 다리를 들고
+    key(0.41, { psi: 1.16, el: -0.38, yaw: 0.86, lean: -0.14, rot: 0.2, x: -3, y: 16, fu: 7, fv: 10, fa: 0.7, bu: -3, bv: 1, ba: -0.5, wing: 1, grit: 1 }),
+    key(0.48, { psi: 1.72, el: -0.26, yaw: 1.5, lean: -0.06, rot: 0.14, x: -7, y: 19, fu: 6, fv: 10, fa: 0.6, bu: -3, bv: 1, ba: -0.5, wing: 1, grit: 1 }),
+    // 온몸이 돌기 시작
+    key(0.55, { psi: 2.6, el: -0.12, yaw: 2.45, lean: 0, rot: 0.08, x: -6, y: 18, fu: 6, fv: 9, fa: 0.5, bu: -4, bv: 1, ba: -0.6, wing: 0.7, grit: 1 }),
+    key(0.6, { psi: 3.22, el: 0.3, yaw: 3.15, lean: 0.06, rot: 0.02, x: -5, y: 15, fu: 7, fv: 7, fa: 0.3, bu: -5, bv: 2, ba: -0.7, wing: 0.3, grit: 1 }),
+    // 그 힘을 실어 등 뒤에서 머리 위로
+    key(0.635, { psi: 3.62, el: 0.95, yaw: 3.66, lean: 0.16, rot: -0.06, x: -6, y: 9, fu: 7, fv: 3, bu: -6, bv: 3, ba: -0.9, wing: -0.2, grit: 1 }),
+    key(HIT2.ultra, { a: 1.12, psi: 4, el: 1.12, yaw: 4, lean: 0.3, rot: -0.17, x: -7, sq: 5, fu: 8, bu: -7, bv: 5, ba: -1.15, wing: -0.6, grit: 1 }),
     // 꽝
     key(0.72, { a: 1.06, lean: 0.34, rot: -0.2, x: -7, sq: 7, fu: 8, bu: -8, bv: 6, ba: -1.25, wing: -0.6, grit: 1 }),
     key(0.8, { a: 1.12, lean: 0.28, rot: -0.14, x: -6, sq: 6, fu: 7, bu: -6, bv: 2, ba: -0.5, wing: -0.3, grit: 1 }),
@@ -17308,6 +17352,13 @@ void main() {
     }
     if (act === "ultra") {
       const p = pick2(POWER, k);
+      if (k < H) {
+        const g = p.psi * Math.PI, c = cos3(p.el), u = c * cos3(g), v = sin3(p.el) - 0.3 * c * sin3(g);
+        p.a = Math.atan2(v, u);
+        p.f = Math.hypot(u, v);
+        p.z = c * sin3(g);
+        p.yaw *= Math.PI;
+      } else p.yaw = p.z = 0;
       p.wing += sin3(t * 20) * 0.12 * cl(p.y / 8);
       return p;
     }
@@ -17333,7 +17384,7 @@ void main() {
     return { ...STAND, a, lean, x, y, rot, sq, wing, look, fu: step3, bu: -step3 * 0.7, grit: act === "crit" && k > 0.3 && k < 0.8 ? 1 : 0 };
   }
   function headOf(p) {
-    const [gu, gv] = GRIP(p.a), u = gu + cos3(p.a) * HEAD_AT, v = gv - Math.round(p.sq) + sin3(p.a) * HEAD_AT, c = cos3(p.rot), s = sin3(p.rot);
+    const [gu, gv] = GRIP(p.a, p.f), L = HEAD_AT * p.f, u = gu + cos3(p.a) * L, v = gv - Math.round(p.sq) + sin3(p.a) * L, c = cos3(p.rot), s = sin3(p.rot);
     return [u * c + v * (p.lean * c - s) + sin3(p.rot) * 20 + p.x, -u * s - v * (p.lean * s + c) - 20 + 20 * c - p.y];
   }
   function createGodFig() {
@@ -17359,28 +17410,49 @@ void main() {
       pose.dx = Math.sin(p.rot) * 20 + p.x;
       pose.dy = -20 + 20 * Math.cos(p.rot);
       f.begin(pose);
-      const b = -Math.round(p.sq), [gu, gv] = GRIP(p.a), hu = gu, hv = gv + b, flap = p.wing * 0.55 + sin3(t * 3.1) * 0.07, sway = sin3(t * 5) * 0.8 - p.lean * 6, near = (v) => Math.max(0, v) * 0.16, behind = p.a > 1.75;
-      f.sprite(WING_L, 0, b, -flap, -6, 13);
-      f.sprite(WING_R, 0, b, flap, 6, 13);
-      f.sprite(PONY2, 0, b, p.lean * 0.9 + sin3(t * 2.6) * 0.05, -9, 28, (u, v) => {
-        const r = near(-u - 8);
-        return [sin3(t * 5 + v * 0.35) * r * 0.5, (sin3(t * 4 + u * 0.4) * 0.7 + sway * 0.35) * r];
-      });
-      leg(-3, p.bu, p.bv, p.ba, b, PAL.U);
-      leg(3, p.fu, p.fv, p.fa, b, PAL.V);
-      if (behind) f.tool(hu, hv, p.a, -7, HEAD_AT + 15, FACE3 + 1, head);
-      f.sprite(BODY4, 0, b);
-      const g2u = hu + cos3(p.a) * 6, g2v = hv + sin3(p.a) * 6, arm = (u0, u, v) => {
+      const b = -Math.round(p.sq), [gu, gv] = GRIP(p.a, p.f), hu = gu, hv = gv + b, flap = p.wing * 0.55 + sin3(t * 3.1) * 0.07, sway = sin3(t * 5) * 0.8 - p.lean * 6, near = (v) => Math.max(0, v) * 0.16, behind = p.z ? p.z < 0 : p.a > 1.75, near2 = 1 + p.z * 0.16, L = HEAD_AT * p.f, short2 = p.f > 0.995 && !p.z ? head : (l, k) => l > L - 10 * near2 ? head((l - L) / near2 + HEAD_AT, k / near2) : head(Math.min(HEAD_AT - 10.1, l / Math.max(0.3, p.f)), k), hammer = () => f.tool(hu, hv, p.a, -7, Math.max(L, 4) + 18, FACE3 * near2 + 1, short2);
+      const turned2 = Math.abs(sin3(p.yaw / 2)) > 0.01, FACING = 0.7, az = (o, r) => r * (sin3(FACING - p.yaw + o) - sin3(FACING + o)), back = turned2 ? cos3(FACING - p.yaw) < 0 : false;
+      const wings = () => {
+        f.sprite(WING_L, az(4.5, 7), b, -flap, -6, 13);
+        f.sprite(WING_R, az(1.8, 7), b, flap, 6, 13);
+      }, tail = () => {
+        const w = (u, v) => {
+          const r = near(Math.abs(u) - 8);
+          return [sin3(t * 5 + v * 0.35) * r * 0.5, (sin3(t * 4 + u * 0.4) * 0.7 + sway * 0.35) * r];
+        }, d = az(Math.PI, 14), right = d - 9 > 1;
+        f.sprite(right ? PONY22 : PONY2, right ? d - 18 : d, b, turned2 ? right ? 0.5 : -0.5 : p.lean * 0.9 + sin3(t * 2.6) * 0.05, right ? 9 : -9, 28, w);
+      };
+      if (!back) {
+        wings();
+        tail();
+      }
+      const legs = [() => leg(-3, p.bu, p.bv, p.ba, b, PAL.U), () => leg(3, p.fu, p.fv, p.fa, b, PAL.V)];
+      if (back) legs.reverse();
+      legs[0]();
+      legs[1]();
+      if (behind) hammer();
+      const g2u = hu + cos3(p.a) * 6 * p.f, g2v = hv + sin3(p.a) * 6 * p.f, arm = (u0, u, v) => {
         f.limb(u0, 14 + b, mix4(u0, u, 0.45), mix4(14 + b, v, 0.45) - 1, 2, PAL.C);
         f.limb(mix4(u0, u, 0.5), mix4(14 + b, v, 0.5) - 1, u, v, 1.4, PAL.F);
-      };
-      arm(5, g2u, g2v);
-      f.sprite(p.grit > 0.5 ? GRIT : HEAD4, p.lean * 5, b, -p.lean * 0.2, 0, 17);
+      }, s0 = turned2 ? 5 * cos3(p.yaw) : 5, hands = () => {
+        f.dot(g2u, g2v, 2.3, PAL.R);
+        f.dot(hu, hv, 2.4, PAL.R);
+      }, face = p.grit > 0.5 ? GRIT : HEAD4;
+      arm(s0, g2u, g2v);
+      if (back) {
+        arm(-s0, hu, hv);
+        hands();
+      }
+      f.sprite(turned2 ? wrap3(BODY4, BODY_BACK, -p.yaw) : BODY4, 0, b);
+      if (back) wings();
+      f.sprite(turned2 ? wrap3(face, HEAD_BACK, -p.yaw) : face, p.lean * 5, b, -p.lean * 0.2, 0, 17);
+      if (back) tail();
       f.sprite(HALO, p.lean * 9, b + 1 + sin3(t * 2.2) * 1.3, -p.lean * 0.3, 0, 44);
-      if (!behind) f.tool(hu, hv, p.a, -7, HEAD_AT + 15, FACE3 + 1, head);
-      arm(-5, hu, hv);
-      f.dot(g2u, g2v, 2.3, PAL.R);
-      f.dot(hu, hv, 2.4, PAL.R);
+      if (!behind) hammer();
+      if (!back) {
+        arm(-s0, hu, hv);
+        hands();
+      }
     }
     return {
       fig: f,
@@ -18502,6 +18574,16 @@ void main() {
         H(900, 0.4, 0.4, 0.6);
         H(5200, 0.16, 0.4, 0.7);
         [880, 1320, 1760, 2640].forEach((q, i) => T(q, q * 0.99, 0.7 - i * 0.1, "sine", 0.09, 0.02));
+      } else if (n === "still") {
+        T(3136, 3130, 0.42, "sine", 0.12);
+        T(2093, 2090, 0.3, "sine", 0.08);
+        T(70, 260, 0.42, "sine", 0.2, 0.02);
+        H(5200, 0.05, 0.3, 0.8);
+      } else if (n === "whirl") {
+        H(700, 0.2, 0.3, 0.7);
+        H(1500, 0.24, 0.3, 0.8, 0.14);
+        H(2600, 0.2, 0.3, 0.9, 0.3);
+        T(160, 620, 0.42, "triangle", 0.12);
       } else if (n === "leap") {
         T(240, 900, 0.32, "triangle", 0.14);
         H(1400, 0.35, 0.16, 0.7);
@@ -19054,6 +19136,10 @@ void main() {
   }
   function struck(type, e) {
     const T = tintOf(S4.rock.n), st = stats(S4), [ex, ey] = ENTRY, [bx, by] = BUTT;
+    if (type === "still") {
+      sound("still");
+      return;
+    }
     if (type === "land") {
       const lv = e.kind === "ultra" ? 2 : e.kind === "crit" ? 1 : 0, heavy = st.critMul, fast = swingEvery(S4) < 0.8;
       V3.peg.v += [9, 15, 26][lv];
@@ -19081,7 +19167,7 @@ void main() {
         ring(ex, ey, lv > 1 ? 104 : 52 + heavy * 5, T[3]);
         dust(ex, FY02 - 1, 8 * lv);
         flash(lv > 1 ? 0.38 : 0.12);
-        hold(lv > 1 ? 0.2 : 0.06);
+        hold(lv > 1 ? 0.05 : 0.06);
         V3.star = { t: 0, lv };
       }
       if (lv > 1) {
@@ -19646,8 +19732,13 @@ void main() {
     }, 230);
   }
   function update(dt) {
-    V3.time += dt;
     S4.play += dt;
+    if (Q4.still > 0 && mining() && !G.wheel.on && !calm) {
+      cam.shakeX = cam.shakeY = eye.shakeX = eye.shakeY = 0;
+      Q4.tick(dt);
+      return;
+    }
+    V3.time += dt;
     V3.flash = Math.max(0, V3.flash - dt * 2.6);
     V3.dawn = Math.max(0, V3.dawn - dt * 1.6);
     V3.quake = Math.max(0, V3.quake - dt);
@@ -19658,13 +19749,24 @@ void main() {
         V3.hold -= dt;
         qt = dt * 0.04;
       }
+      const k0 = Q4.k;
       Q4.tick(qt);
+      if (Q4.act === "ultra" && k0 < 0.42 && Q4.k >= 0.42) {
+        sound("whirl");
+        if (mining()) {
+          under = 1;
+          ring(GX, FY02 - 22, 44, 16771228);
+          dust(GX - 8, FY02 - 1, 8);
+          dust(GX + 10, FY02 - 1, 8);
+          under = 0;
+        }
+      }
       tumble(qt);
       V3.leap += qt;
       if (V3.hold <= 0) {
-        const [x, y] = headOf(godPose(Q4.act, Q4.k, V3.time, Q4.form < 1 ? 1 : 0)), X = GX + x, Y = FY02 + y, l = smear[smear.length - 1];
+        const pose = godPose(Q4.act, Q4.k, V3.time, Q4.form < 1 ? 1 : 0), [x, y] = headOf(pose), X = GX + x, Y = FY02 + y, l = smear[smear.length - 1];
         if (smear.length > (Q4.act === "ultra" ? 15 : 9)) smear.shift();
-        smear.push([X, Y, l && Q4.form >= 1 ? Math.hypot(X - l[0], Y - l[1]) / dt : 0]);
+        smear.push([X, Y, l && Q4.form >= 1 ? Math.hypot(X - l[0], Y - l[1]) / dt : 0, pose.z]);
       }
       V3.mixT = Math.min(1, V3.mixT + qt / 0.35);
       if (V3.quake > 0 && mining()) shake(6 * V3.quake / 0.5 + 1);
@@ -19834,7 +19936,7 @@ void main() {
     }
   }
   var ST2 = { foe: makeStyle({ z: 0.37 }), hero: makeStyle({ z: Z.HERO }), prop: makeStyle({ z: 0.44 }), town: makeStyle({ z: 0.45 }), tool: makeStyle({ z: 0.4 }), rock: makeStyle({ z: 0.42 }), peg: makeStyle({ z: 0.41 }), god: makeStyle({ z: 0.36 }), bit: makeStyle({ z: 0.34 }), glow: makeStyle({ z: 0.33, emis: 110 }), shadow: makeStyle({ z: 0.405 }) };
-  var FL2 = { add: { blend: "add", lit: false, z: 0.32, gain: 1 }, alpha: { blend: "alpha", lit: false, z: 0.33, gain: 1 }, back: { blend: "add", lit: false, z: 0.5, gain: 1 }, trail: { blend: "add", lit: false, z: 0.38, gain: 1 } };
+  var FL2 = { add: { blend: "add", lit: false, z: 0.32, gain: 1 }, alpha: { blend: "alpha", lit: false, z: 0.33, gain: 1 }, back: { blend: "add", lit: false, z: 0.5, gain: 1 }, trail: { blend: "add", lit: false, z: 0.38, gain: 1 }, fore: { blend: "add", lit: false, z: 0.355, gain: 1 }, dusk: { blend: "alpha", lit: false, z: 0.415, gain: 1 }, veil: { blend: "alpha", lit: false, z: 0.1, gain: 1 } };
   var stamp2 = (keep = 0) => {
     let a = (
       /** @type {number[]} */
@@ -19912,6 +20014,32 @@ void main() {
     b.poly([x - w, y, x, y - s, x + w, y, x, y + s], c[2]);
     b.rect(x - 1, y - Math.round(s * 0.5), 1, Math.max(1, Math.round(s)), c[4]);
   };
+  function frozen4(r, u, blot, st) {
+    const { batch, fx } = r, [x, y] = [BUTT[0] - 2, BUTT[1]], pow = u * u * (3 - 2 * u), top = -120, bed = VH2 + 120;
+    fx.style(FL2.dusk);
+    fx.rect(-8, GY2 + 10, VW2 + 16, bed - GY2, blot ? 16774360 : 722712, blot ? 0.96 : 0.74);
+    r.zone(1);
+    fx.style(FL2.veil);
+    fx.rect(-8, top, VW2 + 16, GY2 + 40 - top, blot ? 16774360 : 722712, blot ? 0.86 : 0.62);
+    r.zone(0);
+    if (blot) {
+      batch.style(ST2.peg);
+      drawChisel({ rect: (a, b, w, h) => batch.rect(a, b, w, h, INK), color: () => INK }, st.spike, 0, 0);
+    }
+    for (let i = 0; i < 30; i++) {
+      const a = i * TAU29 / 30 + i * 7 % 5 * 0.035, far = 260, near = (blot ? 46 : 78 - 34 * pow) + i * 37 % 11 * 5, w = 0.012 + i * 13 % 7 * 4e-3;
+      fx.style(blot ? FL2.dusk : FL2.fore);
+      fx.tri(x + Math.cos(a) * near, y + Math.sin(a) * near, x + Math.cos(a - w) * far, y + Math.sin(a - w) * far, x + Math.cos(a + w) * far, y + Math.sin(a + w) * far, blot ? INK : i % 3 ? 16768908 : 16777215, blot ? 0.95 : quant(0.16 + 0.34 * pow, 8));
+    }
+    if (blot) return;
+    fx.style(FL2.add);
+    for (let i = 0; i < 3; i++) {
+      const q = (1 - pow) * (46 + i * 26);
+      if (q > 3) fx.ring(x, y, q, 2, i ? 16768876 : 16777215, quant(0.3 + 0.5 * pow, 8));
+    }
+    fx.glow(x, y, 22 + 26 * pow, 16766044, 0.5 + 0.4 * pow);
+    fx.star?.(x, y, 12 + 40 * pow, 16777215, 0.95);
+  }
   function drawQuarry(r, t) {
     const { batch, fx } = r, st = stats(S4), T = tintOf(S4.rock.n), form = Q4.form, up2 = form < 1 ? form < STEP3.rise ? 0 : 1 - (1 - Math.min(1, (form - STEP3.rise) / (STEP3.up - STEP3.rise))) ** 3 : 1, jx = Math.round(V3.rock.x * 9), full = rockHp(S4.rock.n), done = Math.max(0, 1 - S4.rock.hp / full);
     fx.style(FL2.back);
@@ -20014,10 +20142,10 @@ void main() {
     batch.style(ST2.shadow);
     batch.ellipse(GX + s.x, FY02 + 1, 12 * (1 - Math.min(0.5, s.y / 80)), 1.6, 0, INK);
     const [ox, oy] = headOf(s), wx = GX + ox, wy = FY02 + oy, air = Q4.act === "ultra" && Q4.k > 0.2 && Q4.k < HIT2.ultra;
-    fx.style(FL2.trail);
     for (let i = 1; i < smear.length; i++) {
-      const [x0, y0, v0] = smear[i - 1], [x1, y1, v1] = smear[i], k = i / smear.length;
+      const [x0, y0, v0] = smear[i - 1], [x1, y1, v1, z1] = smear[i], k = i / smear.length;
       if (Math.min(v0, v1) < 230) continue;
+      fx.style(z1 > 0 ? FL2.fore : FL2.trail);
       const w = (Q4.act === "hit" ? 13 : Q4.act === "crit" ? 20 : 28) * k;
       fx.band(x0, y0, x1, y1, w * 0.9, w, M[Math.min(3, M.length - 1)], quant(k * 0.5, 6));
       fx.band(x0, y0, x1, y1, w * 0.4, w * 0.45, 16777215, quant(k * 0.75, 6));
@@ -20037,8 +20165,13 @@ void main() {
       fx.style(FL2.back);
       fx.glow(wx, wy, 26, M[3] ?? M[2], 0.45);
     }
-    batch.style(ST2.god);
-    him.draw(batch, GX, gy);
+    const stop = Q4.still > 0 && !calm ? 1 - Q4.still / STILL : -1, blot = stop >= 0 && stop < 0.17;
+    if (stop >= 0) frozen4(r, stop, blot, st);
+    {
+      const j = stop > 0.55 ? Math.floor(stop * 27) & 1 : 0, b = blot ? { rect: (x, y, w, h) => batch.rect(x, y, w, h, INK) } : batch;
+      batch.style(ST2.god);
+      him.draw(b, GX - j, gy);
+    }
     if (V3.glint > 0) {
       fx.style(FL2.add);
       fx.star?.(V3.glint > 0 ? wx : 0, wy, 26 * Math.sin(V3.glint / 0.9 * Math.PI), 16777215, 0.9);
@@ -20288,18 +20421,18 @@ void main() {
       b.rect(x, z + 3, n, 1, 16777215);
     }
   }
-  var wrap3 = (
+  var wrap4 = (
     /** @type {any} */
     null
   );
   var shifted = (u) => {
-    if (wrap3?.u !== u) {
-      wrap3 = Object.create(u);
-      wrap3.u = u;
-      wrap3.rect = (x, y, w, h, c, a) => u.rect(x - OFF, y + G.sky, w, h, c, a);
-      wrap3.bitmap = (b, w, h, x, y, c, a) => u.bitmap(b, w, h, x - OFF, y + G.sky, c, a);
+    if (wrap4?.u !== u) {
+      wrap4 = Object.create(u);
+      wrap4.u = u;
+      wrap4.rect = (x, y, w, h, c, a) => u.rect(x - OFF, y + G.sky, w, h, c, a);
+      wrap4.bitmap = (b, w, h, x, y, c, a) => u.bitmap(b, w, h, x - OFF, y + G.sky, c, a);
     }
-    return wrap3;
+    return wrap4;
   };
   function product(b, slot, tier, x, y) {
     const d = gearDots(slot, tier, null), H = GN / 2, X = Math.round(x) - H, Y = Math.round(y) - H;
