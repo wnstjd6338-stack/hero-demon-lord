@@ -9,7 +9,7 @@ import { GEAR_ART } from './gear-art.js';
 import { MOBS, DUMMY, DEMON, DEMON_FLAME, stamp as dots } from './art.js';
 import { CAMP_ART, CAMP_FIRE, CAMP_FLAG } from './town-art.js';
 import { createBattle, CAMP } from './battle.js';
-import { createQuarry, HIT, ULTRA_EVERY } from './quarry.js';
+import { createQuarry, HIT, STEP, ULTRA_EVERY } from './quarry.js';
 import { GOD_COLORS, TOOL_COLORS, createGodFig, godPose, headOf, maulRamp } from './god.js';
 import { BUTT, ENTRY, GX, RH, RW, RX, SPIKE_COLORS, TINTS, createRockArt, drawChisel, tintOf } from './rock-art.js';
 import { createUi } from './ui.js';
@@ -38,6 +38,24 @@ const rock = createRockArt(), god = createGodFig(), splits = /** @type {any[]} *
 const Q = createQuarry(S, (type, e) => { under = 1; struck(type, e); under = 0; }); G.Q = Q;
 /** 부스러기: 바닥에 튕기고, 아래의 상자로 날아가 담깁니다 */
 const chip = (x, y, sp, c, keep) => { if (chips.length > 90) chips.shift(); const a = rand(-Math.PI * 0.95, -0.15); chips.push({ x, y, vx: Math.cos(a) * sp * rand(0.4, 1), vy: Math.sin(a) * sp * rand(0.5, 1) - 30, t: 0, wait: rand(0.5, 0.95), c, s: rand(1.6, keep ? 3.6 : 2.6), keep, spin: rand(0, 9), x0: 0, y0: 0 }); };
+/** 바위가 갈라지는 순간 */
+function collapse(F) {
+  F.burst = true; if (!mining()) return; under = 1; sfx.play('crash'); shake(6); flash(0.3); hold(0.06); const T = F.T;
+  for (const [q, c] of [[60, 0xffffff], [105, T[3]], [160, T[2]]]) ring(RX + RW / 2, FY0 - 40, q, c); for (let i = 0; i < 34; i++) bit(rand(RX + 10, RX + RW - 10), FY0 - rand(4, 80), rand(-150, 150), rand(-240, -20), pick1(T), { life: rand(0.4, 0.9), s: 3 }); for (let x = RX; x < RX + RW; x += 9) dust(x, FY0 - 1, 1); under = 0;
+}
+/** 무너지는 조각들: 튕기고 구르다가 부스러져 상자로 날아갑니다 */
+function tumble(dt) {
+  const F = V.fall; if (!F) return; F.t += dt; if (!F.burst) { if (F.t < 0.2) return; collapse(F); } const t = F.t - 0.2; let live = 0;
+  for (const p of F.bits) { if (p.dead) continue; live++; p.vy += 640 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; const R = Math.min(p.w, p.h) * 0.42; if (p.x < 16 + R || p.x > 224 - R) { p.vx *= -0.5; p.x = Math.max(16 + R, Math.min(224 - R, p.x)); } if (p.y > FY0 - R && p.vy > 0) { p.y = FY0 - R; if (p.vy > 90 && mining()) { under = 1; dust(p.x, FY0 - 1, 1); under = 0; } p.vy *= -0.36; p.vx *= 0.7; p.va *= 0.6; }
+    if (t > p.life) { p.dead = true; if (!mining()) continue; under = 1; burst(p.x, p.y, 5, F.T.slice(1), 120); for (let i = 0; i < 2; i++) chip(p.x, p.y, 110, F.T, i === 0 && chips.length < 40); under = 0; sound('store', 3); } }
+  if (!live) V.fall = null;
+}
+/** 돌린 조각을 찍습니다 */
+const turned = new Uint32Array(64 * 64); function drawPiece(b, p) {
+  if (!p.a) { b.image(p.px, p.w, p.h, Math.round(p.x - p.w / 2), Math.round(p.y - p.h / 2)); return; }
+  const c = Math.cos(p.a), s = Math.sin(p.a), n = Math.min(64, Math.ceil(Math.hypot(p.w, p.h)) + 1), h = n / 2; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = x + 0.5 - h, dy = y + 0.5 - h, u = Math.floor(dx * c + dy * s + p.w / 2), v = Math.floor(-dx * s + dy * c + p.h / 2); turned[y * n + x] = u >= 0 && v >= 0 && u < p.w && v < p.h ? p.px[v * p.w + u] : 0; }
+  b.image(turned, n, n, Math.round(p.x - h), Math.round(p.y - h));
+}
 function struck(type, e) {
   const T = tintOf(S.rock.n), st = D.stats(S), [ex, ey] = ENTRY, [bx, by] = BUTT;
   if (type === 'land') {
@@ -55,8 +73,10 @@ function struck(type, e) {
   } else if (type === 'leap') { V.leap = 0; sound('leap'); if (mining()) dust(GX, FY0 - 1, 10); }
   else if (type === 'nail') { V.peg.v += 22; V.rock.v += 8; sound('chisel', 9); sound('slam'); if (mining()) { shake(2.4); ring(ex, ey, 40, 0x9be8ff); ring(ex, ey, 66, 0xffffff); weld(ex, ey, 16, 260); } }
   else if (type === 'break') {
-    splits.length = leaks.length = 0; V.from = { ...godPose(V.blow, HIT[V.blow], V.time), rot: 0 }; V.mixT = 0; smear.length = 0; if (!mining()) return; const T0 = tintOf(e.n); sfx.play('crash'); shake(5.5); flash(0.34); hold(0.08); for (const [r, c] of [[60, 0xffffff], [100, T0[3]], [150, T0[2]]]) ring(RX + RW / 2, FY0 - 40, r, c);
-    for (let i = 0; i < 26; i++) { const [x, y] = rock.spot(); chip(x, y, 270, T0, i < 14); } for (let i = 0; i < 46; i++) bit(rand(RX + 10, RX + RW - 10), FY0 - rand(4, 80), rand(-150, 150), rand(-240, -20), pick1(T0), { life: rand(0.4, 0.9), s: 3 });
+    splits.length = leaks.length = 0; V.from = { ...godPose(V.blow, HIT[V.blow], V.time) }; V.mixT = 0; smear.length = 0; if (!mining()) return;
+    // 먼저 온 바위가 빛나며 떨리고(wait), 결대로 갈라져 무너집니다
+    const T0 = tintOf(e.n); V.fall = { t: 0, burst: false, T: T0, bits: rock.shatter().map((p) => { p.px = p.a; const dx = p.x - ENTRY[0] + 14, dy = p.y - ENTRY[1] - 26, d = Math.hypot(dx, dy) || 1, v = rand(70, 175); return { ...p, vx: dx / d * v + rand(-20, 20), vy: dy / d * v - rand(40, 130), a: 0, va: rand(-7, 7), life: rand(0.42, 0.66), hop: 0 }; }) };
+    sfx.play('crack'); shake(3); hold(0.05); V.hpLag = 0;
   }
 }
 /** 능력 해금, 장비 제작 */
@@ -120,6 +140,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const spring = (k = 420, c = 15) => ({ x: 0, v: 0, k, c });
 const step = (s, dt) => { s.v += (-s.k * s.x - s.c * s.v) * dt; s.x += s.v * dt; s.x = Math.max(-0.42, Math.min(0.5, s.x)); };
 const V = {
+  hp: 1, hpLag: 1, fall: /** @type {any} */ (null),
   cheer: 0, rise: /** @type {any} */ (null), time: 0, stop: 0, hold: 0, shake: 0, flash: 0, flashAt: -9, later: /** @type {any[]} */ ([]), hero: spring(520, 16), peg: spring(900, 24), rock: spring(700, 17), pile: spring(420, 13), foe: new Map(),
   star: /** @type {any} */ (null), quake: 0, leap: 0, shine: '', glint: 0, from: /** @type {any} */ (null), mixT: 1, blow: 'hit', run: 0, runAt: -9, gain: 0, gainT: 0, faith: 0,
   gifts: /** @type {any[]} */ ([]), ghosts: /** @type {any[]} */ ([]), trail: 0, dawn: 0,
@@ -211,7 +232,8 @@ function update(dt) {
   V.time += dt; S.play += dt;
   V.flash = Math.max(0, V.flash - dt * 2.6); V.dawn = Math.max(0, V.dawn - dt * 1.6); V.quake = Math.max(0, V.quake - dt);
   // 신의 망치질
-  if (G.wheel.on) G.wheel.tick(dt); else { let qt = dt; if (V.hold > 0) { V.hold -= dt; qt = dt * 0.04; } Q.tick(qt); V.leap += qt; if (V.hold <= 0) { const [x, y] = headOf(godPose(Q.act, Q.k, V.time, Q.form < 1 ? 1 : 0)), X = GX + x, Y = FY0 + y, l = smear[smear.length - 1]; if (smear.length > 9) smear.shift(); smear.push([X, Y, l && Q.form >= 1 ? Math.hypot(X - l[0], Y - l[1]) / dt : 0]); } V.mixT = Math.min(1, V.mixT + qt / 0.35); if (V.quake > 0 && mining()) shake(6 * V.quake / 0.5 + 1); }
+  if (G.wheel.on) G.wheel.tick(dt); else { let qt = dt; if (V.hold > 0) { V.hold -= dt; qt = dt * 0.04; } Q.tick(qt); tumble(qt); V.leap += qt; if (V.hold <= 0) { const [x, y] = headOf(godPose(Q.act, Q.k, V.time, Q.form < 1 ? 1 : 0)), X = GX + x, Y = FY0 + y, l = smear[smear.length - 1]; if (smear.length > (Q.act === 'ultra' ? 15 : 9)) smear.shift(); smear.push([X, Y, l && Q.form >= 1 ? Math.hypot(X - l[0], Y - l[1]) / dt : 0]); } V.mixT = Math.min(1, V.mixT + qt / 0.35); if (V.quake > 0 && mining()) shake(6 * V.quake / 0.5 + 1); }
+  { const k = Q.form < 1 ? (Q.form < STEP.rise ? 0 : Math.min(1, (Q.form - STEP.rise) / (1 - STEP.rise) * 1.2)) : Q.left; V.hp = k; V.hpLag = k > V.hpLag ? k : Math.max(k, V.hpLag - dt * (0.12 + (V.hpLag - k) * 2.2)); }   // 체력 바: 깎인 만큼 하얗게 남았다가 따라 줄어듭니다
   for (const s of [V.peg, V.rock, V.pile]) step(s, dt); if (V.star && (V.star.t += dt) > 0.2) V.star = null; if (V.shine && mining()) { V.glint = 0.9; const at = V.shine === 'spike' ? BUTT : [GX - 16, FY0 - 46]; V.shine = ''; under = 1; ring(at[0], at[1], 40, 0xffffff); ring(at[0], at[1], 66, 0xffdf6c); sparks(at[0], at[1], 16, W.GOLD); under = 0; sfx.play('perfect', 7); } V.glint = Math.max(0, V.glint - dt);
   for (let i = leaks.length - 1; i >= 0; i--) if ((leaks[i].t += dt) > 0.5) leaks.splice(i, 1);
   for (let i = chips.length - 1; i >= 0; i--) { const c = chips[i]; c.t += dt; if (c.t < c.wait) { c.vy += 620 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.spin += dt * 14; if (c.x < 18 || c.x > 222) { c.vx *= -0.6; c.x = Math.max(18, Math.min(222, c.x)); } if (c.y > FY0 - 2) { c.y = FY0 - 2; c.vy *= -0.42; c.vx *= 0.7; } c.x0 = c.x; c.y0 = c.y; } else if (!c.keep) { if (c.t > c.wait + 0.2) chips.splice(i, 1); } else if (c.t > c.wait + 0.34) { chips.splice(i, 1); V.pile.v += 3; if (V.time - V.runAt > 0.05) { V.run = V.time - V.runAt < 0.6 ? V.run + 1 : 0; V.runAt = V.time; sound('store', V.run % 13); } } }
@@ -254,22 +276,26 @@ const gem = (b, x, y, s, c, spin = 0) => { x = Math.round(x); y = Math.round(y);
 
 /** 땅속: 바위와 징과 신 */
 function drawQuarry(r, t) {
-  const { batch, fx } = r, st = D.stats(S), T = tintOf(S.rock.n), form = Q.form, up = form < 1 ? 1 - (1 - Math.min(1, form / 0.42)) ** 3 : 1, jx = Math.round(V.rock.x * 9), full = D.rockHp(S.rock.n), done = Math.max(0, 1 - S.rock.hp / full);
+  const { batch, fx } = r, st = D.stats(S), T = tintOf(S.rock.n), form = Q.form, up = form < 1 ? (form < STEP.rise ? 0 : 1 - (1 - Math.min(1, (form - STEP.rise) / (STEP.up - STEP.rise))) ** 3) : 1, jx = Math.round(V.rock.x * 9), full = D.rockHp(S.rock.n), done = Math.max(0, 1 - S.rock.hp / full);
   // 신의 빛: 징을 바위에 붙들어 둔 힘
   fx.style(FL.back); fx.glow(RX + RW / 2, FY0 - 40, 118, 0x6a5cc8, 0.34); for (let i = 0; i < 4; i++) { const u = i * 0.42 - 0.55 + Math.sin(t * 0.3 + i) * 0.05, w = 7 + i % 2 * 5; fx.poly([RX + 62 - w / 2, GY + 14, RX + 62 + w / 2, GY + 14, RX + 62 + u * 110 + w * 1.6, FY0, RX + 62 + u * 110 - w * 1.6, FY0], 0xfff0c0, 0.05 + 0.02 * Math.sin(t * 0.9 + i * 2)); }
   const fallen = rock.bake(S.rock.n, done, batch, splits); if (fallen && mining()) { under = 1; for (const [x, y] of fallen) { burst(x, y, 5, T.slice(1), 110); for (let i = 0; i < 2; i++) chip(x, y, 90, T, false); } if (fallen.length) dust(fallen[0][0], FY0 - 1, 4); under = 0; }
-  const sink = Math.round((1 - up) * (RH + 2)); if (sink < RH) { batch.style(ST.rock); batch.image(rock.px, RW, RH - sink, RX + jx, FY0 - RH + sink); } if (form < 0.42 && !calm) { under = 1; dust(rand(RX + 14, RX + RW - 14), FY0 - 1, 1); under = 0; if (form > 0.05) shake(1.1); }
-  if (form >= 1 || form > 0.42) { const k = form < 0.55 ? 1 - (form - 0.42) / 0.13 : 0; batch.style(ST.peg); drawChisel(batch, st.spike, Math.round(Math.max(-1, V.peg.x * 7)), k > 0 ? Math.round(70 * k * (2 - k)) + 1 : 0); }
-  fx.style(FL.add); if (form >= 0.55) { const [x, y] = ENTRY, a = 0.35 + Math.sin(t * 3) * 0.1; fx.glow(x, y, 20 + st.spike, 0x7fd0ff, a * 0.8); for (let i = 0; i < 2; i++) { const u = (t * 0.55 + i / 2) % 1; fx.ring(x, y, 7 + u * 15, 1, 0x9be8ff, (1 - u) * 0.55); } if (!calm && Math.random() < 0.14) bit(x + rand(-10, 10), y + rand(-8, 8), 0, rand(-30, -12), 0x9be8ff, { g: 0, life: rand(0.4, 0.8), glow: 1, s: 1 }); }
+  const sink = Math.round((1 - up) * (RH + 2)); if (sink < RH) { batch.style(ST.rock); batch.image(rock.px, RW, RH - sink, RX + jx, FY0 - RH + sink); } if (form > STEP.rise && form < STEP.up && !calm) { under = 1; dust(rand(RX + 14, RX + RW - 14), FY0 - 1, 1); under = 0; shake(1.1); }
+  if (V.fall) { batch.style(ST.rock); const F = V.fall, j = F.burst || calm ? 0 : Math.round(Math.sin(F.t * 90) * 2); for (const p of F.bits) if (!p.dead) { if (F.burst) drawPiece(batch, p); else batch.image(p.px, p.w, p.h, Math.round(p.x - p.w / 2) + j, Math.round(p.y - p.h / 2)); }
+    if (!F.burst) { const k = Math.min(1, F.t / 0.2), n = 9; fx.style(FL.add); for (const p of F.bits) fx.circle(p.x + j, p.y, Math.min(p.w, p.h) * 0.62 * k, 0xffffff, quant(k * 0.5, 6)); for (let i = 0; i < n; i++) { const a = -Math.PI * (i + 0.5) / n, l = 40 + 90 * k; fx.tri(RX + RW / 2 + Math.cos(a - 0.05) * 10, FY0 - 34 + Math.sin(a - 0.05) * 10, RX + RW / 2 + Math.cos(a - 0.05) * l, FY0 - 34 + Math.sin(a - 0.05) * l, RX + RW / 2 + Math.cos(a + 0.05) * l, FY0 - 34 + Math.sin(a + 0.05) * l, F.T[3], quant(k * 0.55, 6)); } } }
+  // 징은 바위가 무너지면 신의 힘으로 떠올랐다가 새 바위에 내리꽂힙니다
+  { const soft = (u) => u * u * (3 - 2 * u), float = form >= 1 || form >= STEP.nail ? 0 : form < STEP.up ? 30 * soft(Math.min(1, Math.max(0, form - 0.1) / 0.3)) + Math.sin(t * 5) * (form > 0.2 ? 1.5 : 0) : 30 + 10 * Math.sin(Math.min(1, (form - STEP.up) / 0.07) * Math.PI / 2) - 40 * Math.max(0, (form - STEP.up - 0.07) / (STEP.nail - STEP.up - 0.07)) ** 2; const up0 = Math.max(0, Math.round(float)); batch.style(ST.peg); drawChisel(batch, st.spike, Math.round(Math.max(-1, V.peg.x * 7)), form < STEP.nail ? Math.max(1, up0) : 0); if (up0 > 3) { fx.style(FL.back); fx.glow(BUTT[0] + 13, BUTT[1] + 9 - up0, 30, 0x7fd0ff, 0.6); } }
+  fx.style(FL.add); if (form >= STEP.nail) { const [x, y] = ENTRY, a = 0.35 + Math.sin(t * 3) * 0.1; fx.glow(x, y, 20 + st.spike, 0x7fd0ff, a * 0.8); for (let i = 0; i < 2; i++) { const u = (t * 0.55 + i / 2) % 1; fx.ring(x, y, 7 + u * 15, 1, 0x9be8ff, (1 - u) * 0.55); } if (!calm && Math.random() < 0.14) bit(x + rand(-10, 10), y + rand(-8, 8), 0, rand(-30, -12), 0x9be8ff, { g: 0, life: rand(0.4, 0.8), glow: 1, s: 1 }); }
   if (!calm) for (let i = 0; i < 3; i++) { const u = (t * 0.6 + i * 0.37) % 1, q = Math.floor(t * 0.6 + i * 0.37) * 7 + i, x = RX + 18 + (q * 53 % 100) / 100 * (RW - 40), y = FY0 - 12 - (q * 37 % 100) / 100 * 66; if (form >= 1 && done < 0.5) fx.star?.(x, y, 5 * Math.sin(u * Math.PI), 0xffffff, 0.8 * Math.sin(u * Math.PI)); }
   for (const l of leaks) { const k = 1 - l.t / 0.5, a = quant(k, 8), n = l.p.length - 1, show = Math.min(n, Math.ceil(l.t / 0.09 * n)); for (let i = 1; i <= show; i++) { const [x0, y0] = l.p[i - 1], [x1, y1] = l.p[i], X = RX + jx, Y = FY0 - RH; fx.band(X + x0, Y + y0, X + x1, Y + y1, 7 * k, 6 * k, T[2], a * 0.6); fx.band(X + x0, Y + y0, X + x1, Y + y1, 2.4, 2, 0xffffff, a); } }
+  if (form >= 1 && done > 0.65 && !calm) { const k = (done - 0.65) / 0.35; fx.style(FL.add); fx.glow(ENTRY[0] + 22, ENTRY[1] - 4, 44, T[3], quant(k * (0.3 + 0.2 * Math.sin(t * 9)), 8)); if (Math.random() < k * 0.3) { under = 1; const [x, y] = rock.spot(); bit(x, y, rand(-20, 20), rand(-20, 10), pick1(T), { life: 0.5, s: 2 }); under = 0; } }   // 거의 부서졌을 때
   // 신
   let p = godPose(Q.act, Q.k, t, form < 1 ? Math.min(1, form / 0.2) * Math.min(1, (1 - form) / 0.1) : 0); if (V.mixT < 1 && V.from) { const k = V.mixT * V.mixT * (3 - 2 * V.mixT), q = {}; for (const n in p) q[n] = V.from[n] + (p[n] - V.from[n]) * k; p = q; }
   const him = ink.god.shape(beat(1), god.fig, () => { god.build(p, t, st.maul); V.shown = p; }), s = V.shown ?? p, gy = FY0 - Math.round(s.y), charge = st.ultra ? Q.charge / ULTRA_EVERY : 0, M = maulRamp(st.maul);
   batch.style(ST.shadow); batch.ellipse(GX + s.x, FY0 + 1, 12 * (1 - Math.min(0.5, s.y / 80)), 1.6, 0, W.INK);
   const [ox, oy] = headOf(s), wx = GX + ox, wy = FY0 + oy, air = Q.act === 'ultra' && Q.k > 0.2 && Q.k < HIT.ultra;
   // 망치가 지나간 자리
-  fx.style(FL.trail); for (let i = 1; i < smear.length; i++) { const [x0, y0, v0] = smear[i - 1], [x1, y1, v1] = smear[i], k = i / smear.length; if (Math.min(v0, v1) < 230) continue; const w = (Q.act === 'hit' ? 13 : Q.act === 'crit' ? 20 : 25) * k; fx.band(x0, y0, x1, y1, w * 0.9, w, M[Math.min(3, M.length - 1)], quant(k * 0.5, 6)); fx.band(x0, y0, x1, y1, w * 0.4, w * 0.45, 0xffffff, quant(k * 0.75, 6)); }
+  fx.style(FL.trail); for (let i = 1; i < smear.length; i++) { const [x0, y0, v0] = smear[i - 1], [x1, y1, v1] = smear[i], k = i / smear.length; if (Math.min(v0, v1) < 230) continue; const w = (Q.act === 'hit' ? 13 : Q.act === 'crit' ? 20 : 28) * k; fx.band(x0, y0, x1, y1, w * 0.9, w, M[Math.min(3, M.length - 1)], quant(k * 0.5, 6)); fx.band(x0, y0, x1, y1, w * 0.4, w * 0.45, 0xffffff, quant(k * 0.75, 6)); }
   if (charge > 0.15 || air) { fx.style(FL.back); const k = air ? 1.25 : charge; fx.glow(wx, wy, 16 + 18 * k, 0xffd45c, 0.5 * k); if (!calm && Math.random() < k * 0.55) { const a = rand(0, TAU), d = rand(18, 34); under = 1; bit(wx + Math.cos(a) * d, wy + Math.sin(a) * d, -Math.cos(a) * d * 3.4, -Math.sin(a) * d * 3.4, pick1([0xffdf6c, 0xffffff, 0xf4bc50]), { g: 0, life: 0.27, glow: 1, s: k > 0.9 ? 2 : 1 }); under = 0; } }
   if (Q.act === 'crit' && Q.k < HIT.crit) { fx.style(FL.back); fx.glow(wx, wy, 26, M[3] ?? M[2], 0.45); }
   batch.style(ST.god); him.draw(batch, GX, gy); if (V.glint > 0) { fx.style(FL.add); fx.star?.(V.glint > 0 ? wx : 0, wy, 26 * Math.sin(V.glint / 0.9 * Math.PI), 0xffffff, 0.9); }
@@ -346,6 +372,7 @@ function drawUi(raw) {
   const ui = OFF || G.sky ? shifted(raw) : raw;
   const bar = (x, y, w, k, c, c2) => { ui.rect(x - 1, y - 1, w + 2, 5, W.INK); ui.rect(x, y, w, 3, 0x453b4d); const n = Math.round(w * Math.max(0, k)); if (n > 0) { ui.rect(x, y, n, 3, c); ui.rect(x, y, n, 1, c2); } };
   for (const f of B.foes) {if (f.hp <= 0 || f.act === 'enter') continue; const boss = B.mon.side === 'boss' || B.mon.side === 'guard', w = boss ? 88 : 20, y = boss ? 7 : GY + 5; bar(Math.round(boss ? 100 : f.x - 10) , y, w, f.hp / f.max, 0xc22c40, 0xf06a5e); if (f.act === 'wind') { const h = Math.round(GY - V.monFig.r * 2 - 18 - V.monFig.fly - (boss ? 6 : 0)); ui.rect(Math.round(f.x) - 2, h - 1, 4, 11, W.INK); ui.rect(Math.round(f.x) - 1, h, 2, 6, 0xf5c84c); ui.rect(Math.round(f.x) - 1, h + 7, 2, 2, 0xf5c84c); } }
+  if (S.tab === 'mine' && !G.wheel.on) { const w = 118, x = 98, y = GY + 13, T = tintOf(S.rock.n), n = Math.round(w * V.hp), l = Math.round(w * V.hpLag); ui.rect(x - 2, y - 2, w + 4, 8, W.INK); ui.rect(x - 1, y - 1, w + 2, 6, T[0]); ui.rect(x, y, w, 4, 0x2a1c30); if (l > n) ui.rect(x + n, y, l - n, 4, 0xffffff); if (n > 0) { ui.rect(x, y, n, 4, T[2]); ui.rect(x, y, n, 1, T[4]); ui.rect(x, y + 3, n, 1, T[1]); } for (let i = 1; i < 6; i++) ui.rect(x + Math.round(w * i / 6), y, 1, 4, W.INK); }   // 바위의 체력
   for (const n of nums) { const k = n.t / 0.62, e = 1 - (1 - k) ** 3; font.draw(ui, n.text, Math.round(n.x + n.vx * e), Math.round(n.y - 15 * e - (n.big ? Math.sin(Math.min(1, k * 5) * Math.PI) * 5 : 0)), { font: n.big ? FONT_BOLD : FONT_UI, color: n.c, outline: W.INK, align: 'center', alpha: k > 0.7 ? 0.5 : 1 }); }
   if (hitCount > 4) font.draw(ui, `${hitCount} HIT`, 5, 40, { font: FONT_BOLD, color: hitCount > 40 ? 0xffdf6c : 0xffffff, outline: W.INK, align: 'left' });
 }

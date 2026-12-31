@@ -34,7 +34,7 @@ export function createRockArt() {
       let s = 1.75 + side * 1.15 + (h - 0.5) * 1.5 + (lit > 0.45 ? 0.75 : lit < -0.4 ? -0.55 : 0); if (g < 1.5) s += lit > 0 ? 1.3 : -0.9; tone[i] = Math.max(0, Math.min(4, Math.round(s)));
     }
     // 떨어져 나가는 차례: 징에서 먼 위쪽과 오른쪽부터. 징이 박힌 언저리는 끝까지 남습니다
-    for (const c of cells) { const d = Math.hypot(c[0] - ex - 12, (c[1] - ey) * 1.1); c.far = d; } const far = Math.max(...cells.filter((c, q) => own.includes(q)).map((c) => c.far)); for (const c of cells) c.off = c.far < 46 ? 2 : 0.18 + 0.8 * (1 - (c.far - 46) / (far - 46)) + c[2] * 0.12;
+    for (const c of cells) { const d = Math.hypot(c[0] - ex - 12, (c[1] - ey) * 1.1); c.far = d; } const far = Math.max(...cells.filter((c, q) => own.includes(q)).map((c) => c.far)); for (const c of cells) c.off = c.far < 46 ? 2 : 0.22 + 2.1 * (1 - (c.far - 46) / (far - 46)) + c[2] * 0.12;
     cracks = veins(n);
   }
   return {
@@ -50,6 +50,11 @@ export function createRockArt() {
       const line = (p, w, k2) => { for (let i = 1; i < p.length; i++) { const u = Math.min(1, k2 * (p.length - 1) - (i - 1)); if (u <= 0) break; const [x0, y0] = p[i - 1], [x1, y1] = p[i], L = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * u) || 1; for (let j = 0; j <= L; j++) { const x = x0 + (x1 - x0) * u * j / L, y = y0 + (y1 - y0) * u * j / L, r = w * (1 - 0.7 * (i - 1 + j / L) / p.length); dot(x + 1, y + 1 + r, T[4]); for (let q = 0; q <= r; q++) { dot(x, y + q, K); if (r > 1.4) dot(x + 1, y + q, K); } } } };
       for (const c of cracks) if (done > c.born) line(c.p, c.w + done * 0.8, Math.min(1, (done - c.born) * 3.2 + 0.25)); for (const c of extra) line(c, 2.6, 1);
       return drop;
+    },
+    /** 무너질 때: 지금 모습을 결대로 쪼갠 조각들. x, y는 가운데, r은 반지름 */
+    shatter() {
+      const list = new Map(); for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const i = y * RW + x; if (!solid[i]) continue; let p = list.get(own[i]); if (!p) list.set(own[i], (p = { x0: x, y0: y, x1: x, y1: y, id: own[i] })); p.x0 = Math.min(p.x0, x); p.x1 = Math.max(p.x1, x); p.y1 = y; }
+      return [...list.values()].map((p) => { const w = p.x1 - p.x0 + 1, h = p.y1 - p.y0 + 1, a = new Uint32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (p.y0 + y) * RW + p.x0 + x; if (solid[i] && own[i] === p.id) a[y * w + x] = px[i]; } return { w, h, a, x: RX + p.x0 + w / 2, y: FY0 - RH + p.y0 + h / 2 }; });
     },
     /** 큰 균열 하나: 징에서 바위 끝까지 */
     split() { const ex = ENTRY[0] - RX, ey = RH - (FY0 - ENTRY[1]), a = -1.25 + Math.random() * 1.5, p = [[ex, ey]]; let x = ex, y = ey; for (let i = 0; i < 14; i++) { const b = a + (Math.random() - 0.5) * 1.7, s = 7 + Math.random() * 8; x += Math.cos(b) * s; y += Math.sin(b) * s; p.push([x, y]); if (x > RW || y < 0 || y > RH) break; } return p; },

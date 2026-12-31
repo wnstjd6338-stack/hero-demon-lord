@@ -1,8 +1,10 @@
 // 신이 신성석 바위를 부수는 규칙: 징에 망치질, 치명타, 5초마다 초치명타, 큰 균열. 화면을 모르므로 밸런스 점검도 같은 것을 씁니다.
 import * as D from './data.js';
 /** 한 번의 망치질 가운데 징을 때리는 순간 (0~1) */
-export const HIT = { hit: 0.62, crit: 0.64, ultra: 0.68 };
-export const ULTRA_EVERY = 5, FORM = 1.15;                // 초치명타가 차는 시간, 새 바위가 솟는 시간
+export const HIT = { hit: 0.62, crit: 0.64, ultra: 0.66 };
+export const ULTRA_EVERY = 5, FORM = 1.9;                 // 초치명타가 차는 시간, 바위가 무너지고 새 바위가 솟는 시간
+/** 바위가 바뀌는 차례(0~1): 무너짐이 끝나고 솟기 시작, 다 솟음, 징이 박힘 */
+export const STEP = { rise: 0.45, up: 0.72, nail: 0.84 };
 export function createQuarry(S, on, rnd = Math.random) {
   let carry = 0;
   const Q = {
@@ -10,8 +12,8 @@ export function createQuarry(S, on, rnd = Math.random) {
     get left() { return Math.max(0, S.rock.hp / D.rockHp(S.rock.n)); },
     tick(dt) {
       const st = D.stats(S); if (st.ultra) Q.charge = Math.min(ULTRA_EVERY, Q.charge + dt);
-      if (Q.form < 1) { const was = Q.form; Q.form = Math.min(1, Q.form + dt / FORM); if (was < 0.55 && Q.form >= 0.55) on('nail', {}); if (Q.form < 1) return; Q.k = 0; Q.landed = false; }
-      const dur = Q.act === 'ultra' ? 1.25 : D.swingEvery(S) * (Q.act === 'crit' ? 1.12 : 1); Q.k += dt / dur;
+      if (Q.form < 1) { const was = Q.form; Q.form = Math.min(1, Q.form + dt / FORM); if (was < STEP.nail && Q.form >= STEP.nail) on('nail', {}); if (Q.form < 1) return; Q.k = 0; Q.landed = false; }
+      const dur = Q.act === 'ultra' ? 1.5 : D.swingEvery(S) * (Q.act === 'crit' ? 1.12 : 1); Q.k += dt / dur;
       if (!Q.landed && Q.k >= HIT[Q.act]) { Q.landed = true; land(st); if (Q.form < 1) return; }
       if (Q.k >= 1) { Q.k = Math.min(0.2, Q.k - 1); Q.landed = false; Q.n++; Q.act = st.ultra && Q.charge >= ULTRA_EVERY ? 'ultra' : rnd() < st.crit ? 'crit' : 'hit'; if (Q.act === 'ultra') { Q.charge = 0; on('leap', {}); } }
     },

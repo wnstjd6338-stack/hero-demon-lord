@@ -77,7 +77,7 @@ export function createUi(G, D) {
   function follow() { const c = $('#view'), k = c.offsetWidth / G.viewW, off = (240 - G.viewW) / 2, x = c.offsetLeft + (G.heroX() - off) * k, half = sayW / 2, X = Math.max(c.offsetLeft + half + 4, Math.min(c.offsetLeft + c.offsetWidth - half - 4, x)); $('#say').style.transform = `translate(${Math.round(X - half)}px, ${Math.round(Math.max(40, c.offsetTop + (50 + G.sky) * k))}px) translateY(-100%)`; $('#say').style.setProperty('--tail', `${Math.round(Math.max(10, Math.min(sayW - 10, half + x - X)))}px`); }
   function frame() {                                        // 게이지는 매 프레임, 나머지는 초당 7번쯤
     if (sayT > 0) { if (--sayT <= 0) $('#say').hidden = true; else follow(); }
-    if (S.tab === 'mine') { const k = G.Q.form < 1 ? 1 : G.Q.left; put('#m-bar', 'width', `${(k * 100).toFixed(1)}%`); set('#m-side', G.Q.form < 1 ? '새 바위가 솟습니다' : `${Math.ceil(k * 100)}%`); const u = D.stats(S).ultra; show('#u-gauge', !!u); if (u) put('#u-bar', 'width', `${Math.round(G.Q.charge / 5 * 50) * 2}%`); }
+    if (S.tab === 'mine') { const k = G.Q.form < 1 ? 1 : G.Q.left; put('#m-bar', 'width', `${(k * 100).toFixed(1)}%`); set('#m-side', G.Q.form < 1 ? '새 바위가 솟습니다' : `체력 ${f(Math.max(1, Math.ceil(S.rock.hp)))}/${f(Math.ceil(D.rockHp(S.rock.n)))}`); const u = D.stats(S).ultra; show('#u-gauge', !!u); if (u) put('#u-bar', 'width', `${Math.round(G.Q.charge / 5 * 50) * 2}%`); }
     if (++acc % 9 === 0) draw(false); if (acc % 60 === 5) fit(); requestAnimationFrame(frame);
   }
   // 창마다 게임 화면에서 보여 줄 높이(도트): 채굴은 전부, 룰렛과 용사는 지상
