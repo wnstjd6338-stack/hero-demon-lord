@@ -6,7 +6,7 @@ export const ULTRA_EVERY = 5, FORM = 1.9;                 // 초치명타가 차
 /** 바위가 바뀌는 차례(0~1): 무너짐이 끝나고 솟기 시작, 다 솟음, 징이 박힘 */
 export const STEP = { rise: 0.45, up: 0.72, nail: 0.84 };
 /** 초치명타가 닿는 순간 시간이 멈추는 길이(초) */
-export const STILL = 0.45;
+export const STILL = 0.16;
 export function createQuarry(S, on, rnd = Math.random) {
   let carry = 0;
   const Q = {

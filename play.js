@@ -17129,7 +17129,7 @@ void main() {
   var ULTRA_EVERY = 5;
   var FORM = 1.9;
   var STEP3 = { rise: 0.45, up: 0.72, nail: 0.84 };
-  var STILL = 0.45;
+  var STILL = 0.16;
   function createQuarry(S5, on, rnd = Math.random) {
     let carry = 0;
     const Q5 = {
@@ -18568,17 +18568,17 @@ void main() {
         H(520, 0.24, 0.5, 0.6);
         H(4200, 0.09, 0.34, 0.8);
       } else if (n === "thunder") {
-        T(110, 24, 0.9, "triangle", 0.7);
-        T(170, 40, 0.3, "square", 0.12);
-        H(160, 0.9, 0.6, 0.5);
-        H(900, 0.4, 0.4, 0.6);
-        H(5200, 0.16, 0.4, 0.7);
-        [880, 1320, 1760, 2640].forEach((q, i) => T(q, q * 0.99, 0.7 - i * 0.1, "sine", 0.09, 0.02));
-      } else if (n === "still") {
-        T(3136, 3130, 0.42, "sine", 0.12);
-        T(2093, 2090, 0.3, "sine", 0.08);
-        T(70, 260, 0.42, "sine", 0.2, 0.02);
-        H(5200, 0.05, 0.3, 0.8);
+        T(88, 26, 1.1, "sine", 0.95);
+        T(150, 34, 0.42, "triangle", 0.8);
+        T(64, 40, 0.6, "square", 0.14);
+        H(110, 0.9, 0.8, 0.6);
+        H(420, 0.3, 0.6, 0.6);
+        H(2600, 0.09, 0.5, 0.7);
+        H(6e3, 0.05, 0.4, 0.7);
+        [640, 965, 1420, 2210].forEach((q, i) => T(q * v, q * v * 0.97, 0.75 - i * 0.12, i ? "sine" : "triangle", 0.12 - i * 0.02));
+        [0.16, 0.22, 0.3, 0.41].forEach((q, i) => H(900 - i * 160, 0.12, 0.42 - i * 0.07, 0.8, q));
+        T(70, 24, 0.9, "sine", 0.6, 0.17);
+        H(140, 1.2, 0.4, 0.5, 0.2);
       } else if (n === "whirl") {
         H(700, 0.2, 0.3, 0.7);
         H(1500, 0.24, 0.3, 0.8, 0.14);
@@ -19137,7 +19137,12 @@ void main() {
   function struck(type, e) {
     const T = tintOf(S4.rock.n), st = stats(S4), [ex, ey] = ENTRY, [bx, by] = BUTT;
     if (type === "still") {
-      sound("still");
+      sound("thunder");
+      V3.white = calm ? 0 : 0.07;
+      if (mining()) {
+        weld(BUTT[0], BUTT[1], 95, 520);
+        sparks(BUTT[0], BUTT[1], 16, [16777215, 16771228, 16038992]);
+      }
       return;
     }
     if (type === "land") {
@@ -19152,13 +19157,13 @@ void main() {
         leaks.push({ p, t: 0 });
       }
       if (!mining()) return;
-      sfx.play(lv === 2 ? "thunder" : lv ? "smash" : "chisel", st.maul);
+      if (lv < 2) sfx.play(lv ? "smash" : "chisel", st.maul);
       if (e.split) sfx.play("break");
-      weld(bx, by, [7, 20, 44][lv], [230, 330, 460][lv]);
+      weld(bx, by, [7, 20, 34][lv], [230, 330, 460][lv]);
       sparks(bx, by, [4, 10, 20][lv], maulRamp(st.maul));
       ring(bx, by, [15, 34 + heavy * 3, 66][lv], 16774860);
       burst(ex + 6, ey, [5, 13, 30][lv] + (e.split ? 12 : 0), T.slice(1), [120, 210, 320][lv]);
-      shake([1.1, 3.2 + heavy * 0.25, 6][lv] * (fast && !lv ? 0.7 : 1) + (e.split ? 1.6 : 0));
+      shake([1.1, 3.2 + heavy * 0.25, 10][lv] * (fast && !lv ? 0.7 : 1) + (e.split ? 1.6 : 0), lv > 1 ? 10 : 6);
       for (let i = 0; i < Math.min(16, e.n); i++) {
         const [x, y] = lv || i % 2 ? rock.spot() : [ex + 8, ey];
         chip(x, y, [130, 190, 260][lv], T, true);
@@ -19166,8 +19171,11 @@ void main() {
       if (lv) {
         ring(ex, ey, lv > 1 ? 104 : 52 + heavy * 5, T[3]);
         dust(ex, FY02 - 1, 8 * lv);
-        flash(lv > 1 ? 0.38 : 0.12);
-        hold(lv > 1 ? 0.05 : 0.06);
+        if (lv < 2) {
+          flash(0.12);
+          hold(0.06);
+        }
+        ;
         V3.star = { t: 0, lv };
       }
       if (lv > 1) {
@@ -19370,6 +19378,7 @@ void main() {
     s.x = Math.max(-0.42, Math.min(0.5, s.x));
   };
   var V3 = {
+    white: 0,
     hp: 1,
     hpLag: 1,
     fall: (
@@ -19485,8 +19494,8 @@ void main() {
   var hold = (s) => {
     if (!calm) V3.hold = Math.max(V3.hold, s);
   };
-  var shake = (n) => {
-    if (!calm) V3.shake = Math.min(6, Math.max(V3.shake, n));
+  var shake = (n, top = 6) => {
+    if (!calm) V3.shake = Math.max(V3.shake, Math.min(top, n));
   };
   var bits = [];
   var arcs = [];
@@ -19740,6 +19749,7 @@ void main() {
     }
     V3.time += dt;
     V3.flash = Math.max(0, V3.flash - dt * 2.6);
+    V3.white = Math.max(0, V3.white - dt);
     V3.dawn = Math.max(0, V3.dawn - dt * 1.6);
     V3.quake = Math.max(0, V3.quake - dt);
     if (G.wheel.on) G.wheel.tick(dt);
@@ -19769,7 +19779,7 @@ void main() {
         smear.push([X, Y, l && Q4.form >= 1 ? Math.hypot(X - l[0], Y - l[1]) / dt : 0, pose.z]);
       }
       V3.mixT = Math.min(1, V3.mixT + qt / 0.35);
-      if (V3.quake > 0 && mining()) shake(6 * V3.quake / 0.5 + 1);
+      if (V3.quake > 0 && mining()) shake(9 * V3.quake / 0.5 + 1, 10);
     }
     {
       const k = Q4.form < 1 ? Q4.form < STEP3.rise ? 0 : Math.min(1, (Q4.form - STEP3.rise) / (1 - STEP3.rise) * 1.2) : Q4.left;
@@ -19936,7 +19946,7 @@ void main() {
     }
   }
   var ST2 = { foe: makeStyle({ z: 0.37 }), hero: makeStyle({ z: Z.HERO }), prop: makeStyle({ z: 0.44 }), town: makeStyle({ z: 0.45 }), tool: makeStyle({ z: 0.4 }), rock: makeStyle({ z: 0.42 }), peg: makeStyle({ z: 0.41 }), god: makeStyle({ z: 0.36 }), bit: makeStyle({ z: 0.34 }), glow: makeStyle({ z: 0.33, emis: 110 }), shadow: makeStyle({ z: 0.405 }) };
-  var FL2 = { add: { blend: "add", lit: false, z: 0.32, gain: 1 }, alpha: { blend: "alpha", lit: false, z: 0.33, gain: 1 }, back: { blend: "add", lit: false, z: 0.5, gain: 1 }, trail: { blend: "add", lit: false, z: 0.38, gain: 1 }, fore: { blend: "add", lit: false, z: 0.355, gain: 1 }, dusk: { blend: "alpha", lit: false, z: 0.415, gain: 1 }, veil: { blend: "alpha", lit: false, z: 0.1, gain: 1 } };
+  var FL2 = { add: { blend: "add", lit: false, z: 0.32, gain: 1 }, alpha: { blend: "alpha", lit: false, z: 0.33, gain: 1 }, back: { blend: "add", lit: false, z: 0.5, gain: 1 }, trail: { blend: "add", lit: false, z: 0.38, gain: 1 }, fore: { blend: "add", lit: false, z: 0.355, gain: 1 } };
   var stamp2 = (keep = 0) => {
     let a = (
       /** @type {number[]} */
@@ -20014,32 +20024,12 @@ void main() {
     b.poly([x - w, y, x, y - s, x + w, y, x, y + s], c[2]);
     b.rect(x - 1, y - Math.round(s * 0.5), 1, Math.max(1, Math.round(s)), c[4]);
   };
-  function frozen4(r, u, blot, st) {
-    const { batch, fx } = r, [x, y] = [BUTT[0] - 2, BUTT[1]], pow = u * u * (3 - 2 * u), top = -120, bed = VH2 + 120;
-    fx.style(FL2.dusk);
-    fx.rect(-8, GY2 + 10, VW2 + 16, bed - GY2, blot ? 16774360 : 722712, blot ? 0.96 : 0.74);
-    r.zone(1);
-    fx.style(FL2.veil);
-    fx.rect(-8, top, VW2 + 16, GY2 + 40 - top, blot ? 16774360 : 722712, blot ? 0.86 : 0.62);
-    r.zone(0);
-    if (blot) {
-      batch.style(ST2.peg);
-      drawChisel({ rect: (a, b, w, h) => batch.rect(a, b, w, h, INK), color: () => INK }, st.spike, 0, 0);
-    }
-    for (let i = 0; i < 30; i++) {
-      const a = i * TAU29 / 30 + i * 7 % 5 * 0.035, far = 260, near = (blot ? 46 : 78 - 34 * pow) + i * 37 % 11 * 5, w = 0.012 + i * 13 % 7 * 4e-3;
-      fx.style(blot ? FL2.dusk : FL2.fore);
-      fx.tri(x + Math.cos(a) * near, y + Math.sin(a) * near, x + Math.cos(a - w) * far, y + Math.sin(a - w) * far, x + Math.cos(a + w) * far, y + Math.sin(a + w) * far, blot ? INK : i % 3 ? 16768908 : 16777215, blot ? 0.95 : quant(0.16 + 0.34 * pow, 8));
-    }
-    if (blot) return;
-    fx.style(FL2.add);
-    for (let i = 0; i < 3; i++) {
-      const q = (1 - pow) * (46 + i * 26);
-      if (q > 3) fx.ring(x, y, q, 2, i ? 16768876 : 16777215, quant(0.3 + 0.5 * pow, 8));
-    }
-    fx.glow(x, y, 22 + 26 * pow, 16766044, 0.5 + 0.4 * pow);
-    fx.star?.(x, y, 12 + 40 * pow, 16777215, 0.95);
-  }
+  var pale = new Uint32Array(RW * RH3);
+  var whiten = (b) => {
+    const c = b.color(16777215);
+    for (let i = 0; i < pale.length; i++) pale[i] = rock.px[i] ? c : 0;
+    return pale;
+  };
   function drawQuarry(r, t) {
     const { batch, fx } = r, st = stats(S4), T = tintOf(S4.rock.n), form = Q4.form, up2 = form < 1 ? form < STEP3.rise ? 0 : 1 - (1 - Math.min(1, (form - STEP3.rise) / (STEP3.up - STEP3.rise))) ** 3 : 1, jx = Math.round(V3.rock.x * 9), full = rockHp(S4.rock.n), done = Math.max(0, 1 - S4.rock.hp / full);
     fx.style(FL2.back);
@@ -20058,10 +20048,10 @@ void main() {
       if (fallen.length) dust(fallen[0][0], FY02 - 1, 4);
       under = 0;
     }
-    const sink = Math.round((1 - up2) * (RH3 + 2));
+    const lit = !calm && form >= 1 && (Q4.still > 0 || V3.white > 0), sink = Math.round((1 - up2) * (RH3 + 2));
     if (sink < RH3) {
       batch.style(ST2.rock);
-      batch.image(rock.px, RW, RH3 - sink, RX + jx, FY02 - RH3 + sink);
+      batch.image(lit ? whiten(batch) : rock.px, RW, RH3 - sink, RX + jx, FY02 - RH3 + sink);
     }
     if (form > STEP3.rise && form < STEP3.up && !calm) {
       under = 1;
@@ -20090,7 +20080,7 @@ void main() {
       const soft2 = (u) => u * u * (3 - 2 * u), float = form >= 1 || form >= STEP3.nail ? 0 : form < STEP3.up ? 30 * soft2(Math.min(1, Math.max(0, form - 0.1) / 0.3)) + Math.sin(t * 5) * (form > 0.2 ? 1.5 : 0) : 30 + 10 * Math.sin(Math.min(1, (form - STEP3.up) / 0.07) * Math.PI / 2) - 40 * Math.max(0, (form - STEP3.up - 0.07) / (STEP3.nail - STEP3.up - 0.07)) ** 2;
       const up0 = Math.max(0, Math.round(float));
       batch.style(ST2.peg);
-      drawChisel(batch, st.spike, Math.round(Math.max(-1, V3.peg.x * 7)), form < STEP3.nail ? Math.max(1, up0) : 0);
+      drawChisel(lit ? { rect: (x, y, w, h) => batch.rect(x, y, w, h, 16777215) } : batch, st.spike, Math.round(Math.max(-1, V3.peg.x * 7)), form < STEP3.nail ? Math.max(1, up0) : 0);
       if (up0 > 3) {
         fx.style(FL2.back);
         fx.glow(BUTT[0] + 13, BUTT[1] + 9 - up0, 30, 8376575, 0.6);
@@ -20165,13 +20155,18 @@ void main() {
       fx.style(FL2.back);
       fx.glow(wx, wy, 26, M[3] ?? M[2], 0.45);
     }
-    const stop = Q4.still > 0 && !calm ? 1 - Q4.still / STILL : -1, blot = stop >= 0 && stop < 0.17;
-    if (stop >= 0) frozen4(r, stop, blot, st);
-    {
-      const j = stop > 0.55 ? Math.floor(stop * 27) & 1 : 0, b = blot ? { rect: (x, y, w, h) => batch.rect(x, y, w, h, INK) } : batch;
-      batch.style(ST2.god);
-      him.draw(b, GX - j, gy);
+    if (Q4.still > 0 && !calm) {
+      const [x, y] = BUTT;
+      fx.style(FL2.add);
+      fx.glow(x, y, 46, 16766044, 0.9);
+      fx.star?.(x, y, 46, 16777215, 1);
+      for (let i = 0; i < 10; i++) {
+        const a = i * TAU29 / 10 + 0.2, l = i & 1 ? 30 : 58;
+        fx.tri(x + Math.cos(a + 1.57) * 3, y + Math.sin(a + 1.57) * 3, x - Math.cos(a + 1.57) * 3, y - Math.sin(a + 1.57) * 3, x + Math.cos(a) * l, y + Math.sin(a) * l, i & 1 ? 16768876 : 16777215, 0.9);
+      }
     }
+    batch.style(ST2.god);
+    him.draw(batch, GX, gy);
     if (V3.glint > 0) {
       fx.style(FL2.add);
       fx.star?.(V3.glint > 0 ? wx : 0, wy, 26 * Math.sin(V3.glint / 0.9 * Math.PI), 16777215, 0.9);
